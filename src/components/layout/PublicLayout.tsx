@@ -39,6 +39,18 @@ export function PublicLayout() {
     return location.pathname === to || location.pathname.startsWith(`${to}/`);
   };
 
+  const hideFooter = [
+    ROUTES.ADMIN_ROOT,
+    ROUTES.LOGIN,
+    ROUTES.FORGOT_PASSWORD,
+    ROUTES.RESET_PASSWORD,
+    ROUTES.INVITE,
+    ROUTES.UNAUTHORIZED,
+  ].some(
+    (route) =>
+      location.pathname === route || location.pathname.startsWith(`${route}/`),
+  );
+
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-ivory text-obsidian">
       <header
@@ -191,7 +203,9 @@ export function PublicLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-border-dark bg-obsidian text-ivory">
+      {!hideFooter && (
+        <>
+          <footer className="border-t border-border-dark bg-obsidian text-ivory">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-3">
             <div>
@@ -293,6 +307,8 @@ export function PublicLayout() {
         </div>
       </footer>
       <FloatingActions />
+        </>
+      )}
     </div>
   );
 }
