@@ -18,10 +18,15 @@ export function BrandLogo({
   const subColor = tone === 'light' ? 'text-beige/70' : 'text-stone-gray';
 
   return (
-    <span className={cn('inline-flex items-center gap-3 select-none', className)}>
+    <span
+      className={cn(
+        'inline-flex min-w-0 items-center gap-2.5 select-none sm:gap-3',
+        className,
+      )}
+    >
       <span
         aria-hidden="true"
-        className="flex h-10 w-[3.75rem] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-champagne/45 bg-black p-0.5 shadow-xs"
+        className="flex h-9 w-[3.25rem] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-champagne/45 bg-black p-0.5 shadow-xs sm:h-10 sm:w-[3.75rem]"
       >
         <img
           src={photostarLogo}
@@ -29,10 +34,10 @@ export function BrandLogo({
           className="h-full w-full object-contain"
         />
       </span>
-      <span className="flex flex-col leading-none">
+      <span className="flex min-w-0 flex-col leading-none">
         <span
           className={cn(
-            'font-display text-xl font-semibold tracking-[0.14em] uppercase',
+            'truncate font-display text-base font-semibold tracking-[0.14em] uppercase sm:text-xl',
             textColor,
           )}
         >
@@ -41,7 +46,7 @@ export function BrandLogo({
         {showTagline && (
           <span
             className={cn(
-              'mt-1 text-[10px] font-medium tracking-[0.26em] uppercase',
+              'mt-1 hidden truncate text-[10px] font-medium tracking-[0.26em] uppercase sm:block',
               subColor,
             )}
           >

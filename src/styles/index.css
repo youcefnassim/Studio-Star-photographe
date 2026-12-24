@@ -46,6 +46,11 @@
     scroll-behavior: smooth;
     background-color: var(--color-ivory);
     color: var(--color-obsidian);
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
   }
 
   h1, h2, h3, .font-heading {

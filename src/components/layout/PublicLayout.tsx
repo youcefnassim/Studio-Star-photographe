@@ -39,7 +39,7 @@ export function PublicLayout() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-ivory text-obsidian">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-ivory text-obsidian">
       <header
         className={cn(
           'sticky top-0 z-40 border-b transition-all duration-300',
@@ -56,14 +56,14 @@ export function PublicLayout() {
 
         <div
           className={cn(
-            'mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6 lg:px-8',
+            'mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 transition-all duration-300 sm:gap-4 sm:px-6 lg:px-8',
             isScrolled ? 'h-17' : 'h-20',
           )}
         >
           <Link
             to={ROUTES.HOME}
             aria-label={t.brand.name}
-            className="shrink-0 transition-opacity duration-200 hover:opacity-90"
+            className="min-w-0 shrink transition-opacity duration-200 hover:opacity-90 lg:shrink-0"
           >
             <BrandLogo tone="light" showTagline />
           </Link>
@@ -71,7 +71,7 @@ export function PublicLayout() {
           {/* Dock de navigation central style éditorial */}
           <nav
             aria-label={t.footer.navigationTitle}
-            className="hidden items-center gap-1 rounded-full border border-champagne/20 bg-charcoal/55 p-1.5 backdrop-blur-md lg:flex"
+            className="hidden items-center gap-0.5 rounded-full border border-champagne/20 bg-charcoal/55 p-1.5 backdrop-blur-md lg:flex xl:gap-1"
           >
             {navItems.map((item) => {
               const active = isNavItemActive(item.to, item.end);
@@ -81,7 +81,7 @@ export function PublicLayout() {
                   to={item.to}
                   end={item.end}
                   className={cn(
-                    'relative rounded-full px-4 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase whitespace-nowrap transition-colors duration-200',
+                    'relative rounded-full px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase whitespace-nowrap transition-colors duration-200 xl:px-4',
                     active
                       ? 'text-champagne-soft'
                       : 'text-beige/75 hover:text-ivory',
@@ -104,35 +104,26 @@ export function PublicLayout() {
             })}
           </nav>
 
-          <div className="hidden items-center gap-3 lg:flex">
-            <LanguageSwitcher
-              tone="light"
-              className="rounded-full border-champagne/25 bg-charcoal/60 px-1"
-            />
+          <div className="hidden shrink-0 items-center gap-2.5 lg:flex xl:gap-3">
+            <LanguageSwitcher tone="light" variant="dropdown" />
             <Link
               to={ROUTES.BOOKING}
-              className="group inline-flex h-9 items-center gap-2 rounded-full border border-champagne-soft/60 bg-gradient-to-r from-champagne-soft via-champagne to-champagne-deep px-5 text-[11px] font-semibold tracking-[0.14em] uppercase text-obsidian shadow-[0_10px_28px_-10px_rgba(201,169,110,0.65)] transition-all duration-200 hover:-translate-y-px hover:brightness-105"
+              className="group inline-flex h-9 items-center gap-2 rounded-full border border-champagne-soft/60 bg-gradient-to-r from-champagne-soft via-champagne to-champagne-deep px-4 text-[11px] font-semibold tracking-[0.14em] uppercase whitespace-nowrap text-obsidian shadow-[0_10px_28px_-10px_rgba(201,169,110,0.65)] transition-all duration-200 hover:-translate-y-px hover:brightness-105 xl:px-5"
             >
-              <CalendarHeart className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110" />
+              <CalendarHeart className="h-3.5 w-3.5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
               <span>{t.nav.book}</span>
             </Link>
           </div>
 
-          <div className="flex items-center gap-2 lg:hidden">
-            <LanguageSwitcher
-              tone="light"
-              className="rounded-full border-champagne/25 bg-charcoal/60 px-0.5"
-            />
-            <button
-              type="button"
-              aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
-              aria-expanded={mobileMenuOpen}
-              onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-champagne/30 bg-charcoal/60 text-ivory transition-colors hover:border-champagne hover:text-champagne"
-            >
-              {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
-            </button>
-          </div>
+          <button
+            type="button"
+            aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-champagne/30 bg-charcoal/60 text-ivory transition-colors hover:border-champagne hover:text-champagne lg:hidden"
+          >
+            {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
+          </button>
         </div>
 
         <AnimatePresence>
@@ -173,7 +164,13 @@ export function PublicLayout() {
                     </NavLink>
                   );
                 })}
-                <div className="mt-3 border-t border-champagne/20 pt-4">
+                <div className="mt-3 space-y-3 border-t border-champagne/20 pt-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-[11px] font-medium tracking-[0.12em] uppercase text-beige/65">
+                      {t.common.languageLabel}
+                    </span>
+                    <LanguageSwitcher tone="light" variant="inline" />
+                  </div>
                   <Link
                     to={ROUTES.BOOKING}
                     onClick={() => setMobileMenuOpen(false)}
