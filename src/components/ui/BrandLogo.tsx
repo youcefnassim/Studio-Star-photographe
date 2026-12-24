@@ -1,3 +1,4 @@
+import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
 
@@ -20,17 +21,13 @@ export function BrandLogo({
     <span className={cn('inline-flex items-center gap-3 select-none', className)}>
       <span
         aria-hidden="true"
-        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-sm border border-champagne/45 bg-obsidian text-champagne"
+        className="flex h-10 w-[3.75rem] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-champagne/45 bg-black p-0.5 shadow-xs"
       >
-        <svg viewBox="0 0 32 32" className="h-5 w-5" fill="none">
-          <path
-            d="M16 4L18.6 13.4L28 16L18.6 18.6L16 28L13.4 18.6L4 16L13.4 13.4L16 4Z"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-          />
-          <circle cx="16" cy="16" r="2" fill="currentColor" />
-        </svg>
+        <img
+          src={photostarLogo}
+          alt=""
+          className="h-full w-full object-contain"
+        />
       </span>
       <span className="flex flex-col leading-none">
         <span

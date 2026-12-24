@@ -5,7 +5,7 @@ import { ROUTES } from '@/app/router/routes';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
-import { InstagramIcon, YouTubeIcon } from '@/components/ui/SocialIcons';
+import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
 import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
@@ -185,22 +185,22 @@ export function PublicLayout() {
               </ul>
               <div className="mt-4 flex items-center gap-3">
                 <a
-                  href={contactInfo.instagramUrl}
+                  href={contactInfo.facebookUrl}
                   target="_blank"
-                  rel="noreferrer"
-                  aria-label="Instagram Studio Photostar"
+                  rel="noreferrer noopener"
+                  aria-label="Facebook Studio Photostar"
                   className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-border-dark text-beige/80 transition-colors hover:border-champagne hover:text-champagne"
                 >
-                  <InstagramIcon className="h-4 w-4" />
+                  <FacebookIcon className="h-4 w-4" />
                 </a>
                 <a
-                  href={contactInfo.youtubeUrl}
+                  href={contactInfo.tiktokUrl}
                   target="_blank"
-                  rel="noreferrer"
-                  aria-label="YouTube Studio Photostar"
+                  rel="noreferrer noopener"
+                  aria-label="TikTok Studio Photostar"
                   className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-border-dark text-beige/80 transition-colors hover:border-champagne hover:text-champagne"
                 >
-                  <YouTubeIcon className="h-4 w-4" />
+                  <TikTokIcon className="h-4 w-4" />
                 </a>
               </div>
             </div>

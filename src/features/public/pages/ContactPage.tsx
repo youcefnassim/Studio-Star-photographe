@@ -3,7 +3,7 @@ import { CalendarHeart, Clock, Mail, MapPin, Phone } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { InstagramIcon, YouTubeIcon } from '@/components/ui/SocialIcons';
+import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
 import { useI18n } from '@/hooks/useI18n';
 
@@ -83,22 +83,22 @@ export function ContactPage() {
                 {t.contact.socialsLabel}
               </span>
               <a
-                href={contact.instagramUrl}
+                href={contact.facebookUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noreferrer noopener"
                 className="inline-flex items-center gap-2 rounded-sm border border-border-light px-3.5 py-2 text-xs font-medium text-obsidian transition-colors hover:border-champagne hover:text-champagne-deep"
               >
-                <InstagramIcon className="h-4 w-4" />
-                <span dir="ltr">{contact.instagramHandle}</span>
+                <FacebookIcon className="h-4 w-4" />
+                <span>{contact.facebookLabel}</span>
               </a>
               <a
-                href={contact.youtubeUrl}
+                href={contact.tiktokUrl}
                 target="_blank"
-                rel="noreferrer"
+                rel="noreferrer noopener"
                 className="inline-flex items-center gap-2 rounded-sm border border-border-light px-3.5 py-2 text-xs font-medium text-obsidian transition-colors hover:border-champagne hover:text-champagne-deep"
               >
-                <YouTubeIcon className="h-4 w-4" />
-                {t.contact.youtubeLabel}
+                <TikTokIcon className="h-4 w-4" />
+                <span dir="ltr">{contact.tiktokHandle}</span>
               </a>
             </div>
           </div>
