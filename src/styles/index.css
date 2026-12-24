@@ -100,3 +100,48 @@ html[dir="rtl"] * {
   border-radius: 9999px;
 }
 
+/* Carrousel éditorial horizontal infini (LTR & RTL) */
+@keyframes photostar-marquee-ltr {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes photostar-marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(50%, 0, 0);
+  }
+}
+
+.portfolio-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: photostar-marquee-ltr 38s linear infinite;
+  will-change: transform;
+}
+
+html[dir="rtl"] .portfolio-marquee-track {
+  animation-name: photostar-marquee-rtl;
+}
+
+.portfolio-marquee:hover .portfolio-marquee-track,
+.portfolio-marquee:focus-within .portfolio-marquee-track,
+.portfolio-marquee:active .portfolio-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-marquee {
+    overflow-x: auto;
+  }
+  .portfolio-marquee-track {
+    animation: none;
+  }
+}
+

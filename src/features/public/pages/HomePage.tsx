@@ -170,8 +170,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Sélection de réalisations */}
-      <section className="bg-obsidian py-20 text-ivory sm:py-28">
+      {/* Sélection de réalisations — carrousel horizontal automatique */}
+      <section className="overflow-hidden bg-obsidian py-20 text-ivory sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 border-b border-border-dark pb-8 sm:flex-row sm:items-end">
             <div>
@@ -191,38 +191,54 @@ export function HomePage() {
               </Button>
             </Link>
           </div>
+        </div>
 
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {featuredPortfolio.map((item, idx) => (
-              <motion.button
-                key={item.id}
-                type="button"
-                initial={{ opacity: 0, y: 18 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.45, delay: idx * 0.05 }}
-                onClick={() => setLightboxIndex(idx)}
-                className="group relative overflow-hidden rounded-sm border border-border-dark bg-charcoal text-start focus-visible:ring-2 focus-visible:ring-champagne"
+        <div className="portfolio-marquee relative mt-12 w-full overflow-hidden">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 start-0 z-10 w-10 bg-gradient-to-r from-obsidian to-transparent rtl:bg-gradient-to-l sm:w-24"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 end-0 z-10 w-10 bg-gradient-to-l from-obsidian to-transparent rtl:bg-gradient-to-r sm:w-24"
+          />
+
+          <div className="portfolio-marquee-track">
+            {[0, 1].map((loopIdx) => (
+              <div
+                key={loopIdx}
+                aria-hidden={loopIdx === 1}
+                className="flex shrink-0 gap-5 pe-5 sm:gap-6 sm:pe-6"
               >
-                <div className="aspect-[4/5] w-full overflow-hidden">
-                  <img
-                    src={item.imageUrl}
-                    alt={item.alt}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                  />
-                </div>
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/95 via-obsidian/65 to-transparent p-5">
-                  <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-champagne">
-                    {item.categoryLabel}
-                  </span>
-                  <h3 className="mt-1 font-display text-2xl font-medium text-ivory">
-                    {item.title}
-                  </h3>
-                  <p className="mt-1 text-xs text-beige/75">{item.location}</p>
-                </div>
-              </motion.button>
+                {featuredPortfolio.map((item, idx) => (
+                  <button
+                    key={`${loopIdx}-${item.id}`}
+                    type="button"
+                    tabIndex={loopIdx === 1 ? -1 : undefined}
+                    onClick={() => setLightboxIndex(idx)}
+                    className="group relative w-[76vw] max-w-[320px] shrink-0 overflow-hidden rounded-sm border border-border-dark bg-charcoal text-start focus-visible:ring-2 focus-visible:ring-champagne cursor-pointer sm:w-[320px] lg:w-[360px]"
+                  >
+                    <div className="aspect-[4/5] w-full overflow-hidden">
+                      <img
+                        src={item.imageUrl}
+                        alt={loopIdx === 1 ? '' : item.alt}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                      />
+                    </div>
+                    <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-obsidian/95 via-obsidian/65 to-transparent p-5">
+                      <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-champagne">
+                        {item.categoryLabel}
+                      </span>
+                      <h3 className="mt-1 font-display text-2xl font-medium text-ivory">
+                        {item.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-beige/75">{item.location}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
             ))}
           </div>
         </div>
