@@ -26,7 +26,6 @@ import { StatCard } from '@/components/ui/StatCard';
 import { fetchAdminDashboardData } from '@/features/admin/services/adminDashboardService';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
-import { LOCALE_META } from '@/i18n/types';
 import { hasStudioPermission } from '@/lib/permissions/roles';
 import { formatPriceDZD } from '@/utils/format';
 import {
@@ -64,7 +63,6 @@ export function AdminDashboardPage() {
   const canBookings = hasStudioPermission(studioRole, 'bookings:read');
   const canEvents = hasStudioPermission(studioRole, 'events:write');
   const canMedia = hasStudioPermission(studioRole, 'media:upload');
-  const canAudit = hasStudioPermission(studioRole, 'audit_logs:read');
   const nameSep = locale === 'ar' ? '، ' : ', ';
 
   return (
@@ -127,7 +125,7 @@ export function AdminDashboardPage() {
       )}
 
       {/* Grille KPIs */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         {data.stats.clientsCount !== null && (
           <StatCard
             label={t.adminDashboard.clientsCount}
@@ -278,52 +276,6 @@ export function AdminDashboardPage() {
           </Card>
         )}
       </div>
-
-      {/* Activité récente (Audit Logs pour owner/admin) */}
-      {canAudit && (
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
-              <CardTitle>{t.adminDashboard.activityTitle}</CardTitle>
-              <CardDescription>{t.adminDashboard.activityDesc}</CardDescription>
-            </div>
-            <Link to={ROUTES.ADMIN_AUDIT_LOGS}>
-              <Button variant="ghost" size="sm">
-                {t.adminDashboard.fullLogBtn}
-              </Button>
-            </Link>
-          </CardHeader>
-          <CardContent>
-            {data.recentActivity.length === 0 ? (
-              <EmptyState
-                title={t.adminDashboard.noActivityTitle}
-                description={t.adminDashboard.noActivityDesc}
-              />
-            ) : (
-              <ul className="divide-y divide-border-light text-sm">
-                {data.recentActivity.map((log) => (
-                  <li
-                    key={log.id}
-                    className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
-                  >
-                    <div>
-                      <span className="font-medium text-obsidian">{log.action}</span>{' '}
-                      <span className="text-xs text-stone-gray">
-                        ({log.entity_type})
-                      </span>
-                    </div>
-                    <span className="text-xs text-stone-gray">
-                      {new Date(log.created_at).toLocaleString(
-                        LOCALE_META[locale].intlLocale,
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

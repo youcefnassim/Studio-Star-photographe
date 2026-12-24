@@ -26,24 +26,24 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'rounded-md border bg-white p-5 shadow-editorial',
+        'rounded-md border bg-white p-3.5 shadow-editorial sm:p-5',
         ACCENT_BORDER[accent],
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[11px] font-semibold tracking-[0.14em] uppercase text-stone-gray">
+      <div className="flex items-start justify-between gap-2 sm:gap-3">
+        <p className="text-[10px] font-semibold tracking-[0.12em] uppercase text-stone-gray sm:text-[11px] sm:tracking-[0.14em]">
           {label}
         </p>
         {icon && (
-          <span className="flex h-8 w-8 items-center justify-center rounded-sm bg-obsidian text-champagne">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-sm bg-obsidian text-champagne sm:h-8 sm:w-8">
             {icon}
           </span>
         )}
       </div>
-      <p className="mt-3 font-display text-3xl font-semibold text-obsidian">
+      <p className="mt-2.5 font-display text-2xl font-semibold text-obsidian sm:mt-3 sm:text-3xl">
         {value}
       </p>
-      {hint && <p className="mt-1 text-xs text-stone-gray">{hint}</p>}
+      {hint && <p className="mt-1 text-[11px] text-stone-gray sm:text-xs">{hint}</p>}
     </div>
   );
 }
