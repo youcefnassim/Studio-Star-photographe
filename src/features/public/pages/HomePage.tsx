@@ -10,7 +10,6 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState'
 import { ClientReviewsSection } from '@/features/public/components/ClientReviewsSection';
 import { PackageCard } from '@/features/public/components/PackageCard';
 import {
-  getLocalizedBookingSteps,
   getLocalizedFallbackPackages,
   getLocalizedPortfolioItems,
   getLocalizedServices,
@@ -35,7 +34,6 @@ export function HomePage() {
     (item) => item.featured,
   );
   const services = getLocalizedServices(locale);
-  const bookingSteps = getLocalizedBookingSteps(locale);
   const displayedPackages =
     packagesResult?.source === 'preview_fallback'
       ? getLocalizedFallbackPackages(locale)
@@ -279,41 +277,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Processus de réservation */}
-      <section className="border-y border-border-light bg-beige/30 py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
-              {t.home.processKicker}
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-medium text-obsidian sm:text-5xl">
-              {t.home.processTitle}
-            </h2>
-          </div>
-
-          <div className="mt-14 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-            {bookingSteps.map((item) => (
-              <div
-                key={item.step}
-                className="rounded-md border border-border-light bg-white p-6"
-              >
-                <span className="font-display text-4xl font-semibold text-champagne">
-                  {item.step}
-                </span>
-                <h3 className="mt-4 font-display text-2xl font-medium text-obsidian">
-                  {item.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-stone-gray">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
       {/* Formules */}
-      <section className="bg-ivory py-20 sm:py-28">
+      <section className="border-t border-border-light bg-ivory py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
