@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
+import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import {
   Bell,
   CalendarDays,
@@ -249,9 +250,24 @@ export function AdminLayout() {
                 <Menu className="h-4 w-4" />
               </button>
             )}
-            <span className="truncate text-[11px] font-medium tracking-[0.1em] uppercase text-stone-gray sm:text-xs sm:tracking-[0.14em]">
-              {t.adminNav.consoleLabel}
-            </span>
+            <Link
+              to={ROUTES.ADMIN_DASHBOARD}
+              className="flex min-w-0 items-center gap-2 transition-opacity hover:opacity-85"
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-champagne/55 bg-black p-0.5 shadow-xs"
+              >
+                <img
+                  src={photostarLogo}
+                  alt={t.brand.name}
+                  className="h-full w-full rounded-full object-cover"
+                />
+              </span>
+              <span className="truncate text-[11px] font-medium tracking-[0.1em] uppercase text-stone-gray sm:text-xs sm:tracking-[0.14em]">
+                {t.adminNav.consoleLabel}
+              </span>
+            </Link>
           </div>
           <div className="flex shrink-0 items-center gap-2.5">
             <LanguageSwitcher tone="dark" />
@@ -261,8 +277,20 @@ export function AdminLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
-          <Outlet />
+        <main className="relative flex-1 p-4 sm:p-6 lg:p-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+          >
+            <img
+              src={photostarLogo}
+              alt=""
+              className="h-72 w-72 rounded-full object-cover opacity-[0.045] select-none sm:h-96 sm:w-96"
+            />
+          </div>
+          <div className="relative z-10">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>
