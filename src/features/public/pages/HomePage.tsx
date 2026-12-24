@@ -256,35 +256,37 @@ export function HomePage() {
             </h2>
           </div>
 
-          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-10 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-6 lg:grid-cols-3">
             {services.map((service) => (
               <div
                 key={service.id}
-                className="flex flex-col justify-between rounded-md border border-border-light bg-white p-7 shadow-editorial transition-colors hover:border-champagne/60"
+                className="flex min-w-0 flex-col justify-between rounded-md border border-border-light bg-white p-4 shadow-editorial transition-colors hover:border-champagne/60 sm:p-7"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-champagne-deep">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+                    <span className="text-[10px] font-semibold tracking-[0.14em] uppercase text-champagne-deep sm:text-[11px] sm:tracking-[0.18em]">
                       {service.subtitle}
                     </span>
                     {service.highlight && (
-                      <Badge tone="champagne">{service.highlight}</Badge>
+                      <Badge tone="champagne" className="text-[10px]">
+                        {service.highlight}
+                      </Badge>
                     )}
                   </div>
-                  <h3 className="mt-3 font-display text-2xl font-semibold text-obsidian">
+                  <h3 className="mt-2 font-display text-lg font-semibold text-obsidian sm:mt-3 sm:text-2xl">
                     {service.title}
                   </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-obsidian/75">
+                  <p className="mt-2 text-xs leading-relaxed text-obsidian/75 sm:mt-3 sm:text-sm">
                     {service.description}
                   </p>
                 </div>
-                <div className="mt-6 border-t border-border-light pt-4">
+                <div className="mt-4 border-t border-border-light pt-3 sm:mt-6 sm:pt-4">
                   <Link
                     to={`${ROUTES.SERVICES}#${encodeURIComponent(service.id)}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.12em] uppercase text-obsidian hover:text-champagne-deep"
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold tracking-[0.1em] uppercase text-obsidian hover:text-champagne-deep sm:gap-1.5 sm:text-xs sm:tracking-[0.12em]"
                   >
                     {t.home.serviceDetails}
-                    <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                    <ArrowRight className="h-3 w-3 shrink-0 rtl:rotate-180 sm:h-3.5 sm:w-3.5" />
                   </Link>
                 </div>
               </div>

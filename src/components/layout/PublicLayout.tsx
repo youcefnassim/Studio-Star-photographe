@@ -58,7 +58,7 @@ export function PublicLayout() {
         <div
           className={cn(
             'mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 transition-all duration-300 sm:gap-4 sm:px-6 lg:px-8',
-            isScrolled ? 'h-17' : 'h-20',
+            isScrolled ? 'h-14 sm:h-15' : 'h-15 sm:h-17',
           )}
         >
           <Link
@@ -66,7 +66,7 @@ export function PublicLayout() {
             aria-label={t.brand.name}
             className="min-w-0 shrink transition-opacity duration-200 hover:opacity-90 lg:shrink-0"
           >
-            <BrandLogo tone="light" showTagline />
+            <BrandLogo tone="light" showTagline compact />
           </Link>
 
           {/* Dock de navigation central style éditorial */}
@@ -121,7 +121,7 @@ export function PublicLayout() {
             aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={mobileMenuOpen}
             onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-champagne/30 bg-charcoal/60 text-ivory transition-colors hover:border-champagne hover:text-champagne lg:hidden"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-champagne/30 bg-charcoal/60 text-ivory transition-colors hover:border-champagne hover:text-champagne lg:hidden"
           >
             {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
           </button>
@@ -289,7 +289,6 @@ export function PublicLayout() {
             <p>
               © {new Date().getFullYear()} {t.footer.rights}
             </p>
-            <p>{t.footer.securityNote}</p>
           </div>
         </div>
       </footer>

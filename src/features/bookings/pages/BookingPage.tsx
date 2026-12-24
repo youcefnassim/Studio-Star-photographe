@@ -2,12 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  AlertTriangle,
-  CalendarHeart,
-  CheckCircle2,
-  ShieldCheck,
-} from 'lucide-react';
+import { CalendarHeart, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { useToast } from '@/hooks/useToast';
 import { Badge } from '@/components/ui/Badge';
@@ -35,14 +30,11 @@ import {
   submitBookingRequest,
   type SubmitBookingResult,
 } from '@/features/bookings/services/bookingService';
-import {
-  getLocalizedFallbackPackages,
-  getLocalizedStudioContact,
-} from '@/features/public/data/publicEditorialContent';
+import { getLocalizedFallbackPackages } from '@/features/public/data/publicEditorialContent';
 import { usePublicPackages } from '@/features/public/hooks/usePublicPackages';
 import { useI18n } from '@/hooks/useI18n';
 import type { SupportedLocale } from '@/i18n/types';
-import { env, isSupabaseConfigured } from '@/lib/env';
+import { env } from '@/lib/env';
 import { formatPriceDZD } from '@/utils/format';
 
 const EVENT_TYPE_LABELS: Record<
@@ -63,7 +55,6 @@ export function BookingPage() {
   const { notify } = useToast();
   const { locale, t } = useI18n();
   const { data: packagesResult } = usePublicPackages();
-  const contact = getLocalizedStudioContact(locale);
   const selectablePackages =
     packagesResult?.source === 'preview_fallback'
       ? getLocalizedFallbackPackages(locale)
@@ -206,31 +197,6 @@ export function BookingPage() {
                   <CardDescription>{t.booking.formDesc}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {!isSupabaseConfigured && (
-                    <div
-                      role="alert"
-                      className="mb-6 flex items-start gap-3 rounded-sm border border-warning/35 bg-warning/10 p-4 text-xs text-obsidian"
-                    >
-                      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
-                      <div>
-                        <p className="font-semibold">
-                          {t.booking.supabaseMissingTitle}
-                        </p>
-                        <p className="mt-1 text-obsidian/75">
-                          {t.booking.supabaseMissingDesc}{' '}
-                          <a
-                            href={`mailto:${contact.email}`}
-                            dir="ltr"
-                            className="underline"
-                          >
-                            {contact.email}
-                          </a>
-                          .
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
                   {submitError && (
                     <div
                       role="alert"
