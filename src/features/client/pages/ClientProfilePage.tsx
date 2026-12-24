@@ -19,9 +19,9 @@ import {
   updateMyClientProfile,
 } from '@/features/client/services/clientPortalService';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 import { nonEmptyTextSchema, phoneSchema } from '@/lib/validation/common';
-import { CLIENT_RELATIONSHIP_LABELS } from '@/utils/statusLabels';
 
 const profileSchema = z.object({
   full_name: nonEmptyTextSchema('Votre nom complet', 120),
@@ -32,6 +32,7 @@ type ProfileFormValues = z.infer<typeof profileSchema>;
 
 export function ClientProfilePage() {
   const { user, profile, clientMemberships, refreshAccountContext } = useAuth();
+  const { t } = useI18n();
   const { notify } = useToast();
 
   const clientIds = clientMemberships.map((m) => m.clientId);
@@ -75,14 +76,14 @@ export function ClientProfilePage() {
       await refreshAccountContext();
       notify({
         tone: 'success',
-        title: 'Profil mis à jour',
+        title: t.common.save,
       });
     },
     onError: (err) => {
       notify({
         tone: 'error',
-        title: 'Mise à jour impossible',
-        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'Error',
       });
     },
   });
@@ -91,19 +92,20 @@ export function ClientProfilePage() {
     <div className="space-y-8">
       <div className="border-b border-border-light pb-5">
         <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-          Compte Personnel
+          {t.client.profileKicker}
         </p>
         <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-4xl">
-          Mon Profil &amp; Dossier Couple
+          {t.client.profileTitle}
         </h1>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Informations personnelles</CardTitle>
+            <CardTitle>{t.client.personalInfoTitle}</CardTitle>
             <CardDescription>
-              Adresse email de connexion : <strong>{profile?.email ?? user?.email}</strong>
+              {t.client.loginEmailLabel}{' '}
+              <strong dir="ltr">{profile?.email ?? user?.email}</strong>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -113,7 +115,7 @@ export function ClientProfilePage() {
               noValidate
             >
               <div>
-                <Label htmlFor="cp-fullname">Nom et prénom *</Label>
+                <Label htmlFor="cp-fullname">{t.client.fullNameLabel}</Label>
                 <Input
                   id="cp-fullname"
                   className="mt-1.5"
@@ -123,10 +125,11 @@ export function ClientProfilePage() {
               </div>
 
               <div>
-                <Label htmlFor="cp-phone">Téléphone</Label>
+                <Label htmlFor="cp-phone">{t.client.phoneLabel}</Label>
                 <Input
                   id="cp-phone"
                   type="tel"
+                  dir="ltr"
                   className="mt-1.5"
                   {...register('phone')}
                 />
@@ -138,7 +141,7 @@ export function ClientProfilePage() {
                 variant="champagne"
                 isLoading={updateMutation.isPending}
               >
-                Enregistrer mon profil
+                {t.client.saveProfileBtn}
               </Button>
             </form>
           </CardContent>
@@ -148,11 +151,9 @@ export function ClientProfilePage() {
           <CardHeader>
             <CardTitle className="inline-flex items-center gap-2">
               <Users className="h-4 w-4 text-champagne-deep" />
-              Dossier Couple &amp; Partenaires
+              {t.client.coupleDossierTitle}
             </CardTitle>
-            <CardDescription>
-              Comptes autorisés à consulter ce même espace privé
-            </CardDescription>
+            <CardDescription>{t.client.coupleDossierDesc}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-wrap gap-2">
@@ -173,10 +174,12 @@ export function ClientProfilePage() {
                     <p className="font-semibold text-obsidian">
                       {partner.fullName}
                     </p>
-                    <p className="text-xs text-stone-gray">{partner.email}</p>
+                    <p dir="ltr" className="text-xs text-stone-gray">
+                      {partner.email}
+                    </p>
                   </div>
                   <Badge tone="ivory">
-                    {CLIENT_RELATIONSHIP_LABELS[partner.relationship]}
+                    {t.statuses.relationship[partner.relationship]}
                   </Badge>
                 </li>
               ))}

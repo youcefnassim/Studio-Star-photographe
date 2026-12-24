@@ -1,4 +1,5 @@
 import type { BadgeTone } from '@/components/ui/Badge';
+import { LOCALE_META, type SupportedLocale } from '@/i18n/types';
 import type {
   AlbumStatus,
   BookingStatus,
@@ -74,14 +75,17 @@ export const CLIENT_RELATIONSHIP_LABELS: Record<ClientUserRelationship, string> 
   family: 'Famille / Invité',
 };
 
-export function formatDateFr(value: string | null | undefined): string {
+export function formatDateFr(
+  value: string | null | undefined,
+  locale: SupportedLocale = 'fr',
+): string {
   if (!value) return '—';
   const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
   if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleDateString('fr-FR', {
+  const intl = LOCALE_META[locale].intlLocale;
+  return date.toLocaleDateString(intl, {
     day: '2-digit',
     month: 'short',
     year: 'numeric',
   });
 }
-

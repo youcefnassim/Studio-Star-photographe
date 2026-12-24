@@ -27,12 +27,14 @@ import {
   registerAndAcceptInvitation,
 } from '@/features/auth/services/invitationService';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
-import { STUDIO_ROLE_LABELS } from '@/lib/permissions/roles';
+import { formatDateFr } from '@/utils/statusLabels';
 
 export function AcceptInvitationPage() {
   const { token = '' } = useParams<{ token: string }>();
   const { session, user, refreshAccountContext, signOut } = useAuth();
+  const { locale, t } = useI18n();
   const { notify } = useToast();
   const navigate = useNavigate();
 
@@ -68,13 +70,13 @@ export function AcceptInvitationPage() {
       await refreshAccountContext();
       notify({
         tone: 'success',
-        title: 'Invitation validée',
-        description: 'Votre accès privé vient d’être activé.',
+        title: t.auth.inviteAcceptedTitle,
+        description: t.auth.inviteAcceptedDesc,
       });
       navigate(result.redirectTo, { replace: true });
     } catch (err) {
       setActionError(
-        err instanceof Error ? err.message : "Impossible d'accepter l'invitation.",
+        err instanceof Error ? err.message : t.auth.inviteInvalidDesc,
       );
     } finally {
       setAccepting(false);
@@ -95,8 +97,8 @@ export function AcceptInvitationPage() {
 
       notify({
         tone: 'success',
-        title: 'Compte activé',
-        description: 'Invitation acceptée. Connectez-vous pour accéder à votre espace.',
+        title: t.auth.inviteAcceptedTitle,
+        description: t.auth.inviteAcceptedDesc,
       });
 
       if (result.requiresSignIn) {
@@ -107,9 +109,7 @@ export function AcceptInvitationPage() {
       }
     } catch (err) {
       setActionError(
-        err instanceof Error
-          ? err.message
-          : "Impossible d'activer votre compte invité.",
+        err instanceof Error ? err.message : t.auth.inviteInvalidDesc,
       );
     }
   };
@@ -131,18 +131,16 @@ export function AcceptInvitationPage() {
 
         {token.length < 16 ? (
           <ErrorState
-            title="Jeton d’invitation invalide"
-            description="Ce lien d'invitation est incomplet ou mal formé."
+            title={t.auth.inviteInvalidTitle}
+            description={t.auth.inviteInvalidDesc}
           />
         ) : isLoading ? (
-          <LoadingState rows={3} label="Vérification sécurisée de l’invitation..." />
+          <LoadingState rows={3} label={t.auth.verifyingSession} />
         ) : isError || !inspection ? (
           <ErrorState
-            title="Invitation indisponible"
+            title={t.auth.inviteInvalidTitle}
             description={
-              error instanceof Error
-                ? error.message
-                : 'Impossible de vérifier cette invitation.'
+              error instanceof Error ? error.message : t.auth.inviteInvalidDesc
             }
             onRetry={() => void refetch()}
           />
@@ -150,23 +148,23 @@ export function AcceptInvitationPage() {
           <Card>
             <CardHeader>
               <Badge tone={inspection.status === 'accepted' ? 'success' : 'danger'}>
-                Statut : {inspection.status}
+                {t.statuses.invitation[inspection.status] ?? inspection.status}
               </Badge>
               <CardTitle className="mt-2">
                 {inspection.status === 'accepted'
-                  ? 'Invitation déjà acceptée'
-                  : 'Invitation expirée ou révoquée'}
+                  ? t.auth.inviteAcceptedTitle
+                  : t.auth.inviteExpiredTitle}
               </CardTitle>
               <CardDescription>
                 {inspection.status === 'accepted'
-                  ? 'Ce lien a déjà été utilisé. Connectez-vous pour accéder à votre espace.'
-                  : 'Veuillez demander au studio de générer une nouvelle invitation.'}
+                  ? t.auth.inviteAcceptedDesc
+                  : t.auth.inviteExpiredDesc}
               </CardDescription>
             </CardHeader>
             <CardContent>
               <Link to={ROUTES.LOGIN}>
                 <Button variant="champagne" className="w-full">
-                  Aller à la connexion
+                  {t.auth.inviteGoLogin}
                 </Button>
               </Link>
             </CardContent>
@@ -177,20 +175,20 @@ export function AcceptInvitationPage() {
               <div className="flex items-center justify-between gap-2">
                 <Badge tone="champagne">
                   {inspection.kind === 'client'
-                    ? 'Invitation Espace Couple'
-                    : 'Invitation Équipe Studio'}
+                    ? t.auth.inviteClientBadge
+                    : t.auth.inviteTeamBadge}
                 </Badge>
                 <span className="inline-flex items-center gap-1 text-xs text-stone-gray">
                   <Clock className="h-3.5 w-3.5" />
-                  Expire le{' '}
-                  {new Date(inspection.expiresAt).toLocaleDateString('fr-FR')}
+                  {t.auth.inviteExpires} {formatDateFr(inspection.expiresAt, locale)}
                 </span>
               </div>
               <CardTitle className="mt-2">{inspection.targetLabel}</CardTitle>
               <CardDescription>
-                Invitation destinée à <strong>{inspection.maskedEmail}</strong>
+                {t.auth.inviteFor}{' '}
+                <strong dir="ltr">{inspection.maskedEmail}</strong>
                 {inspection.studioRole
-                  ? ` · Rôle : ${STUDIO_ROLE_LABELS[inspection.studioRole]}`
+                  ? ` · ${t.auth.inviteRole} ${t.statuses.studioRole[inspection.studioRole]}`
                   : ''}
               </CardDescription>
             </CardHeader>
@@ -211,12 +209,11 @@ export function AcceptInvitationPage() {
                     <MailCheck className="mt-0.5 h-4 w-4 shrink-0 text-champagne-deep" />
                     <div>
                       <p className="font-semibold">
-                        Session active : {user?.email}
+                        {t.auth.inviteActiveSession}{' '}
+                        <span dir="ltr">{user?.email}</span>
                       </p>
                       <p className="mt-1 text-obsidian/75">
-                        Le serveur vérifiera que votre adresse authentifiée
-                        correspond exactement à l’invitation avant de lier votre
-                        accès.
+                        {t.auth.inviteSessionCheck}
                       </p>
                     </div>
                   </div>
@@ -229,25 +226,24 @@ export function AcceptInvitationPage() {
                       leftIcon={<CheckCircle2 className="h-4 w-4" />}
                       onClick={() => void handleAcceptAuthenticated()}
                     >
-                      Accepter l’invitation
+                      {t.auth.inviteAcceptBtn}
                     </Button>
                     <Button variant="outline" onClick={() => void signOut()}>
-                      Changer de compte
+                      {t.auth.inviteSwitchAccount}
                     </Button>
                   </div>
                 </div>
               ) : inspection.hasExistingAccountHint ? (
                 <div className="space-y-4">
                   <p className="text-sm text-obsidian/80">
-                    Un compte existe déjà pour cette adresse email. Connectez-vous
-                    pour lier ce dossier à votre compte existant en toute sécurité.
+                    {t.auth.inviteExistingAccountDesc}
                   </p>
                   <Button
                     variant="champagne"
                     className="w-full"
                     onClick={handleSignInAndReturn}
                   >
-                    Se connecter pour accepter
+                    {t.auth.inviteSignInToAccept}
                   </Button>
                 </div>
               ) : (
@@ -258,11 +254,11 @@ export function AcceptInvitationPage() {
                 >
                   <p className="flex items-center gap-2 text-xs text-stone-gray">
                     <ShieldCheck className="h-4 w-4 text-champagne-deep" />
-                    Activez votre accès personnel à partir de cette invitation.
+                    {t.auth.inviteActivateHint}
                   </p>
 
                   <div>
-                    <Label htmlFor="invite-name">Nom et prénom *</Label>
+                    <Label htmlFor="invite-name">{t.auth.inviteFullName}</Label>
                     <Input
                       id="invite-name"
                       placeholder="Sarah Benali"
@@ -273,10 +269,13 @@ export function AcceptInvitationPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="invite-phone">Téléphone (optionnel)</Label>
+                    <Label htmlFor="invite-phone">
+                      {t.auth.invitePhoneOptional}
+                    </Label>
                     <Input
                       id="invite-phone"
                       type="tel"
+                      dir="ltr"
                       placeholder="+213 550 00 00 00"
                       className="mt-1.5"
                       {...register('phone')}
@@ -285,10 +284,13 @@ export function AcceptInvitationPage() {
                   </div>
 
                   <div>
-                    <Label htmlFor="invite-password">Mot de passe *</Label>
+                    <Label htmlFor="invite-password">
+                      {t.auth.passwordLabel}
+                    </Label>
                     <Input
                       id="invite-password"
                       type="password"
+                      dir="ltr"
                       autoComplete="new-password"
                       className="mt-1.5"
                       {...register('password')}
@@ -298,11 +300,12 @@ export function AcceptInvitationPage() {
 
                   <div>
                     <Label htmlFor="invite-confirm">
-                      Confirmer le mot de passe *
+                      {t.auth.confirmPasswordLabel}
                     </Label>
                     <Input
                       id="invite-confirm"
                       type="password"
+                      dir="ltr"
                       autoComplete="new-password"
                       className="mt-1.5"
                       {...register('confirmPassword')}
@@ -316,7 +319,7 @@ export function AcceptInvitationPage() {
                     className="w-full"
                     isLoading={isSubmitting}
                   >
-                    Créer mon accès et accepter
+                    {t.auth.inviteCreateAndAccept}
                   </Button>
 
                   <button
@@ -324,7 +327,7 @@ export function AcceptInvitationPage() {
                     onClick={handleSignInAndReturn}
                     className="block w-full text-center text-xs text-stone-gray underline underline-offset-4 hover:text-obsidian"
                   >
-                    J’ai déjà un compte Studio Photostar
+                    {t.auth.inviteAlreadyHaveAccount}
                   </button>
                 </form>
               )}

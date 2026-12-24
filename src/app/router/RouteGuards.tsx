@@ -4,6 +4,7 @@ import { ROUTES } from '@/app/router/routes';
 import { Button } from '@/components/ui/Button';
 import { ErrorState, LoadingState } from '@/components/ui/DataState';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import {
   hasStudioPermission,
   type StudioPermission,
@@ -18,13 +19,14 @@ export function RequireAuth() {
     refreshAccountContext,
     signOut,
   } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
 
   if (isLoading) {
     return (
       <LoadingState
         variant="fullscreen"
-        label="Vérification de votre session Studio Photostar..."
+        label={t.auth.verifyingSession}
       />
     );
   }
@@ -33,7 +35,7 @@ export function RequireAuth() {
     return (
       <div className="mx-auto max-w-xl px-6 py-20">
         <ErrorState
-          title="Erreur d'authentification"
+          title={t.common.errorTitle}
           description={error}
           onRetry={() => void refreshAccountContext()}
         />
@@ -54,18 +56,17 @@ export function RequireAuth() {
           <ShieldOff className="h-6 w-6" />
         </div>
         <h1 className="font-display text-3xl font-medium text-obsidian">
-          Accès désactivé
+          {t.auth.deactivatedGuardTitle}
         </h1>
         <p className="mt-2 max-w-md text-sm text-stone-gray">
-          Ce compte a été désactivé par l’administration de Studio Photostar.
-          Contactez le studio si vous pensez qu’il s’agit d’une erreur.
+          {t.auth.deactivatedGuardDesc}
         </p>
         <Button
           variant="outline"
           className="mt-6"
           onClick={() => void signOut()}
         >
-          Se déconnecter
+          {t.common.signOut}
         </Button>
       </div>
     );
@@ -81,13 +82,14 @@ interface RequireStudioMemberProps {
 export function RequireStudioMember({ permission }: RequireStudioMemberProps) {
   const { isLoading, session, isStudioUser, studioRole, isAccountDeactivated } =
     useAuth();
+  const { t } = useI18n();
   const location = useLocation();
 
   if (isLoading) {
     return (
       <LoadingState
         variant="fullscreen"
-        label="Chargement de l'espace administration..."
+        label={t.auth.verifyingSession}
       />
     );
   }
@@ -117,13 +119,14 @@ export function RequireClientAccess() {
     isStudioUser,
     isAccountDeactivated,
   } = useAuth();
+  const { t } = useI18n();
   const location = useLocation();
 
   if (isLoading) {
     return (
       <LoadingState
         variant="fullscreen"
-        label="Ouverture de votre espace privé..."
+        label={t.auth.verifyingSession}
       />
     );
   }

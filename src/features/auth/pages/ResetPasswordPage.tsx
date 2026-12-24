@@ -21,11 +21,13 @@ import {
 } from '@/features/auth/schemas/authSchemas';
 import { updateAuthenticatedUserPassword } from '@/features/auth/services/authService';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 
 export function ResetPasswordPage() {
   const { isLoading, session, clearPasswordRecovery, isStudioUser, isClientUser } =
     useAuth();
+  const { t } = useI18n();
   const { notify } = useToast();
   const navigate = useNavigate();
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ export function ResetPasswordPage() {
     return (
       <LoadingState
         variant="fullscreen"
-        label="Validation du lien de réinitialisation..."
+        label={t.auth.verifyingSession}
       />
     );
   }
@@ -54,8 +56,8 @@ export function ResetPasswordPage() {
       clearPasswordRecovery();
       notify({
         tone: 'success',
-        title: 'Mot de passe mis à jour',
-        description: 'Votre nouveau mot de passe est actif.',
+        title: t.auth.resetSuccessTitle,
+        description: t.auth.resetSuccessDesc,
       });
       if (isStudioUser) {
         navigate(ROUTES.ADMIN_DASHBOARD, { replace: true });
@@ -84,8 +86,8 @@ export function ResetPasswordPage() {
 
         {!session ? (
           <ErrorState
-            title="Lien expiré ou invalide"
-            description="Aucune session de réinitialisation active n'a été détectée. Veuillez demander un nouveau lien."
+            title={t.auth.resetExpiredTitle}
+            description={t.auth.resetExpiredDesc}
           />
         ) : (
           <Card>
@@ -93,11 +95,8 @@ export function ResetPasswordPage() {
               <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-sm bg-obsidian text-champagne">
                 <KeyRound className="h-4 w-4" />
               </div>
-              <CardTitle>Nouveau mot de passe</CardTitle>
-              <CardDescription>
-                Choisissez un mot de passe d’au moins 10 caractères incluant
-                majuscule, minuscule et chiffre.
-              </CardDescription>
+              <CardTitle>{t.auth.resetTitle}</CardTitle>
+              <CardDescription>{t.auth.resetDesc}</CardDescription>
             </CardHeader>
             <CardContent>
               {submitError && (
@@ -115,10 +114,11 @@ export function ResetPasswordPage() {
                 noValidate
               >
                 <div>
-                  <Label htmlFor="new-password">Nouveau mot de passe</Label>
+                  <Label htmlFor="new-password">{t.auth.passwordLabel}</Label>
                   <Input
                     id="new-password"
                     type="password"
+                    dir="ltr"
                     autoComplete="new-password"
                     className="mt-1.5"
                     {...register('password')}
@@ -127,10 +127,13 @@ export function ResetPasswordPage() {
                 </div>
 
                 <div>
-                  <Label htmlFor="confirm-password">Confirmer le mot de passe</Label>
+                  <Label htmlFor="confirm-password">
+                    {t.auth.confirmPasswordLabel}
+                  </Label>
                   <Input
                     id="confirm-password"
                     type="password"
+                    dir="ltr"
                     autoComplete="new-password"
                     className="mt-1.5"
                     {...register('confirmPassword')}
@@ -144,7 +147,7 @@ export function ResetPasswordPage() {
                   className="w-full"
                   isLoading={isSubmitting}
                 >
-                  Enregistrer le mot de passe
+                  {t.auth.resetSubmit}
                 </Button>
               </form>
             </CardContent>
@@ -155,7 +158,7 @@ export function ResetPasswordPage() {
           <div className="mt-4 text-center">
             <Link to={ROUTES.FORGOT_PASSWORD}>
               <Button variant="champagne" size="sm">
-                Demander un nouveau lien
+                {t.auth.resetRequestNew}
               </Button>
             </Link>
           </div>

@@ -23,6 +23,7 @@ import {
 import { signInStudioOrClient } from '@/features/auth/services/authService';
 import { getLoginThrottleState } from '@/features/auth/utils/loginThrottle';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 
 function sanitizeRedirectPath(candidate: string | null | undefined): string | null {
   if (!candidate) return null;
@@ -44,6 +45,7 @@ export function LoginPage() {
     signOut,
   } = useAuth();
   const { notify } = useToast();
+  const { t } = useI18n();
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [authError, setAuthError] = useState<string | null>(null);
@@ -62,7 +64,7 @@ export function LoginPage() {
     return (
       <LoadingState
         variant="fullscreen"
-        label="Vérification de votre session..."
+        label={t.auth.verifyingSession}
       />
     );
   }
@@ -109,25 +111,25 @@ export function LoginPage() {
             </div>
             <CardTitle>
               {isAccountDeactivated
-                ? 'Compte désactivé'
-                : 'Aucun espace actif associé'}
+                ? t.auth.deactivatedTitle
+                : t.auth.noActiveSpaceTitle}
             </CardTitle>
             <CardDescription>
-              Connecté en tant que <strong>{user?.email}</strong>.
+              {t.auth.connectedAs} <strong dir="ltr">{user?.email}</strong>.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-obsidian/80">
             <p>
               {isAccountDeactivated
-                ? "Votre accès a été désactivé par l'administration du studio."
-                : "Ce compte n'est encore lié à aucun dossier couple ni membre d'équipe actif. Si vous avez reçu un lien d'invitation, ouvrez-le directement."}
+                ? t.auth.deactivatedDesc
+                : t.auth.noActiveSpaceDesc}
             </p>
             <div className="flex flex-wrap gap-3 pt-2">
               <Button variant="obsidian" onClick={() => void signOut()}>
-                Se déconnecter
+                {t.common.signOut}
               </Button>
               <Link to={ROUTES.HOME}>
-                <Button variant="outline">Retour à l’accueil</Button>
+                <Button variant="outline">{t.auth.backHome}</Button>
               </Link>
             </div>
           </CardContent>
@@ -142,16 +144,16 @@ export function LoginPage() {
       await signInStudioOrClient(values.email, values.password);
       notify({
         tone: 'success',
-        title: 'Connexion réussie',
-        description: 'Chargement de votre espace privé...',
+        title: t.auth.loginSuccessTitle,
+        description: t.auth.loginSuccessDesc,
       });
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : 'Identifiants invalides.';
+        err instanceof Error ? err.message : t.auth.loginErrorTitle;
       setAuthError(message);
       notify({
         tone: 'error',
-        title: 'Échec de connexion',
+        title: t.auth.loginErrorTitle,
         description: message,
       });
     }
@@ -171,11 +173,8 @@ export function LoginPage() {
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-sm bg-obsidian text-champagne">
               <Lock className="h-4 w-4" />
             </div>
-            <CardTitle>Espace Privé Studio Photostar</CardTitle>
-            <CardDescription>
-              Accès réservé aux couples invités et à l’équipe du studio.
-              L’inscription libre est désactivée.
-            </CardDescription>
+            <CardTitle>{t.auth.loginTitle}</CardTitle>
+            <CardDescription>{t.auth.loginDesc}</CardDescription>
           </CardHeader>
 
           <CardContent>
@@ -186,11 +185,9 @@ export function LoginPage() {
               >
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                 <div>
-                  <p className="font-semibold">Supabase non configuré</p>
+                  <p className="font-semibold">{t.auth.supabaseMissingTitle}</p>
                   <p className="mt-0.5 text-obsidian/75">
-                    Copiez <code>.env.example</code> vers <code>.env.local</code>{' '}
-                    et ajoutez vos clés publiques Supabase pour activer
-                    l’authentification.
+                    {t.auth.supabaseMissingDesc}
                   </p>
                 </div>
               </div>
@@ -201,8 +198,9 @@ export function LoginPage() {
                 role="alert"
                 className="mb-5 rounded-sm border border-danger/35 bg-danger/10 p-3.5 text-xs font-medium text-danger"
               >
-                Trop de tentatives infructueuses. Réessayez dans environ{' '}
-                {Math.max(1, Math.ceil(throttle.remainingSeconds / 60))} minute(s).
+                {t.auth.throttleLockedPrefix}{' '}
+                {Math.max(1, Math.ceil(throttle.remainingSeconds / 60))}{' '}
+                {t.auth.throttleLockedSuffix}
               </div>
             )}
 
@@ -217,10 +215,11 @@ export function LoginPage() {
 
             <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
               <div>
-                <Label htmlFor="login-email">Adresse email</Label>
+                <Label htmlFor="login-email">{t.auth.emailLabel}</Label>
                 <Input
                   id="login-email"
                   type="email"
+                  dir="ltr"
                   autoComplete="email"
                   placeholder="couple@exemple.com"
                   className="mt-1.5"
@@ -231,17 +230,18 @@ export function LoginPage() {
 
               <div>
                 <div className="flex items-center justify-between">
-                  <Label htmlFor="login-password">Mot de passe</Label>
+                  <Label htmlFor="login-password">{t.auth.passwordLabel}</Label>
                   <Link
                     to={ROUTES.FORGOT_PASSWORD}
                     className="text-xs text-champagne-deep underline underline-offset-4 hover:text-obsidian"
                   >
-                    Mot de passe oublié ?
+                    {t.auth.forgotPasswordLink}
                   </Link>
                 </div>
                 <Input
                   id="login-password"
                   type="password"
+                  dir="ltr"
                   autoComplete="current-password"
                   placeholder="••••••••"
                   className="mt-1.5"
@@ -257,17 +257,17 @@ export function LoginPage() {
                 isLoading={isSubmitting}
                 disabled={!isConfigured || throttle.isLocked}
               >
-                Se connecter
+                {t.auth.signInCta}
               </Button>
             </form>
 
             <p className="mt-6 border-t border-border-light pt-4 text-center text-xs text-stone-gray">
-              Vous souhaitez réserver une prestation ?{' '}
+              {t.auth.noAccountBookingPrompt}{' '}
               <Link
                 to={ROUTES.BOOKING}
                 className="font-medium text-champagne-deep underline underline-offset-4"
               >
-                Faire une demande
+                {t.auth.noAccountBookingLink}
               </Link>
             </p>
           </CardContent>

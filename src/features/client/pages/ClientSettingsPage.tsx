@@ -17,10 +17,12 @@ import {
 } from '@/features/auth/schemas/authSchemas';
 import { updateAuthenticatedUserPassword } from '@/features/auth/services/authService';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 
 export function ClientSettingsPage() {
   const { user, signOut } = useAuth();
+  const { t } = useI18n();
   const { notify } = useToast();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -40,16 +42,13 @@ export function ClientSettingsPage() {
       reset();
       notify({
         tone: 'success',
-        title: 'Mot de passe modifié',
-        description: 'Votre nouveau mot de passe est actif dès maintenant.',
+        title: t.auth.resetSuccessTitle,
+        description: t.auth.resetSuccessDesc,
       });
     } catch (err) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : 'Impossible de modifier le mot de passe.';
+      const msg = err instanceof Error ? err.message : t.common.errorTitle;
       setErrorMsg(msg);
-      notify({ tone: 'error', title: 'Erreur', description: msg });
+      notify({ tone: 'error', title: t.common.errorTitle, description: msg });
     }
   };
 
@@ -57,10 +56,10 @@ export function ClientSettingsPage() {
     <div className="space-y-8">
       <div className="border-b border-border-light pb-5">
         <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-          Sécurité du Compte
+          {t.client.settingsKicker}
         </p>
         <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-4xl">
-          Paramètres
+          {t.client.settingsTitle}
         </h1>
       </div>
 
@@ -69,11 +68,9 @@ export function ClientSettingsPage() {
           <CardHeader>
             <CardTitle className="inline-flex items-center gap-2">
               <KeyRound className="h-4 w-4 text-champagne-deep" />
-              Changer mon mot de passe
+              {t.client.changePasswordTitle}
             </CardTitle>
-            <CardDescription>
-              Utilisez au minimum 10 caractères avec majuscule, minuscule et chiffre.
-            </CardDescription>
+            <CardDescription>{t.client.changePasswordDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {errorMsg && (
@@ -91,10 +88,11 @@ export function ClientSettingsPage() {
               noValidate
             >
               <div>
-                <Label htmlFor="cs-pwd">Nouveau mot de passe</Label>
+                <Label htmlFor="cs-pwd">{t.auth.passwordLabel}</Label>
                 <Input
                   id="cs-pwd"
                   type="password"
+                  dir="ltr"
                   autoComplete="new-password"
                   className="mt-1.5"
                   {...register('password')}
@@ -103,10 +101,11 @@ export function ClientSettingsPage() {
               </div>
 
               <div>
-                <Label htmlFor="cs-confirm">Confirmer le mot de passe</Label>
+                <Label htmlFor="cs-confirm">{t.auth.confirmPasswordLabel}</Label>
                 <Input
                   id="cs-confirm"
                   type="password"
+                  dir="ltr"
                   autoComplete="new-password"
                   className="mt-1.5"
                   {...register('confirmPassword')}
@@ -119,7 +118,7 @@ export function ClientSettingsPage() {
                 variant="champagne"
                 isLoading={isSubmitting}
               >
-                Mettre à jour le mot de passe
+                {t.client.updatePasswordBtn}
               </Button>
             </form>
           </CardContent>
@@ -129,24 +128,22 @@ export function ClientSettingsPage() {
           <CardHeader>
             <CardTitle className="inline-flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-champagne-deep" />
-              Session active &amp; Confidentialité
+              {t.client.sessionCardTitle}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4 text-sm text-obsidian/80">
             <p>
-              Connecté avec : <strong>{user?.email}</strong>
+              {t.client.connectedWith} <strong dir="ltr">{user?.email}</strong>
             </p>
             <p className="text-xs leading-relaxed text-stone-gray">
-              Vos galeries et vidéos sont accessibles exclusivement par des URLs
-              signées temporaires. Pour protéger votre confidentialité sur un
-              appareil partagé, pensez à vous déconnecter en fin de consultation.
+              {t.client.sessionPrivacyNote}
             </p>
             <Button
               variant="outline"
-              leftIcon={<LogOut className="h-4 w-4" />}
+              leftIcon={<LogOut className="h-4 w-4 rtl:rotate-180" />}
               onClick={() => void signOut()}
             >
-              Se déconnecter de cette session
+              {t.client.signOutSessionBtn}
             </Button>
           </CardContent>
         </Card>

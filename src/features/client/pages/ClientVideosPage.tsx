@@ -14,9 +14,11 @@ import {
 } from '@/features/client/services/clientPortalService';
 import { useSignedMediaUrls } from '@/features/media/hooks/useSignedMediaUrls';
 import { fetchSingleSignedMediaUrl } from '@/features/media/services/mediaService';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 
 export function ClientVideosPage() {
+  const { t } = useI18n();
   const { notify } = useToast();
   const [activeVideo, setActiveVideo] = useState<ClientVideoItem | null>(null);
 
@@ -58,8 +60,8 @@ export function ClientVideosPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Téléchargement impossible',
-        description: err instanceof Error ? err.message : 'Erreur R2.',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'R2',
       });
     }
   };
@@ -68,10 +70,10 @@ export function ClientVideosPage() {
     <div className="space-y-6">
       <div className="border-b border-border-light pb-5">
         <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-          Cinématographie Privée
+          {t.client.videosKicker}
         </p>
         <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-4xl">
-          Mes Films &amp; Vidéos
+          {t.client.videosTitle}
         </h1>
       </div>
 
@@ -82,7 +84,7 @@ export function ClientVideosPage() {
           description={
             videosQuery.error instanceof Error
               ? videosQuery.error.message
-              : 'Impossible de charger vos vidéos.'
+              : t.common.errorTitle
           }
           onRetry={() => void videosQuery.refetch()}
         />
@@ -93,8 +95,8 @@ export function ClientVideosPage() {
         (videosQuery.data ?? []).length === 0 && (
           <EmptyState
             icon={<Film className="h-5 w-5" />}
-            title="Aucune vidéo publiée pour le moment"
-            description="Vos teasers et films de mariage apparaîtront ici dès la publication de leurs albums."
+            title={t.client.noVideosTitle}
+            description={t.client.noVideosDesc}
           />
         )}
 
@@ -125,7 +127,7 @@ export function ClientVideosPage() {
                       className="absolute inset-0 flex items-center justify-center bg-obsidian/25 transition-colors group-hover:bg-obsidian/45"
                     >
                       <span className="flex h-12 w-12 items-center justify-center rounded-full border border-champagne bg-obsidian/80 text-champagne">
-                        <Play className="ml-0.5 h-5 w-5 fill-current" />
+                        <Play className="ms-0.5 h-5 w-5 fill-current" />
                       </span>
                     </span>
                   </button>
@@ -135,7 +137,7 @@ export function ClientVideosPage() {
                       <span className="text-[11px] font-semibold tracking-[0.14em] uppercase text-champagne-deep">
                         {video.eventTitle}
                       </span>
-                      <Badge tone="ivory">Accès privé</Badge>
+                      <Badge tone="ivory">{t.client.privateAccessBadge}</Badge>
                     </div>
                     <h2 className="mt-1.5 truncate font-display text-2xl font-medium text-obsidian">
                       {video.original_filename}
@@ -144,7 +146,7 @@ export function ClientVideosPage() {
                       to={routeBuilders.clientAlbumDetail(video.album_id)}
                       className="mt-1 inline-block text-xs text-stone-gray underline underline-offset-4 hover:text-obsidian"
                     >
-                      Album : {video.albumTitle}
+                      {t.client.albumPrefix} {video.albumTitle}
                     </Link>
                   </div>
                 </div>
@@ -156,7 +158,7 @@ export function ClientVideosPage() {
                     leftIcon={<Play className="h-3.5 w-3.5" />}
                     onClick={() => setActiveVideo(video)}
                   >
-                    Lire la vidéo
+                    {t.client.playVideoBtn}
                   </Button>
                   {video.allowDownload && (
                     <Button
@@ -165,7 +167,7 @@ export function ClientVideosPage() {
                       leftIcon={<Download className="h-3.5 w-3.5" />}
                       onClick={() => void handleDownload(video)}
                     >
-                      Télécharger
+                      {t.common.download}
                     </Button>
                   )}
                 </div>
@@ -177,25 +179,22 @@ export function ClientVideosPage() {
       <Modal
         open={Boolean(activeVideo)}
         onClose={() => setActiveVideo(null)}
-        title={activeVideo?.original_filename ?? 'Lecture vidéo'}
+        title={activeVideo?.original_filename ?? t.common.video}
         description={
           activeVideo
-            ? `${activeVideo.eventTitle} · Lien temporaire chiffré Cloudflare R2`
+            ? `${activeVideo.eventTitle} · ${t.client.lightboxPrivateNote}`
             : undefined
         }
         size="xl"
       >
         {streamUrlQuery.isLoading ? (
-          <LoadingState
-            rows={3}
-            label="Génération de l'accès vidéo sécurisé..."
-          />
+          <LoadingState rows={3} label={t.common.loading} />
         ) : streamUrlQuery.isError ? (
           <ErrorState
             description={
               streamUrlQuery.error instanceof Error
                 ? streamUrlQuery.error.message
-                : 'Impossible de lire cette vidéo.'
+                : t.common.errorTitle
             }
             onRetry={() => void streamUrlQuery.refetch()}
           />

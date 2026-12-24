@@ -3,28 +3,30 @@ import { ArrowRight, Check } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { STUDIO_SERVICES } from '@/features/public/data/publicEditorialContent';
+import { getLocalizedServices } from '@/features/public/data/publicEditorialContent';
+import { useI18n } from '@/hooks/useI18n';
 
 export function ServicesPage() {
+  const { locale, t } = useI18n();
+  const services = getLocalizedServices(locale);
+
   return (
     <div className="bg-ivory">
       <section className="bg-obsidian py-20 text-ivory">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Badge tone="champagne">Prestations</Badge>
+          <Badge tone="champagne">{t.services.badge}</Badge>
           <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium text-ivory sm:text-6xl">
-            Services &amp; Savoir-Faire
+            {t.services.title}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-beige/80">
-            Du reportage photographique intégral au film cinématographique, chaque
-            prestation est conçue sur mesure et livrée dans un espace couple
-            privé.
+            {t.services.description}
           </p>
         </div>
       </section>
 
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="grid gap-8 md:grid-cols-2">
-          {STUDIO_SERVICES.map((service) => (
+          {services.map((service) => (
             <article
               key={service.id}
               id={service.id}
@@ -67,14 +69,14 @@ export function ServicesPage() {
                   <Button
                     variant="champagne"
                     size="sm"
-                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                    rightIcon={<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />}
                   >
-                    Demander ce service
+                    {t.services.requestService}
                   </Button>
                 </Link>
                 <Link to={ROUTES.PACKAGES}>
                   <Button variant="ghost" size="sm">
-                    Voir les formules
+                    {t.services.viewPackages}
                   </Button>
                 </Link>
               </div>

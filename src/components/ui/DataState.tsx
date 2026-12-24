@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react';
+import { useI18n } from '@/hooks/useI18n';
 import { Button } from './Button';
 import { cn } from '@/utils/cn';
 
@@ -11,11 +12,14 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({
-  label = 'Chargement en cours...',
+  label,
   rows = 3,
   variant = 'skeleton',
   className,
 }: LoadingStateProps) {
+  const { t } = useI18n();
+  const displayLabel = label ?? t.common.loading;
+
   if (variant === 'fullscreen') {
     return (
       <div
@@ -28,7 +32,7 @@ export function LoadingState({
       >
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-champagne/25 border-t-champagne" />
         <p className="font-display text-xl tracking-wide text-obsidian">
-          {label}
+          {displayLabel}
         </p>
       </div>
     );
@@ -40,7 +44,7 @@ export function LoadingState({
       aria-live="polite"
       className={cn('space-y-3 rounded-md border border-border-light bg-white p-6', className)}
     >
-      <span className="sr-only">{label}</span>
+      <span className="sr-only">{displayLabel}</span>
       <div className="h-5 w-1/3 animate-pulse rounded-sm bg-beige/60" />
       {Array.from({ length: rows }).map((_, index) => (
         <div
@@ -96,11 +100,14 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({
-  title = 'Une erreur est survenue',
+  title,
   description,
   onRetry,
   className,
 }: ErrorStateProps) {
+  const { t } = useI18n();
+  const displayTitle = title ?? t.common.errorTitle;
+
   return (
     <div
       role="alert"
@@ -113,7 +120,7 @@ export function ErrorState({
         <AlertTriangle className="h-5 w-5" />
       </div>
       <h3 className="font-display text-2xl font-medium text-obsidian">
-        {title}
+        {displayTitle}
       </h3>
       <p className="mt-2 max-w-md text-sm text-obsidian/75">{description}</p>
       {onRetry && (
@@ -124,7 +131,7 @@ export function ErrorState({
           leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
           onClick={onRetry}
         >
-          Réessayer
+          {t.common.retry}
         </Button>
       )}
     </div>

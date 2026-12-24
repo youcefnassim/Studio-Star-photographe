@@ -1,3 +1,4 @@
+import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
 
 interface BrandLogoProps {
@@ -11,6 +12,7 @@ export function BrandLogo({
   showTagline = false,
   className,
 }: BrandLogoProps) {
+  const { t } = useI18n();
   const textColor = tone === 'light' ? 'text-ivory' : 'text-obsidian';
   const subColor = tone === 'light' ? 'text-beige/70' : 'text-stone-gray';
 
@@ -37,7 +39,7 @@ export function BrandLogo({
             textColor,
           )}
         >
-          Studio Photostar
+          {t.brand.name}
         </span>
         {showTagline && (
           <span
@@ -46,7 +48,7 @@ export function BrandLogo({
               subColor,
             )}
           >
-            Maison de Photographie &amp; Cinéma
+            {t.brand.tagline}
           </span>
         )}
       </span>

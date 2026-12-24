@@ -24,6 +24,7 @@ import {
 import { useSignedMediaUrls } from '@/features/media/hooks/useSignedMediaUrls';
 import { fetchSingleSignedMediaUrl } from '@/features/media/services/mediaService';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/utils/cn';
 import { formatDateFr } from '@/utils/statusLabels';
@@ -33,6 +34,7 @@ type GalleryFilter = 'all' | 'photo' | 'video' | 'my_favorites' | 'couple_favori
 export function ClientAlbumDetailPage() {
   const { albumId = '' } = useParams<{ albumId: string }>();
   const { user } = useAuth();
+  const { locale, t } = useI18n();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
@@ -116,8 +118,8 @@ export function ClientAlbumDetailPage() {
     onError: (err) => {
       notify({
         tone: 'error',
-        title: 'Favori non modifié',
-        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'Error',
       });
     },
   });
@@ -139,8 +141,8 @@ export function ClientAlbumDetailPage() {
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Téléchargement impossible',
-        description: err instanceof Error ? err.message : 'Erreur R2.',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'R2',
       });
     }
   };
@@ -161,15 +163,15 @@ export function ClientAlbumDetailPage() {
       });
       notify({
         tone: 'success',
-        title: 'Archive ZIP prête',
-        description: `${mediaList.length} fichier(s) téléchargés.`,
+        title: t.client.downloadZip,
+        description: `${mediaList.length}`,
       });
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         notify({
           tone: 'error',
-          title: 'Téléchargement complet interrompu',
-          description: err instanceof Error ? err.message : 'Erreur inconnue.',
+          title: t.common.errorTitle,
+          description: err instanceof Error ? err.message : 'Error',
         });
       }
     } finally {
@@ -178,15 +180,13 @@ export function ClientAlbumDetailPage() {
     }
   };
 
-  if (isLoading) return <LoadingState rows={5} label="Ouverture de la galerie privée..." />;
+  if (isLoading) return <LoadingState rows={5} label={t.common.loading} />;
 
   if (isError || !data) {
     return (
       <ErrorState
         description={
-          error instanceof Error
-            ? error.message
-            : 'Cet album est introuvable ou non accessible.'
+          error instanceof Error ? error.message : t.common.errorTitle
         }
         onRetry={() => void refetch()}
       />
@@ -203,12 +203,12 @@ export function ClientAlbumDetailPage() {
             to={ROUTES.CLIENT_ALBUMS}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-gray hover:text-obsidian"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Retour à mes albums
+            <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+            {t.client.backAlbums}
           </Link>
           <p className="mt-3 text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-            {event?.title ?? 'Votre album'} · Publié le{' '}
-            {formatDateFr(album.published_at)}
+            {event?.title ?? t.clientNav.albums} · {t.client.publishedOn}{' '}
+            {formatDateFr(album.published_at, locale)}
           </p>
           <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-5xl">
             {album.title}
@@ -228,7 +228,7 @@ export function ClientAlbumDetailPage() {
                 size="sm"
                 onClick={() => zipAbortRef.current?.abort()}
               >
-                Annuler ZIP ({zipProgress.done}/{zipProgress.total})
+                {t.client.cancelZip} ({zipProgress.done}/{zipProgress.total})
               </Button>
             ) : (
               <Button
@@ -237,7 +237,7 @@ export function ClientAlbumDetailPage() {
                 leftIcon={<FolderDown className="h-4 w-4" />}
                 onClick={() => void handleZipDownload()}
               >
-                Télécharger l’album (.zip)
+                {t.client.downloadZip}
               </Button>
             )
           )}
@@ -249,17 +249,17 @@ export function ClientAlbumDetailPage() {
         <div className="flex flex-wrap gap-2">
           {(
             [
-              { id: 'all', label: `Tout (${mediaList.length})` },
+              { id: 'all', label: `${t.client.filterAll} (${mediaList.length})` },
               {
                 id: 'photo',
-                label: `Photos (${mediaList.filter((m) => m.media_type === 'photo').length})`,
+                label: `${t.client.filterPhotos} (${mediaList.filter((m) => m.media_type === 'photo').length})`,
               },
               {
                 id: 'video',
-                label: `Vidéos (${mediaList.filter((m) => m.media_type === 'video').length})`,
+                label: `${t.client.filterVideos} (${mediaList.filter((m) => m.media_type === 'video').length})`,
               },
-              { id: 'my_favorites', label: `Mes favoris (${myFavoriteIds.size})` },
-              { id: 'couple_favorites', label: 'Sélection couple' },
+              { id: 'my_favorites', label: `${t.client.filterMyFavs} (${myFavoriteIds.size})` },
+              { id: 'couple_favorites', label: t.client.filterCoupleFavs },
             ] as const
           ).map((tab) => (
             <button
@@ -286,15 +286,15 @@ export function ClientAlbumDetailPage() {
           className="inline-flex items-center gap-1.5 text-xs font-medium text-champagne-deep hover:underline"
         >
           <Users className="h-3.5 w-3.5" />
-          Voir tous nos favoris partagés
+          {t.client.viewSharedFavs}
         </Link>
       </div>
 
       {filteredMedia.length === 0 ? (
         <EmptyState
           icon={<Images className="h-5 w-5" />}
-          title="Aucun média dans cette vue"
-          description="Modifiez le filtre ci-dessus pour afficher l'ensemble de votre album."
+          title={t.client.emptyGalleryTitle}
+          description={t.client.emptyGalleryDesc}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -311,7 +311,7 @@ export function ClientAlbumDetailPage() {
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
-                  className="block aspect-[4/3] w-full cursor-zoom-in overflow-hidden bg-obsidian text-left"
+                  className="block aspect-[4/3] w-full cursor-zoom-in overflow-hidden bg-obsidian text-start"
                 >
                   <SignedMediaImage
                     url={thumbUrl}
@@ -327,7 +327,7 @@ export function ClientAlbumDetailPage() {
                   <div className="flex min-w-0 items-center gap-1.5">
                     {isPartner && (
                       <Badge tone="champagne" className="text-[10px]">
-                        Partenaire
+                        {t.common.partner}
                       </Badge>
                     )}
                     <span className="truncate text-xs text-stone-gray">
@@ -338,9 +338,7 @@ export function ClientAlbumDetailPage() {
                   <div className="flex shrink-0 items-center gap-1">
                     <button
                       type="button"
-                      aria-label={
-                        isMine ? 'Retirer des favoris' : 'Ajouter aux favoris'
-                      }
+                      aria-label={t.common.favorite}
                       onClick={() => favMutation.mutate(media)}
                       className={`rounded-sm p-1.5 transition-colors ${
                         isMine
@@ -356,7 +354,7 @@ export function ClientAlbumDetailPage() {
                     {album.allow_download && (
                       <button
                         type="button"
-                        aria-label="Télécharger l'original"
+                        aria-label={t.common.download}
                         onClick={() => void handleSingleDownload(media)}
                         className="rounded-sm p-1.5 text-stone-gray transition-colors hover:text-obsidian"
                       >

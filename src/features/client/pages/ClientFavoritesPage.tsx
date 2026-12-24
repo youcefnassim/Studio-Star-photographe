@@ -15,6 +15,7 @@ import {
 } from '@/features/client/services/clientPortalService';
 import { useSignedMediaUrls } from '@/features/media/hooks/useSignedMediaUrls';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 import { cn } from '@/utils/cn';
 
@@ -22,6 +23,7 @@ type FavoriteTab = 'all' | 'mine' | 'partner';
 
 export function ClientFavoritesPage() {
   const { user } = useAuth();
+  const { t } = useI18n();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
@@ -93,8 +95,8 @@ export function ClientFavoritesPage() {
     onError: (err) => {
       notify({
         tone: 'error',
-        title: 'Action impossible',
-        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'Error',
       });
     },
   });
@@ -104,19 +106,18 @@ export function ClientFavoritesPage() {
       <div className="flex flex-col justify-between gap-4 border-b border-border-light pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-            Sélection Partagée du Couple
+            {t.client.favoritesKicker}
           </p>
           <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-4xl">
-            Nos Favoris
+            {t.client.favoritesTitle}
           </h1>
           <p className="mt-1.5 text-sm text-stone-gray">
-            Votre sélection est automatiquement visible par votre partenaire au sein
-            du même dossier couple.
+            {t.client.favoritesSubtitle}
           </p>
         </div>
         <Link to={ROUTES.CLIENT_ALBUMS}>
           <Button variant="outline" size="sm" leftIcon={<Images className="h-3.5 w-3.5" />}>
-            Parcourir les albums
+            {t.client.browseAlbumsBtn}
           </Button>
         </Link>
       </div>
@@ -125,9 +126,9 @@ export function ClientFavoritesPage() {
       <div className="flex flex-wrap gap-2">
         {(
           [
-            { id: 'all', label: 'Sélection complète du couple' },
-            { id: 'mine', label: `Mes favoris (${myFavoriteIds.size})` },
-            { id: 'partner', label: `Choix de mon partenaire (${partnerFavoriteIds.size})` },
+            { id: 'all', label: t.client.favTabAll },
+            { id: 'mine', label: `${t.client.favTabMine} (${myFavoriteIds.size})` },
+            { id: 'partner', label: `${t.client.favTabPartner} (${partnerFavoriteIds.size})` },
           ] as const
         ).map((item) => (
           <button
@@ -156,7 +157,7 @@ export function ClientFavoritesPage() {
           description={
             favQuery.error instanceof Error
               ? favQuery.error.message
-              : 'Impossible de charger vos favoris.'
+              : t.common.errorTitle
           }
           onRetry={() => void favQuery.refetch()}
         />
@@ -167,12 +168,12 @@ export function ClientFavoritesPage() {
         displayedEntries.length === 0 && (
           <EmptyState
             icon={<Heart className="h-5 w-5" />}
-            title="Aucun favori dans cette sélection"
-            description="Ouvrez vos albums privés et cliquez sur le cœur pour composer votre sélection commune."
+            title={t.client.emptyFavTitle}
+            description={t.client.emptyFavDesc}
             action={
               <Link to={ROUTES.CLIENT_ALBUMS}>
                 <Button variant="champagne" size="sm">
-                  Ouvrir mes albums
+                  {t.client.openAlbumsCta}
                 </Button>
               </Link>
             }
@@ -216,11 +217,7 @@ export function ClientFavoritesPage() {
                       </Link>
                       <button
                         type="button"
-                        aria-label={
-                          isMine
-                            ? 'Retirer de mes favoris'
-                            : 'Ajouter aussi à mes favoris'
-                        }
+                        aria-label={t.common.favorite}
                         onClick={() => toggleMutation.mutate(entry.media)}
                         className={`rounded-sm p-1 ${
                           isMine
@@ -235,10 +232,10 @@ export function ClientFavoritesPage() {
                     </div>
 
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {isMine && <Badge tone="obsidian">Moi</Badge>}
+                      {isMine && <Badge tone="obsidian">{t.common.me}</Badge>}
                       {isPartner && (
                         <Badge tone="champagne">
-                          <Users className="h-3 w-3" /> Partenaire
+                          <Users className="h-3 w-3" /> {t.common.partner}
                         </Badge>
                       )}
                     </div>

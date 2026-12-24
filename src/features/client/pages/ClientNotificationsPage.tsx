@@ -9,10 +9,12 @@ import {
   fetchNotificationsList,
   markNotificationAsRead,
 } from '@/features/notifications/services/notificationsService';
+import { useI18n } from '@/hooks/useI18n';
 import { requireSupabaseClient } from '@/lib/supabase/client';
 import { formatDateFr } from '@/utils/statusLabels';
 
 export function ClientNotificationsPage() {
+  const { locale, t } = useI18n();
   const queryClient = useQueryClient();
   const [unreadOnly, setUnreadOnly] = useState(false);
 
@@ -59,10 +61,10 @@ export function ClientNotificationsPage() {
       <div className="flex flex-col justify-between gap-4 border-b border-border-light pb-5 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-            Suivi de votre espace
+            {t.client.notificationsKicker}
           </p>
           <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-4xl">
-            Notifications
+            {t.client.notificationsTitle}
           </h1>
         </div>
 
@@ -74,7 +76,7 @@ export function ClientNotificationsPage() {
               onChange={(e) => setUnreadOnly(e.target.checked)}
               className="accent-champagne"
             />
-            Non lues uniquement ({unreadCount})
+            {t.client.unreadOnly} ({unreadCount})
           </label>
           {unreadCount > 0 && (
             <Button
@@ -84,7 +86,7 @@ export function ClientNotificationsPage() {
               leftIcon={<CheckCheck className="h-3.5 w-3.5" />}
               onClick={() => markAllMutation.mutate()}
             >
-              Tout marquer lu
+              {t.client.markAllRead}
             </Button>
           )}
         </div>
@@ -97,7 +99,7 @@ export function ClientNotificationsPage() {
           description={
             notifQuery.error instanceof Error
               ? notifQuery.error.message
-              : 'Impossible de charger les notifications.'
+              : t.common.errorTitle
           }
           onRetry={() => void notifQuery.refetch()}
         />
@@ -106,8 +108,8 @@ export function ClientNotificationsPage() {
       {!notifQuery.isLoading && !notifQuery.isError && filtered.length === 0 && (
         <EmptyState
           icon={<Bell className="h-5 w-5" />}
-          title="Aucune notification"
-          description="Vous serez averti ici dès la publication d'un album, d'une vidéo ou d'un règlement."
+          title={t.client.emptyNotifTitle}
+          description={t.client.emptyNotifDesc}
         />
       )}
 
@@ -125,10 +127,10 @@ export function ClientNotificationsPage() {
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={item.is_read ? 'neutral' : 'champagne'}>
-                    {item.is_read ? 'Lue' : 'Nouvelle'}
+                    {item.is_read ? t.client.readBadge : t.client.newBadge}
                   </Badge>
                   <span className="text-xs text-stone-gray">
-                    {formatDateFr(item.created_at)}
+                    {formatDateFr(item.created_at, locale)}
                   </span>
                 </div>
                 <h2 className="mt-2 font-display text-xl font-medium text-obsidian">
@@ -141,7 +143,7 @@ export function ClientNotificationsPage() {
                 {item.action_url && item.action_url.startsWith('/') && (
                   <Link to={item.action_url}>
                     <Button variant="champagne" size="sm">
-                      Ouvrir
+                      {t.common.open}
                     </Button>
                   </Link>
                 )}
@@ -152,7 +154,7 @@ export function ClientNotificationsPage() {
                     leftIcon={<Check className="h-3.5 w-3.5" />}
                     onClick={() => readOneMutation.mutate(item.id)}
                   >
-                    Marquer lu
+                    {t.client.markRead}
                   </Button>
                 )}
               </div>

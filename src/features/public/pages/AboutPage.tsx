@@ -5,22 +5,24 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
   PUBLIC_STUDIO_IMAGE,
-  PUBLIC_TESTIMONIALS,
+  getLocalizedTestimonials,
 } from '@/features/public/data/publicEditorialContent';
+import { useI18n } from '@/hooks/useI18n';
 
 export function AboutPage() {
+  const { locale, t } = useI18n();
+  const testimonials = getLocalizedTestimonials(locale);
+
   return (
     <div className="bg-ivory">
       <section className="bg-obsidian py-20 text-ivory">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Badge tone="champagne">À Propos</Badge>
+          <Badge tone="champagne">{t.about.badge}</Badge>
           <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium text-ivory sm:text-6xl">
-            Une maison de photographie guidée par la lumière et la discrétion.
+            {t.about.title}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-beige/80">
-            Fondé pour offrir aux mariages et aux événements privés un regard
-            cinématographique pérenne, Studio Photostar réunit photographes,
-            réalisateurs et éditeurs au sein d’un même atelier créatif.
+            {t.about.description}
           </p>
         </div>
       </section>
@@ -31,31 +33,27 @@ export function AboutPage() {
             <div className="overflow-hidden rounded-sm border border-border-light bg-white p-2 shadow-editorial">
               <img
                 src={PUBLIC_STUDIO_IMAGE}
-                alt="L'atelier Studio Photostar"
+                alt={t.brand.name}
                 className="aspect-[4/3] w-full rounded-xs object-cover"
               />
             </div>
           </div>
           <div className="space-y-5 lg:col-span-6">
             <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-              Philosophie éditoriale
+              {t.about.philosophyKicker}
             </p>
             <h2 className="font-display text-3xl font-medium text-obsidian sm:text-4xl">
-              L’élégance des émotions sincères, sans mise en scène artificielle.
+              {t.about.philosophyTitle}
             </h2>
             <p className="text-sm leading-relaxed text-obsidian/75 sm:text-base">
-              Nous privilégions la lumière naturelle, la composition architecturale
-              et l’attention portée aux gestes fugaces : une main posée sur une
-              épaule, l’éclat d’un rire discret, la texture de la soie au crépuscule.
+              {t.about.philosophyP1}
             </p>
             <p className="text-sm leading-relaxed text-obsidian/75 sm:text-base">
-              Notre workflow numérique a été pensé avec le même niveau d’exigence :
-              sauvegarde redondante des originaux, développement colorimétrique
-              soigné et livraison dans un espace couple personnel sécurisé.
+              {t.about.philosophyP2}
             </p>
             <div className="pt-3">
               <Link to={ROUTES.BOOKING}>
-                <Button variant="champagne">Rencontrer l’équipe</Button>
+                <Button variant="champagne">{t.about.meetTeamCta}</Button>
               </Link>
             </div>
           </div>
@@ -65,31 +63,28 @@ export function AboutPage() {
           <div className="rounded-md border border-border-light bg-white p-7">
             <Camera className="h-6 w-6 text-champagne-deep" />
             <h3 className="mt-4 font-display text-2xl font-medium text-obsidian">
-              Matériel Haute Résolution
+              {t.about.pillar1Title}
             </h3>
             <p className="mt-2 text-sm text-stone-gray">
-              Boîtiers plein format et optiques lumineuses doublés sur chaque
-              événement pour une fiabilité sans compromis.
+              {t.about.pillar1Desc}
             </p>
           </div>
           <div className="rounded-md border border-border-light bg-white p-7">
             <Users className="h-6 w-6 text-champagne-deep" />
             <h3 className="mt-4 font-display text-2xl font-medium text-obsidian">
-              Équipe Intégrée
+              {t.about.pillar2Title}
             </h3>
             <p className="mt-2 text-sm text-stone-gray">
-              Photographes, vidéastes et monteurs collaborent directement sur
-              votre dossier pour garantir une signature visuelle unifiée.
+              {t.about.pillar2Desc}
             </p>
           </div>
           <div className="rounded-md border border-border-light bg-white p-7">
             <ShieldCheck className="h-6 w-6 text-champagne-deep" />
             <h3 className="mt-4 font-display text-2xl font-medium text-obsidian">
-              Confidentialité Absolue
+              {t.about.pillar3Title}
             </h3>
             <p className="mt-2 text-sm text-stone-gray">
-              Vos souvenirs sont stockés sur des compartiments privés accessibles
-              uniquement via invitation nominative et liens signés temporaires.
+              {t.about.pillar3Desc}
             </p>
           </div>
         </div>
@@ -99,17 +94,17 @@ export function AboutPage() {
             <div>
               <span className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.2em] uppercase text-champagne">
                 <Award className="h-4 w-4" />
-                Satisfaction Couple
+                {t.about.satisfactionKicker}
               </span>
               <p className="mt-3 max-w-2xl font-display text-2xl font-medium text-ivory sm:text-3xl">
-                “{PUBLIC_TESTIMONIALS[0].quote}”
+                “{testimonials[0].quote}”
               </p>
               <p className="mt-3 text-xs text-beige/70">
-                — {PUBLIC_TESTIMONIALS[0].coupleName}, {PUBLIC_TESTIMONIALS[0].location}
+                — {testimonials[0].coupleName}, {testimonials[0].location}
               </p>
             </div>
             <Link to={ROUTES.PACKAGES} className="shrink-0">
-              <Button variant="champagne">Découvrir nos formules</Button>
+              <Button variant="champagne">{t.about.discoverPackages}</Button>
             </Link>
           </div>
         </div>

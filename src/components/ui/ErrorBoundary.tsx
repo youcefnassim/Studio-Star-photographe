@@ -11,6 +11,24 @@ interface ErrorBoundaryState {
   errorMessage: string | null;
 }
 
+const BOUNDARY_COPY = {
+  fr: {
+    title: 'Une interruption inattendue est survenue',
+    fallback: 'Nous vous invitons à recharger la page.',
+    reload: 'Revenir à l’accueil',
+  },
+  en: {
+    title: 'An unexpected interruption occurred',
+    fallback: 'Please reload the page.',
+    reload: 'Back to home',
+  },
+  ar: {
+    title: 'حدث توقّف غير متوقّع',
+    fallback: 'يرجى إعادة تحميل الصفحة.',
+    reload: 'العودة إلى الرئيسية',
+  },
+} as const;
+
 export class ErrorBoundary extends Component<
   ErrorBoundaryProps,
   ErrorBoundaryState
@@ -38,6 +56,11 @@ export class ErrorBoundary extends Component<
 
   render(): ReactNode {
     if (this.state.hasError) {
+      const lang =
+        typeof document !== 'undefined' ? document.documentElement.lang : 'fr';
+      const copy =
+        lang === 'en' || lang === 'ar' ? BOUNDARY_COPY[lang] : BOUNDARY_COPY.fr;
+
       return (
         <div
           role="alert"
@@ -47,11 +70,10 @@ export class ErrorBoundary extends Component<
             <AlertTriangle className="h-6 w-6" />
           </div>
           <h1 className="font-display text-4xl font-medium">
-            Une interruption inattendue est survenue
+            {copy.title}
           </h1>
           <p className="mt-3 max-w-md text-sm text-stone-gray">
-            {this.state.errorMessage ??
-              'Nous vous invitons à recharger la page.'}
+            {this.state.errorMessage ?? copy.fallback}
           </p>
           <Button
             variant="champagne"
@@ -59,7 +81,7 @@ export class ErrorBoundary extends Component<
             leftIcon={<RefreshCw className="h-4 w-4" />}
             onClick={this.handleReload}
           >
-            Revenir à l’accueil
+            {copy.reload}
           </Button>
         </div>
       );

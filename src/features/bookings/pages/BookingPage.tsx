@@ -36,15 +36,39 @@ import {
   submitBookingRequest,
   type SubmitBookingResult,
 } from '@/features/bookings/services/bookingService';
-import { STUDIO_CONTACT_INFO } from '@/features/public/data/publicEditorialContent';
+import {
+  getLocalizedFallbackPackages,
+  getLocalizedStudioContact,
+} from '@/features/public/data/publicEditorialContent';
 import { usePublicPackages } from '@/features/public/hooks/usePublicPackages';
+import { useI18n } from '@/hooks/useI18n';
+import type { SupportedLocale } from '@/i18n/types';
 import { env, isSupabaseConfigured } from '@/lib/env';
 import { formatPriceDZD } from '@/utils/format';
+
+const EVENT_TYPE_LABELS: Record<
+  (typeof BOOKING_EVENT_TYPES)[number],
+  Record<SupportedLocale, string>
+> = {
+  'Mariage complet': { fr: 'Mariage complet', en: 'Full wedding', ar: 'زفاف كامل' },
+  'Cérémonie / Henné': { fr: 'Cérémonie / Henné', en: 'Ceremony / Henna', ar: 'مراسم / حناء' },
+  'Séance Engagement': { fr: 'Séance Engagement', en: 'Engagement session', ar: 'جلسة خطوبة' },
+  'Séance Couple': { fr: 'Séance Couple', en: 'Couple session', ar: 'جلسة ثنائي' },
+  'Portrait Éditorial': { fr: 'Portrait Éditorial', en: 'Editorial portrait', ar: 'بورتريه تحريري' },
+  'Événement Privé': { fr: 'Événement Privé', en: 'Private event', ar: 'مناسبة خاصة' },
+  'Prestation Sur-Mesure': { fr: 'Prestation Sur-Mesure', en: 'Bespoke package', ar: 'باقة مخصّصة' },
+};
 
 export function BookingPage() {
   const [searchParams] = useSearchParams();
   const { notify } = useToast();
+  const { locale, t } = useI18n();
   const { data: packagesResult } = usePublicPackages();
+  const contact = getLocalizedStudioContact(locale);
+  const selectablePackages =
+    packagesResult?.source === 'preview_fallback'
+      ? getLocalizedFallbackPackages(locale)
+      : (packagesResult?.packages ?? []);
 
   const initialPackageParam = searchParams.get('package') ?? '';
   const initialServiceParam = searchParams.get('service') ?? '';
@@ -107,19 +131,16 @@ export function BookingPage() {
       reset();
       notify({
         tone: 'success',
-        title: 'Demande envoyée',
-        description:
-          'Votre demande a été enregistrée avec le statut en attente (pending).',
+        title: t.booking.toastSuccessTitle,
+        description: t.booking.toastSuccessDesc,
       });
     } catch (err) {
       const message =
-        err instanceof Error
-          ? err.message
-          : "Impossible d'envoyer votre demande.";
+        err instanceof Error ? err.message : t.booking.toastErrorTitle;
       setSubmitError(message);
       notify({
         tone: 'error',
-        title: 'Envoi impossible',
+        title: t.booking.toastErrorTitle,
         description: message,
       });
     }
@@ -129,14 +150,12 @@ export function BookingPage() {
     <div className="bg-ivory">
       <section className="bg-obsidian py-18 text-ivory">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Badge tone="champagne">Réservation</Badge>
+          <Badge tone="champagne">{t.booking.badge}</Badge>
           <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium text-ivory sm:text-6xl">
-            Demande de Réservation
+            {t.booking.title}
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-beige/80">
-            Partagez les détails de votre événement. Chaque demande est étudiée
-            personnellement par le studio avant toute confirmation ou création de
-            dossier client.
+            {t.booking.description}
           </p>
         </div>
       </section>
@@ -150,21 +169,18 @@ export function BookingPage() {
                   <div className="mb-2 flex h-11 w-11 items-center justify-center rounded-full bg-success/12 text-success">
                     <CheckCircle2 className="h-6 w-6" />
                   </div>
-                  <CardTitle>Votre demande a bien été transmise</CardTitle>
+                  <CardTitle>{t.booking.successTitle}</CardTitle>
                   <CardDescription>
-                    Référence : <code>{submissionResult.bookingId}</code> ·
-                    Statut : <Badge tone="champagne">{submissionResult.status}</Badge>
+                    {t.booking.successRef} :{' '}
+                    <code dir="ltr">{submissionResult.bookingId}</code> ·{' '}
+                    {t.booking.successStatus} :{' '}
+                    <Badge tone="champagne">{submissionResult.status}</Badge>
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 text-sm text-obsidian/80">
-                  <p>
-                    Notre équipe va vérifier nos disponibilités pour votre date et
-                    vous contacter très prochainement par email ou téléphone.
-                  </p>
+                  <p>{t.booking.successBody}</p>
                   <p className="rounded-sm border border-border-light bg-ivory p-3.5 text-xs text-stone-gray">
-                    Pour votre sécurité, aucun compte client n’est créé
-                    automatiquement lors d’une demande. L’accès à l’espace couple
-                    privé est activé ultérieurement sur invitation du studio.
+                    {t.booking.successSecurity}
                   </p>
                   <div className="flex flex-wrap gap-3 pt-2">
                     <Button
@@ -174,10 +190,12 @@ export function BookingPage() {
                         setSubmissionResult(null);
                       }}
                     >
-                      Envoyer une autre demande
+                      {t.booking.sendAnother}
                     </Button>
                     <Link to={ROUTES.PORTFOLIO}>
-                      <Button variant="champagne">Explorer le portfolio</Button>
+                      <Button variant="champagne">
+                        {t.booking.explorePortfolio}
+                      </Button>
                     </Link>
                   </div>
                 </CardContent>
@@ -185,10 +203,8 @@ export function BookingPage() {
             ) : (
               <Card>
                 <CardHeader>
-                  <CardTitle>Parlez-nous de votre journée</CardTitle>
-                  <CardDescription>
-                    Tous les champs marqués d’un astérisque (*) sont requis.
-                  </CardDescription>
+                  <CardTitle>{t.booking.formTitle}</CardTitle>
+                  <CardDescription>{t.booking.formDesc}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   {!isSupabaseConfigured && (
@@ -199,19 +215,16 @@ export function BookingPage() {
                       <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
                       <div>
                         <p className="font-semibold">
-                          Backend Supabase non encore connecté
+                          {t.booking.supabaseMissingTitle}
                         </p>
                         <p className="mt-1 text-obsidian/75">
-                          Vous pouvez tester la validation complète du formulaire,
-                          mais l’envoi effectif vers l’Edge Function{' '}
-                          <code>create-booking</code> sera actif une fois{' '}
-                          <code>.env.local</code> et la Phase 4 déployés. Contact
-                          direct :{' '}
+                          {t.booking.supabaseMissingDesc}{' '}
                           <a
-                            href={`mailto:${STUDIO_CONTACT_INFO.email}`}
+                            href={`mailto:${contact.email}`}
+                            dir="ltr"
                             className="underline"
                           >
-                            {STUDIO_CONTACT_INFO.email}
+                            {contact.email}
                           </a>
                           .
                         </p>
@@ -235,7 +248,9 @@ export function BookingPage() {
                   >
                     {/* Champ honeypot invisible pour les robots */}
                     <div className="sr-only" aria-hidden="true">
-                      <label htmlFor="website_url">Site web (laisser vide)</label>
+                      <label htmlFor="website_url">
+                        {t.booking.honeypotLabel}
+                      </label>
                       <input
                         id="website_url"
                         type="text"
@@ -247,7 +262,7 @@ export function BookingPage() {
 
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
-                        <Label htmlFor="full_name">Nom et prénom *</Label>
+                        <Label htmlFor="full_name">{t.booking.fullName}</Label>
                         <Input
                           id="full_name"
                           placeholder="Sarah Benali"
@@ -258,7 +273,9 @@ export function BookingPage() {
                       </div>
 
                       <div>
-                        <Label htmlFor="partner_name">Nom du partenaire</Label>
+                        <Label htmlFor="partner_name">
+                          {t.booking.partnerName}
+                        </Label>
                         <Input
                           id="partner_name"
                           placeholder="Amine Mansouri"
@@ -271,10 +288,11 @@ export function BookingPage() {
 
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
-                        <Label htmlFor="email">Adresse email *</Label>
+                        <Label htmlFor="email">{t.booking.email}</Label>
                         <Input
                           id="email"
                           type="email"
+                          dir="ltr"
                           placeholder="vous@exemple.com"
                           className="mt-1.5"
                           {...register('email')}
@@ -283,10 +301,11 @@ export function BookingPage() {
                       </div>
 
                       <div>
-                        <Label htmlFor="phone">Téléphone *</Label>
+                        <Label htmlFor="phone">{t.booking.phone}</Label>
                         <Input
                           id="phone"
                           type="tel"
+                          dir="ltr"
                           placeholder="+213 550 00 00 00"
                           className="mt-1.5"
                           {...register('phone')}
@@ -297,7 +316,7 @@ export function BookingPage() {
 
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
-                        <Label htmlFor="event_type">Type d’événement *</Label>
+                        <Label htmlFor="event_type">{t.booking.eventType}</Label>
                         <Select
                           id="event_type"
                           className="mt-1.5"
@@ -305,7 +324,7 @@ export function BookingPage() {
                         >
                           {BOOKING_EVENT_TYPES.map((type) => (
                             <option key={type} value={type}>
-                              {type}
+                              {EVENT_TYPE_LABELS[type][locale]}
                             </option>
                           ))}
                         </Select>
@@ -313,7 +332,7 @@ export function BookingPage() {
                       </div>
 
                       <div>
-                        <Label htmlFor="event_date">Date souhaitée *</Label>
+                        <Label htmlFor="event_date">{t.booking.eventDate}</Label>
                         <Input
                           id="event_date"
                           type="date"
@@ -326,7 +345,7 @@ export function BookingPage() {
 
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
-                        <Label htmlFor="venue">Lieu / Wilaya *</Label>
+                        <Label htmlFor="venue">{t.booking.venue}</Label>
                         <Input
                           id="venue"
                           placeholder="Villa des Oliviers, Alger"
@@ -337,18 +356,20 @@ export function BookingPage() {
                       </div>
 
                       <div>
-                        <Label htmlFor="package_id">Formule souhaitée</Label>
+                        <Label htmlFor="package_id">
+                          {t.booking.packageLabel}
+                        </Label>
                         <Select
                           id="package_id"
                           className="mt-1.5"
                           {...register('package_id')}
                         >
                           <option value="">
-                            Prestation sur mesure / À définir ensemble
+                            {t.booking.packageCustomOption}
                           </option>
-                          {(packagesResult?.packages ?? []).map((pkg) => (
+                          {selectablePackages.map((pkg) => (
                             <option key={pkg.id} value={pkg.id}>
-                              {pkg.name} ({formatPriceDZD(pkg.indicative_price)})
+                              {pkg.name} ({formatPriceDZD(pkg.indicative_price, locale)})
                             </option>
                           ))}
                         </Select>
@@ -358,14 +379,15 @@ export function BookingPage() {
 
                     <div>
                       <Label htmlFor="estimated_budget">
-                        Budget indicatif en DA (facultatif)
+                        {t.booking.budgetLabel}
                       </Label>
                       <Input
                         id="estimated_budget"
                         type="number"
+                        dir="ltr"
                         min="0"
                         step="5000"
-                        placeholder="Ex. 185000"
+                        placeholder="185000"
                         className="mt-1.5"
                         {...register('estimated_budget')}
                       />
@@ -373,12 +395,10 @@ export function BookingPage() {
                     </div>
 
                     <div>
-                      <Label htmlFor="message">
-                        Votre histoire, attentes &amp; détails importants *
-                      </Label>
+                      <Label htmlFor="message">{t.booking.messageLabel}</Label>
                       <Textarea
                         id="message"
-                        placeholder="Décrivez le déroulé envisagé, le nombre approximatif d’invités, vos priorités photo/vidéo..."
+                        placeholder={t.booking.messagePlaceholder}
                         className="mt-1.5"
                         {...register('message')}
                       />
@@ -387,14 +407,14 @@ export function BookingPage() {
 
                     {env.turnstileSiteKey && (
                       <div className="rounded-sm border border-border-light bg-ivory px-4 py-3 text-xs text-stone-gray">
-                        Vérification anti-spam Cloudflare Turnstile activée ({env.turnstileSiteKey.slice(0, 8)}…).
+                        {t.booking.turnstileActive} ({env.turnstileSiteKey.slice(0, 8)}…).
                       </div>
                     )}
 
                     <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-light pt-5">
                       <p className="inline-flex items-center gap-1.5 text-xs text-stone-gray">
                         <ShieldCheck className="h-4 w-4 text-champagne-deep" />
-                        Demande protégée — statut initial <code>pending</code>
+                        {t.booking.pendingNotice}
                       </p>
                       <Button
                         type="submit"
@@ -403,7 +423,7 @@ export function BookingPage() {
                         isLoading={isSubmitting}
                         leftIcon={<CalendarHeart className="h-4 w-4" />}
                       >
-                        Envoyer ma demande
+                        {t.booking.submitCta}
                       </Button>
                     </div>
                   </form>
@@ -416,26 +436,27 @@ export function BookingPage() {
             <Card surface="dark">
               <CardHeader>
                 <CardTitle className="text-ivory">
-                  Ce qui se passe ensuite
+                  {t.booking.nextStepsTitle}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4 text-sm text-beige/80">
                 <p>
-                  <strong className="text-champagne">1. Réception :</strong>{' '}
-                  votre demande rejoint notre file de réservations en attente sans
-                  engagement immédiat.
-                </p>
-                <p>
-                  <strong className="text-champagne">2. Échange studio :</strong>{' '}
-                  nous vous répondons sous 24 à 48 h ouvrées pour convenir d’un
-                  appel ou d’une rencontre.
+                  <strong className="text-champagne">
+                    {t.booking.step1Title}
+                  </strong>{' '}
+                  {t.booking.step1Desc}
                 </p>
                 <p>
                   <strong className="text-champagne">
-                    3. Espace couple privé :
+                    {t.booking.step2Title}
                   </strong>{' '}
-                  une fois votre événement confirmé, chaque partenaire reçoit son
-                  invitation nominative sécurisée.
+                  {t.booking.step2Desc}
+                </p>
+                <p>
+                  <strong className="text-champagne">
+                    {t.booking.step3Title}
+                  </strong>{' '}
+                  {t.booking.step3Desc}
                 </p>
               </CardContent>
             </Card>
@@ -445,11 +466,10 @@ export function BookingPage() {
                 <Lock className="mt-0.5 h-5 w-5 shrink-0 text-champagne-deep" />
                 <div>
                   <h2 className="font-display text-xl font-medium text-obsidian">
-                    Protection des données
+                    {t.booking.dataProtectionTitle}
                   </h2>
                   <p className="mt-1.5 text-xs leading-relaxed text-stone-gray">
-                    Vos coordonnées servent exclusivement à traiter votre demande
-                    de prestation et ne sont jamais partagées avec des tiers.
+                    {t.booking.dataProtectionDesc}
                   </p>
                 </div>
               </div>

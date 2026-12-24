@@ -26,12 +26,15 @@ import { StatCard } from '@/components/ui/StatCard';
 import { fetchClientDashboardData } from '@/features/client/services/clientPortalService';
 import { useSignedMediaUrls } from '@/features/media/hooks/useSignedMediaUrls';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { formatPriceDZD } from '@/utils/format';
 import { EVENT_STATUS_META, formatDateFr } from '@/utils/statusLabels';
 
 export function ClientDashboardPage() {
   const { profile, clientMemberships } = useAuth();
-  const activeCouple = clientMemberships[0]?.coupleTitle ?? 'Votre espace couple';
+  const { locale, t } = useI18n();
+  const activeCouple =
+    clientMemberships[0]?.coupleTitle ?? t.clientNav.coupleFallback;
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client-dashboard'],
@@ -46,21 +49,21 @@ export function ClientDashboardPage() {
   const coverUrlsQuery = useSignedMediaUrls(coverIds, 'thumbnail');
 
   if (isLoading) {
-    return <LoadingState rows={5} label="Ouverture de votre écrin privé..." />;
+    return <LoadingState rows={5} label={t.common.loading} />;
   }
 
   if (isError || !data) {
     return (
       <ErrorState
         description={
-          error instanceof Error
-            ? error.message
-            : 'Impossible de charger votre tableau de bord.'
+          error instanceof Error ? error.message : t.common.errorTitle
         }
         onRetry={() => void refetch()}
       />
     );
   }
+
+  const nameSep = locale === 'ar' ? '، ' : ', ';
 
   return (
     <div className="space-y-8">
@@ -77,17 +80,17 @@ export function ClientDashboardPage() {
               {activeCouple}
             </Badge>
             <h1 className="font-display text-3xl font-medium text-ivory sm:text-5xl">
-              Bienvenue{profile?.full_name ? `, ${profile.full_name}` : ''}
+              {t.client.welcomePrefix}
+              {profile?.full_name ? `${nameSep}${profile.full_name}` : ''}
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-relaxed text-beige/80">
-              Retrouvez ici vos albums publiés, vos films cinématographiques, votre
-              sélection de favoris partagée à deux et le suivi de vos événements.
+              {t.client.dashboardSubtitle}
             </p>
           </div>
           <div className="flex flex-wrap gap-3">
             <Link to={ROUTES.CLIENT_ALBUMS}>
               <Button variant="champagne" size="sm">
-                Ouvrir mes albums
+                {t.client.openAlbumsCta}
               </Button>
             </Link>
             <Link to={ROUTES.CLIENT_FAVORITES}>
@@ -96,7 +99,7 @@ export function ClientDashboardPage() {
                 size="sm"
                 leftIcon={<Heart className="h-3.5 w-3.5" />}
               >
-                Nos favoris
+                {t.client.ourFavoritesCta}
               </Button>
             </Link>
           </div>
@@ -106,25 +109,25 @@ export function ClientDashboardPage() {
       {/* Indicateurs clés */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Albums publiés"
+          label={t.client.statPublishedAlbums}
           value={data.publishedAlbums.length}
           icon={<Images className="h-4 w-4" />}
           accent="champagne"
         />
         <StatCard
-          label="Photos livrées"
+          label={t.client.statDeliveredPhotos}
           value={data.totalPhotos}
           icon={<Images className="h-4 w-4" />}
         />
         <StatCard
-          label="Films & Vidéos"
+          label={t.client.statFilmsVideos}
           value={data.totalVideos}
           icon={<Film className="h-4 w-4" />}
         />
         <StatCard
-          label="Solde restant"
-          value={formatPriceDZD(data.paymentTotals.remainingBalance)}
-          hint={`Payé : ${formatPriceDZD(data.paymentTotals.totalPaid)} / ${formatPriceDZD(data.paymentTotals.totalAgreed)}`}
+          label={t.client.statRemainingBalance}
+          value={formatPriceDZD(data.paymentTotals.remainingBalance, locale)}
+          hint={`${t.client.paidLabel} ${formatPriceDZD(data.paymentTotals.totalPaid, locale)} / ${formatPriceDZD(data.paymentTotals.totalAgreed, locale)}`}
           icon={<CreditCard className="h-4 w-4" />}
           accent={
             data.paymentTotals.remainingBalance > 0 ? 'warning' : 'success'
@@ -138,7 +141,7 @@ export function ClientDashboardPage() {
           <CardHeader>
             <CardTitle className="inline-flex items-center gap-2">
               <CalendarDays className="h-4 w-4 text-champagne-deep" />
-              Prochain événement
+              {t.client.nextEventTitle}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -150,31 +153,31 @@ export function ClientDashboardPage() {
                       {data.nextEvent.title}
                     </h2>
                     <p className="mt-1 text-sm text-stone-gray">
-                      {formatDateFr(data.nextEvent.event_date)}
+                      {formatDateFr(data.nextEvent.event_date, locale)}
                       {data.nextEvent.start_time
-                        ? ` à ${data.nextEvent.start_time.slice(0, 5)}`
+                        ? ` · ${data.nextEvent.start_time.slice(0, 5)}`
                         : ''}{' '}
                       · {data.nextEvent.venue}
                     </p>
                   </div>
                   <Badge tone={EVENT_STATUS_META[data.nextEvent.status].tone}>
-                    {EVENT_STATUS_META[data.nextEvent.status].label}
+                    {t.statuses.event[data.nextEvent.status]}
                   </Badge>
                 </div>
                 <Link to={routeBuilders.clientEventDetail(data.nextEvent.id)}>
                   <Button
                     variant="outline"
                     size="sm"
-                    rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
+                    rightIcon={<ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />}
                   >
-                    Consulter la fiche événement
+                    {t.client.openEventBtn}
                   </Button>
                 </Link>
               </div>
             ) : (
               <EmptyState
-                title="Aucun événement à venir"
-                description="Vos prochains rendez-vous ou reportages planifiés apparaîtront ici."
+                title={t.client.noUpcomingEventTitle}
+                description={t.client.noUpcomingEventDesc}
               />
             )}
           </CardContent>
@@ -183,22 +186,20 @@ export function ClientDashboardPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
-              <CardTitle>Historique des événements</CardTitle>
-              <CardDescription>
-                Prestations réalisées ou passées
-              </CardDescription>
+              <CardTitle>{t.client.historyTitle}</CardTitle>
+              <CardDescription>{t.client.historyDesc}</CardDescription>
             </div>
             <Link to={ROUTES.CLIENT_EVENTS}>
               <Button variant="ghost" size="sm">
-                Tout voir
+                {t.common.viewAll}
               </Button>
             </Link>
           </CardHeader>
           <CardContent>
             {data.pastEvents.length === 0 ? (
               <EmptyState
-                title="Aucun autre événement"
-                description="L'historique complet de vos événements s'affichera ici."
+                title={t.client.noPastEventTitle}
+                description={t.client.noPastEventDesc}
               />
             ) : (
               <ul className="divide-y divide-border-light">
@@ -213,11 +214,11 @@ export function ClientDashboardPage() {
                           {ev.title}
                         </p>
                         <p className="text-xs text-stone-gray">
-                          {formatDateFr(ev.event_date)} · {ev.venue}
+                          {formatDateFr(ev.event_date, locale)} · {ev.venue}
                         </p>
                       </div>
                       <Badge tone={EVENT_STATUS_META[ev.status].tone}>
-                        {EVENT_STATUS_META[ev.status].label}
+                        {t.statuses.event[ev.status]}
                       </Badge>
                     </Link>
                   </li>
@@ -234,22 +235,20 @@ export function ClientDashboardPage() {
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <div>
-                <CardTitle>Dernières publications</CardTitle>
-                <CardDescription>
-                  Vos galeries publiées par Studio Photostar
-                </CardDescription>
+                <CardTitle>{t.client.latestPubsTitle}</CardTitle>
+                <CardDescription>{t.client.latestPubsDesc}</CardDescription>
               </div>
               <Link to={ROUTES.CLIENT_ALBUMS}>
                 <Button variant="ghost" size="sm">
-                  Tous les albums
+                  {t.client.allAlbumsBtn}
                 </Button>
               </Link>
             </CardHeader>
             <CardContent>
               {data.publishedAlbums.length === 0 ? (
                 <EmptyState
-                  title="Aucun album publié pour le moment"
-                  description="Dès que votre galerie sera prête, vous recevrez une notification et elle apparaîtra ici."
+                  title={t.client.noAlbumTitle}
+                  description={t.client.noAlbumDesc}
                 />
               ) : (
                 <div className="grid gap-5 sm:grid-cols-2">
@@ -282,7 +281,8 @@ export function ClientDashboardPage() {
                           {album.title}
                         </h3>
                         <p className="mt-1.5 text-xs text-stone-gray">
-                          {album.photoCount} photo(s) · {album.videoCount} vidéo(s)
+                          {album.photoCount} {t.common.photos} · {album.videoCount}{' '}
+                          {t.common.videos}
                         </p>
                       </div>
                     </Link>
@@ -298,18 +298,18 @@ export function ClientDashboardPage() {
             <CardHeader className="flex-row items-center justify-between">
               <CardTitle className="inline-flex items-center gap-2">
                 <Bell className="h-4 w-4 text-champagne-deep" />
-                Notifications
+                {t.client.notificationsTitle}
               </CardTitle>
               <Link to={ROUTES.CLIENT_NOTIFICATIONS}>
                 <Button variant="ghost" size="sm">
-                  Tout voir
+                  {t.common.viewAll}
                 </Button>
               </Link>
             </CardHeader>
             <CardContent>
               {data.recentNotifications.length === 0 ? (
                 <p className="text-sm text-stone-gray">
-                  Aucune notification récente.
+                  {t.client.noRecentNotif}
                 </p>
               ) : (
                 <ul className="space-y-3">
@@ -325,7 +325,7 @@ export function ClientDashboardPage() {
                       <p className="font-semibold text-obsidian">{notif.title}</p>
                       <p className="mt-1 text-obsidian/75">{notif.body}</p>
                       <p className="mt-1.5 text-[11px] text-stone-gray">
-                        {formatDateFr(notif.created_at)}
+                        {formatDateFr(notif.created_at, locale)}
                       </p>
                     </li>
                   ))}

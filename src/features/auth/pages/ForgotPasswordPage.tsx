@@ -20,10 +20,12 @@ import {
 } from '@/features/auth/schemas/authSchemas';
 import { requestPasswordReset } from '@/features/auth/services/authService';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 
 export function ForgotPasswordPage() {
   const { isConfigured } = useAuth();
+  const { t } = useI18n();
   const { notify } = useToast();
   const [sent, setSent] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -43,15 +45,14 @@ export function ForgotPasswordPage() {
       setSent(true);
       notify({
         tone: 'success',
-        title: 'Demande envoyée',
-        description:
-          'Si cette adresse est associée à un compte, un lien de réinitialisation a été expédié.',
+        title: t.auth.forgotTitle,
+        description: t.auth.forgotSentDesc,
       });
     } catch (err) {
       setSubmitError(
         err instanceof Error
           ? err.message
-          : "Impossible d'envoyer l'email de réinitialisation.",
+          : t.common.errorTitle,
       );
     }
   };
@@ -70,26 +71,19 @@ export function ForgotPasswordPage() {
             <div className="mb-2 flex h-10 w-10 items-center justify-center rounded-sm bg-obsidian text-champagne">
               <Mail className="h-4 w-4" />
             </div>
-            <CardTitle>Réinitialiser votre mot de passe</CardTitle>
-            <CardDescription>
-              Saisissez l’adresse email utilisée pour votre espace couple ou
-              membre studio.
-            </CardDescription>
+            <CardTitle>{t.auth.forgotTitle}</CardTitle>
+            <CardDescription>{t.auth.forgotDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {sent ? (
               <div className="space-y-4 text-sm text-obsidian/80">
                 <div className="flex items-start gap-3 rounded-sm border border-success/30 bg-success/10 p-4">
                   <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
-                  <p>
-                    Si un compte Studio Photostar correspond à cette adresse, un
-                    lien sécurisé valable quelques minutes vient de vous être
-                    envoyé.
-                  </p>
+                  <p>{t.auth.forgotSentDesc}</p>
                 </div>
                 <Link to={ROUTES.LOGIN} className="block">
                   <Button variant="obsidian" className="w-full">
-                    Retour à la connexion
+                    {t.auth.backToLogin}
                   </Button>
                 </Link>
               </div>
@@ -109,10 +103,11 @@ export function ForgotPasswordPage() {
                 )}
 
                 <div>
-                  <Label htmlFor="forgot-email">Adresse email</Label>
+                  <Label htmlFor="forgot-email">{t.auth.emailLabel}</Label>
                   <Input
                     id="forgot-email"
                     type="email"
+                    dir="ltr"
                     autoComplete="email"
                     placeholder="vous@exemple.com"
                     className="mt-1.5"
@@ -128,15 +123,15 @@ export function ForgotPasswordPage() {
                   isLoading={isSubmitting}
                   disabled={!isConfigured}
                 >
-                  Envoyer le lien de réinitialisation
+                  {t.auth.forgotSubmit}
                 </Button>
 
                 <Link
                   to={ROUTES.LOGIN}
                   className="mt-3 inline-flex items-center gap-1.5 text-xs text-stone-gray hover:text-obsidian"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  Retour à la connexion
+                  <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+                  {t.auth.backToLogin}
                 </Link>
               </form>
             )}

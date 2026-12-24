@@ -4,20 +4,23 @@ import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { InstagramIcon, YouTubeIcon } from '@/components/ui/SocialIcons';
-import { STUDIO_CONTACT_INFO } from '@/features/public/data/publicEditorialContent';
+import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
+import { useI18n } from '@/hooks/useI18n';
 
 export function ContactPage() {
+  const { locale, t } = useI18n();
+  const contact = getLocalizedStudioContact(locale);
+
   return (
     <div className="bg-ivory">
       <section className="bg-obsidian py-20 text-ivory">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Badge tone="champagne">Contact</Badge>
+          <Badge tone="champagne">{t.contact.badge}</Badge>
           <h1 className="mt-4 max-w-3xl font-display text-4xl font-medium text-ivory sm:text-6xl">
-            Échanger avec Studio Photostar
+            {t.contact.title}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-relaxed text-beige/80">
-            Rencontrons-nous à l’atelier sur rendez-vous ou planifions un appel
-            découverte pour discuter de votre mariage ou événement privé.
+            {t.contact.description}
           </p>
         </div>
       </section>
@@ -29,71 +32,73 @@ export function ContactPage() {
               <div className="rounded-md border border-border-light bg-white p-6">
                 <Mail className="h-5 w-5 text-champagne-deep" />
                 <h2 className="mt-4 font-display text-2xl font-medium text-obsidian">
-                  Email Direct
+                  {t.contact.emailTitle}
                 </h2>
                 <a
-                  href={`mailto:${STUDIO_CONTACT_INFO.email}`}
-                  className="mt-2 block text-sm font-medium text-obsidian/80 underline decoration-champagne/60 underline-offset-4 hover:text-champagne-deep"
+                  href={`mailto:${contact.email}`}
+                  dir="ltr"
+                  className="mt-2 inline-block text-sm font-medium text-obsidian/80 underline decoration-champagne/60 underline-offset-4 hover:text-champagne-deep"
                 >
-                  {STUDIO_CONTACT_INFO.email}
+                  {contact.email}
                 </a>
               </div>
 
               <div className="rounded-md border border-border-light bg-white p-6">
                 <Phone className="h-5 w-5 text-champagne-deep" />
                 <h2 className="mt-4 font-display text-2xl font-medium text-obsidian">
-                  Téléphone &amp; Studio
+                  {t.contact.phoneTitle}
                 </h2>
                 <a
-                  href={STUDIO_CONTACT_INFO.phoneHref}
-                  className="mt-2 block text-sm font-medium text-obsidian/80 underline decoration-champagne/60 underline-offset-4 hover:text-champagne-deep"
+                  href={contact.phoneHref}
+                  dir="ltr"
+                  className="mt-2 inline-block text-sm font-medium text-obsidian/80 underline decoration-champagne/60 underline-offset-4 hover:text-champagne-deep"
                 >
-                  {STUDIO_CONTACT_INFO.phoneDisplay}
+                  {contact.phoneDisplay}
                 </a>
               </div>
 
               <div className="rounded-md border border-border-light bg-white p-6">
                 <MapPin className="h-5 w-5 text-champagne-deep" />
                 <h2 className="mt-4 font-display text-2xl font-medium text-obsidian">
-                  Localisation
+                  {t.contact.locationTitle}
                 </h2>
                 <p className="mt-2 text-sm text-stone-gray">
-                  {STUDIO_CONTACT_INFO.address}
+                  {contact.address}
                 </p>
               </div>
 
               <div className="rounded-md border border-border-light bg-white p-6">
                 <Clock className="h-5 w-5 text-champagne-deep" />
                 <h2 className="mt-4 font-display text-2xl font-medium text-obsidian">
-                  Horaires
+                  {t.contact.hoursTitle}
                 </h2>
                 <p className="mt-2 text-sm text-stone-gray">
-                  {STUDIO_CONTACT_INFO.hours}
+                  {contact.hours}
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-4 rounded-md border border-border-light bg-white p-6">
               <span className="text-xs font-semibold tracking-[0.16em] uppercase text-stone-gray">
-                Réseaux sociaux :
+                {t.contact.socialsLabel}
               </span>
               <a
-                href={STUDIO_CONTACT_INFO.instagramUrl}
+                href={contact.instagramUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-sm border border-border-light px-3.5 py-2 text-xs font-medium text-obsidian transition-colors hover:border-champagne hover:text-champagne-deep"
               >
                 <InstagramIcon className="h-4 w-4" />
-                {STUDIO_CONTACT_INFO.instagramHandle}
+                <span dir="ltr">{contact.instagramHandle}</span>
               </a>
               <a
-                href={STUDIO_CONTACT_INFO.youtubeUrl}
+                href={contact.youtubeUrl}
                 target="_blank"
                 rel="noreferrer"
                 className="inline-flex items-center gap-2 rounded-sm border border-border-light px-3.5 py-2 text-xs font-medium text-obsidian transition-colors hover:border-champagne hover:text-champagne-deep"
               >
                 <YouTubeIcon className="h-4 w-4" />
-                Films YouTube
+                {t.contact.youtubeLabel}
               </a>
             </div>
           </div>
@@ -101,14 +106,12 @@ export function ContactPage() {
           <div className="lg:col-span-5">
             <div className="flex h-full flex-col justify-between rounded-md border border-border-dark bg-obsidian p-8 text-ivory shadow-dark">
               <div>
-                <Badge tone="champagne">Disponibilités</Badge>
+                <Badge tone="champagne">{t.contact.availabilityBadge}</Badge>
                 <h2 className="mt-4 font-display text-3xl font-medium text-ivory">
-                  Vous connaissez déjà la date de votre événement ?
+                  {t.contact.availabilityTitle}
                 </h2>
                 <p className="mt-3 text-sm leading-relaxed text-beige/80">
-                  Utilisez notre formulaire de réservation dédié pour nous
-                  transmettre la date, le lieu et la formule souhaitée. Votre
-                  demande sera immédiatement enregistrée pour étude par le studio.
+                  {t.contact.availabilityDesc}
                 </p>
               </div>
               <div className="mt-8">
@@ -119,7 +122,7 @@ export function ContactPage() {
                     className="w-full"
                     leftIcon={<CalendarHeart className="h-4 w-4" />}
                   >
-                    Accéder au formulaire de réservation
+                    {t.contact.availabilityCta}
                   </Button>
                 </Link>
               </div>

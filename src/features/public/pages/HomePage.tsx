@@ -9,16 +9,19 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
 import { PackageCard } from '@/features/public/components/PackageCard';
 import {
-  BOOKING_PROCESS_STEPS,
+  getLocalizedBookingSteps,
+  getLocalizedFallbackPackages,
+  getLocalizedPortfolioItems,
+  getLocalizedServices,
+  getLocalizedTestimonials,
   PUBLIC_HERO_IMAGE,
-  PUBLIC_PORTFOLIO_ITEMS,
   PUBLIC_STUDIO_IMAGE,
-  PUBLIC_TESTIMONIALS,
-  STUDIO_SERVICES,
 } from '@/features/public/data/publicEditorialContent';
 import { usePublicPackages } from '@/features/public/hooks/usePublicPackages';
+import { useI18n } from '@/hooks/useI18n';
 
 export function HomePage() {
+  const { locale, t } = useI18n();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const {
     data: packagesResult,
@@ -28,15 +31,24 @@ export function HomePage() {
     refetch: refetchPackages,
   } = usePublicPackages();
 
-  const featuredPortfolio = PUBLIC_PORTFOLIO_ITEMS.filter((item) => item.featured);
+  const featuredPortfolio = getLocalizedPortfolioItems(locale).filter(
+    (item) => item.featured,
+  );
+  const services = getLocalizedServices(locale);
+  const bookingSteps = getLocalizedBookingSteps(locale);
+  const testimonials = getLocalizedTestimonials(locale);
+  const displayedPackages =
+    packagesResult?.source === 'preview_fallback'
+      ? getLocalizedFallbackPackages(locale)
+      : (packagesResult?.packages ?? []);
 
   return (
     <div>
-      {/* 2. Hero section plein écran */}
+      {/* Hero plein écran */}
       <section className="relative flex min-h-[88vh] items-end overflow-hidden bg-obsidian text-ivory">
         <img
           src={PUBLIC_HERO_IMAGE}
-          alt="Mariés Studio Photostar sous les colonnades dorées"
+          alt={t.brand.name}
           className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
         />
         <div
@@ -52,25 +64,27 @@ export function HomePage() {
             className="max-w-3xl"
           >
             <p className="text-xs font-semibold tracking-[0.28em] uppercase text-champagne">
-              Photographie &amp; Cinématographie de Mariage
+              {t.home.heroKicker}
             </p>
-            <h1 className="mt-4 font-display text-4xl leading-[1.03] font-medium tracking-tight text-ivory sm:text-6xl lg:text-7xl">
-              Sublimer l’instant, préserver l’émotion pour toujours.
+            <h1 className="mt-4 font-display text-4xl leading-[1.08] font-medium tracking-tight text-ivory sm:text-6xl lg:text-7xl">
+              {t.home.heroTitle}
             </h1>
             <p className="mt-6 max-w-xl text-base leading-relaxed text-beige/85 sm:text-lg">
-              Studio Photostar accompagne les couples exigeants avec un regard
-              éditorial intemporel, une réalisation cinématographique et un espace
-              privé dédié à la livraison de vos souvenirs.
+              {t.home.heroDescription}
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-4">
               <Link to={ROUTES.BOOKING}>
-                <Button variant="champagne" size="lg" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                  Demander une réservation
+                <Button
+                  variant="champagne"
+                  size="lg"
+                  rightIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}
+                >
+                  {t.home.heroPrimaryCta}
                 </Button>
               </Link>
               <Link to={ROUTES.PORTFOLIO}>
                 <Button variant="outline-light" size="lg">
-                  Découvrir le portfolio
+                  {t.home.heroSecondaryCta}
                 </Button>
               </Link>
             </div>
@@ -78,7 +92,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 3. Présentation du studio */}
+      {/* Présentation du studio */}
       <section className="bg-ivory py-20 sm:py-28">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <motion.div
@@ -89,53 +103,52 @@ export function HomePage() {
             className="lg:col-span-6"
           >
             <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
-              La Maison Studio Photostar
+              {t.home.studioKicker}
             </p>
             <h2 className="mt-3 font-display text-3xl font-medium text-obsidian sm:text-5xl">
-              Une écriture visuelle entre documentaire sincère et esthétique éditoriale.
+              {t.home.studioTitle}
             </h2>
             <p className="mt-6 text-base leading-relaxed text-obsidian/75">
-              Chaque mariage possède son propre rythme, sa lumière et ses silences.
-              Nos photographes et réalisateurs travaillent en toute discrétion pour
-              capter les regards vrais, les détails précieux et la grandeur des lieux.
+              {t.home.studioP1}
             </p>
             <p className="mt-4 text-base leading-relaxed text-obsidian/75">
-              Au-delà de la prise de vue, chaque couple bénéficie d’un coffre-fort
-              privé sur invitation où consulter ses albums, visionner ses films et
-              composer sa sélection de favoris à deux.
+              {t.home.studioP2}
             </p>
 
             <div className="mt-8 grid grid-cols-2 gap-6 border-t border-border-light pt-8 sm:grid-cols-3">
               <div>
                 <p className="font-display text-3xl font-semibold text-obsidian">
-                  Photo &amp; Film
+                  {t.home.stat1Title}
                 </p>
                 <p className="mt-1 text-xs tracking-wide uppercase text-stone-gray">
-                  Équipe coordonnée
+                  {t.home.stat1Sub}
                 </p>
               </div>
               <div>
                 <p className="font-display text-3xl font-semibold text-obsidian">
-                  Privé R2
+                  {t.home.stat2Title}
                 </p>
                 <p className="mt-1 text-xs tracking-wide uppercase text-stone-gray">
-                  Livraison chiffrée
+                  {t.home.stat2Sub}
                 </p>
               </div>
               <div className="col-span-2 sm:col-span-1">
                 <p className="font-display text-3xl font-semibold text-obsidian">
-                  Sur-mesure
+                  {t.home.stat3Title}
                 </p>
                 <p className="mt-1 text-xs tracking-wide uppercase text-stone-gray">
-                  Mariages &amp; Galas
+                  {t.home.stat3Sub}
                 </p>
               </div>
             </div>
 
             <div className="mt-8">
               <Link to={ROUTES.ABOUT}>
-                <Button variant="outline" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                  En savoir plus sur le studio
+                <Button
+                  variant="outline"
+                  rightIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}
+                >
+                  {t.home.studioCta}
                 </Button>
               </Link>
             </div>
@@ -151,7 +164,7 @@ export function HomePage() {
             <div className="relative overflow-hidden rounded-sm border border-border-light bg-obsidian p-2 shadow-editorial">
               <img
                 src={PUBLIC_STUDIO_IMAGE}
-                alt="Photographe Studio Photostar dans l'atelier lumineux"
+                alt={t.brand.name}
                 loading="lazy"
                 className="aspect-[4/3] w-full rounded-xs object-cover"
               />
@@ -160,21 +173,24 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 4. Sélection de réalisations */}
+      {/* Sélection de réalisations */}
       <section className="bg-obsidian py-20 text-ivory sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 border-b border-border-dark pb-8 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne">
-                Sélection de réalisations
+                {t.home.portfolioKicker}
               </p>
               <h2 className="mt-2 font-display text-3xl font-medium text-ivory sm:text-5xl">
-                Portraits, Cérémonies &amp; Lumière
+                {t.home.portfolioTitle}
               </h2>
             </div>
             <Link to={ROUTES.PORTFOLIO}>
-              <Button variant="outline-light" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                Voir tout le portfolio
+              <Button
+                variant="outline-light"
+                rightIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}
+              >
+                {t.home.portfolioCta}
               </Button>
             </Link>
           </div>
@@ -189,7 +205,7 @@ export function HomePage() {
                 viewport={{ once: true }}
                 transition={{ duration: 0.45, delay: idx * 0.05 }}
                 onClick={() => setLightboxIndex(idx)}
-                className="group relative overflow-hidden rounded-sm border border-border-dark bg-charcoal text-left focus-visible:ring-2 focus-visible:ring-champagne"
+                className="group relative overflow-hidden rounded-sm border border-border-dark bg-charcoal text-start focus-visible:ring-2 focus-visible:ring-champagne"
               >
                 <div className="aspect-[4/5] w-full overflow-hidden">
                   <img
@@ -215,20 +231,20 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 5. Services proposés */}
+      {/* Services proposés */}
       <section className="bg-ivory py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
-              Prestations &amp; Savoir-faire
+              {t.home.servicesKicker}
             </p>
             <h2 className="mt-2 font-display text-3xl font-medium text-obsidian sm:text-5xl">
-              Des services pensés pour chaque chapitre de votre histoire
+              {t.home.servicesTitle}
             </h2>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {STUDIO_SERVICES.map((service) => (
+            {services.map((service) => (
               <div
                 key={service.id}
                 className="flex flex-col justify-between rounded-md border border-border-light bg-white p-7 shadow-editorial transition-colors hover:border-champagne/60"
@@ -254,8 +270,8 @@ export function HomePage() {
                     to={`${ROUTES.SERVICES}#${encodeURIComponent(service.id)}`}
                     className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.12em] uppercase text-obsidian hover:text-champagne-deep"
                   >
-                    Détails de la prestation
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    {t.home.serviceDetails}
+                    <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                   </Link>
                 </div>
               </div>
@@ -264,20 +280,20 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 6. Processus de réservation */}
+      {/* Processus de réservation */}
       <section className="border-y border-border-light bg-beige/30 py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
-              Accompagnement Sur-Mesure
+              {t.home.processKicker}
             </p>
             <h2 className="mt-2 font-display text-3xl font-medium text-obsidian sm:text-5xl">
-              Le processus de réservation
+              {t.home.processTitle}
             </h2>
           </div>
 
           <div className="mt-14 grid gap-8 md:grid-cols-2 lg:grid-cols-4">
-            {BOOKING_PROCESS_STEPS.map((item) => (
+            {bookingSteps.map((item) => (
               <div
                 key={item.step}
                 className="rounded-md border border-border-light bg-white p-6"
@@ -297,29 +313,31 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 7. Formules et prestations */}
+      {/* Formules */}
       <section className="bg-ivory py-20 sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
-                Tarification Transparente
+                {t.home.packagesKicker}
               </p>
               <h2 className="mt-2 font-display text-3xl font-medium text-obsidian sm:text-5xl">
-                Formules &amp; Prestations
+                {t.home.packagesTitle}
               </h2>
             </div>
             <Link to={ROUTES.PACKAGES}>
-              <Button variant="outline" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                Comparer les formules
+              <Button
+                variant="outline"
+                rightIcon={<ArrowRight className="h-4 w-4 rtl:rotate-180" />}
+              >
+                {t.home.packagesCta}
               </Button>
             </Link>
           </div>
 
           {packagesResult?.source === 'preview_fallback' && (
             <p className="mt-4 text-xs text-stone-gray">
-              Tarifs indicatifs affichés en aperçu — administrables depuis la console
-              studio dès l’activation de la base Supabase (Phase 4).
+              {t.home.packagesPreviewNotice}
             </p>
           )}
 
@@ -330,31 +348,31 @@ export function HomePage() {
                 description={
                   packagesErrObj instanceof Error
                     ? packagesErrObj.message
-                    : 'Impossible de récupérer les formules.'
+                    : t.common.errorTitle
                 }
                 onRetry={() => void refetchPackages()}
               />
             )}
             {!packagesLoading &&
               !packagesError &&
-              packagesResult &&
-              packagesResult.packages.length === 0 && (
+              displayedPackages.length === 0 && (
                 <EmptyState
-                  title="Aucune formule publiée pour le moment"
-                  description="Contactez directement le studio pour recevoir une proposition sur mesure."
+                  title={t.home.packagesEmptyTitle}
+                  description={t.home.packagesEmptyDesc}
                   action={
                     <Link to={ROUTES.BOOKING}>
-                      <Button variant="champagne">Demander un devis</Button>
+                      <Button variant="champagne">
+                        {t.home.packagesEmptyCta}
+                      </Button>
                     </Link>
                   }
                 />
               )}
             {!packagesLoading &&
               !packagesError &&
-              packagesResult &&
-              packagesResult.packages.length > 0 && (
+              displayedPackages.length > 0 && (
                 <div className="grid gap-6 lg:grid-cols-3">
-                  {packagesResult.packages.slice(0, 3).map((pkg, idx) => (
+                  {displayedPackages.slice(0, 3).map((pkg, idx) => (
                     <PackageCard
                       key={pkg.id}
                       item={pkg}
@@ -367,20 +385,20 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 8. Témoignages clients */}
+      {/* Témoignages */}
       <section className="border-t border-border-light bg-white py-20 sm:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="text-center">
             <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
-              Paroles de Couples
+              {t.home.testimonialsKicker}
             </p>
             <h2 className="mt-2 font-display text-3xl font-medium text-obsidian sm:text-5xl">
-              Ils nous ont confié leur histoire
+              {t.home.testimonialsTitle}
             </h2>
           </div>
 
           <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {PUBLIC_TESTIMONIALS.map((review) => (
+            {testimonials.map((review) => (
               <blockquote
                 key={review.id}
                 className="flex flex-col justify-between rounded-md border border-border-light bg-ivory/70 p-7"
@@ -405,7 +423,7 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* 9. CTA de réservation */}
+      {/* CTA réservation */}
       <section className="relative overflow-hidden bg-obsidian py-24 text-ivory">
         <div
           aria-hidden="true"
@@ -413,30 +431,37 @@ export function HomePage() {
         />
         <div className="relative mx-auto max-w-4xl px-4 text-center sm:px-6">
           <Badge tone="champagne" className="mb-5">
-            Saison 2026 / 2027 ouverte
+            {t.home.ctaBadge}
           </Badge>
           <h2 className="font-display text-4xl font-medium text-ivory sm:text-6xl">
-            Réservez votre date avec Studio Photostar
+            {t.home.ctaTitle}
           </h2>
           <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-beige/80">
-            Afin de garantir une attention éditoriale irréprochable à chaque
-            couple, le studio accepte un nombre limité de mariages par saison.
+            {t.home.ctaDescription}
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <Link to={ROUTES.BOOKING}>
-              <Button variant="champagne" size="lg" rightIcon={<Camera className="h-4 w-4" />}>
-                Vérifier une disponibilité
+              <Button
+                variant="champagne"
+                size="lg"
+                rightIcon={<Camera className="h-4 w-4" />}
+              >
+                {t.home.ctaPrimary}
               </Button>
             </Link>
             <Link to={routeBuilders.portfolioCategory('mariages')}>
-              <Button variant="outline-light" size="lg" leftIcon={<HeartHandshake className="h-4 w-4" />}>
-                Voir les mariages
+              <Button
+                variant="outline-light"
+                size="lg"
+                leftIcon={<HeartHandshake className="h-4 w-4" />}
+              >
+                {t.home.ctaSecondary}
               </Button>
             </Link>
           </div>
           <p className="mt-6 inline-flex items-center gap-2 text-xs text-stone-gray">
             <Lock className="h-3.5 w-3.5 text-champagne" />
-            Toutes les galeries privées des mariés sont protégées par invitation et URLs signées.
+            {t.home.ctaPrivacy}
           </p>
         </div>
       </section>
@@ -450,4 +475,3 @@ export function HomePage() {
     </div>
   );
 }
-

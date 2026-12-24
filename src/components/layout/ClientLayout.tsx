@@ -18,25 +18,29 @@ import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { getSupabaseClient } from '@/lib/supabase/client';
 import { cn } from '@/utils/cn';
-
-const CLIENT_NAV_ITEMS = [
-  { label: 'Vue d’ensemble', to: ROUTES.CLIENT_DASHBOARD, icon: LayoutDashboard },
-  { label: 'Événements', to: ROUTES.CLIENT_EVENTS, icon: CalendarDays },
-  { label: 'Albums photo', to: ROUTES.CLIENT_ALBUMS, icon: Images },
-  { label: 'Vidéos', to: ROUTES.CLIENT_VIDEOS, icon: Film },
-  { label: 'Favoris', to: ROUTES.CLIENT_FAVORITES, icon: Heart },
-  { label: 'Notifications', to: ROUTES.CLIENT_NOTIFICATIONS, icon: Bell },
-  { label: 'Profil', to: ROUTES.CLIENT_PROFILE, icon: User },
-  { label: 'Paramètres', to: ROUTES.CLIENT_SETTINGS, icon: Settings },
-];
 
 export function ClientLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { user, profile, clientMemberships, signOut } = useAuth();
-  const activeCouple = clientMemberships[0]?.coupleTitle ?? 'Espace Couple';
+  const { t } = useI18n();
+  const activeCouple =
+    clientMemberships[0]?.coupleTitle ?? t.clientNav.coupleFallback;
+
+  const clientNavItems = [
+    { label: t.clientNav.overview, to: ROUTES.CLIENT_DASHBOARD, icon: LayoutDashboard },
+    { label: t.clientNav.events, to: ROUTES.CLIENT_EVENTS, icon: CalendarDays },
+    { label: t.clientNav.albums, to: ROUTES.CLIENT_ALBUMS, icon: Images },
+    { label: t.clientNav.videos, to: ROUTES.CLIENT_VIDEOS, icon: Film },
+    { label: t.clientNav.favorites, to: ROUTES.CLIENT_FAVORITES, icon: Heart },
+    { label: t.clientNav.notifications, to: ROUTES.CLIENT_NOTIFICATIONS, icon: Bell },
+    { label: t.clientNav.profile, to: ROUTES.CLIENT_PROFILE, icon: User },
+    { label: t.clientNav.settings, to: ROUTES.CLIENT_SETTINGS, icon: Settings },
+  ];
 
   const unreadQuery = useQuery({
     queryKey: ['client-unread-count', user?.id],
@@ -58,7 +62,7 @@ export function ClientLayout() {
   return (
     <div className="min-h-screen bg-ivory text-obsidian">
       <header className="sticky top-0 z-40 border-b border-border-light bg-white/95 backdrop-blur-md">
-        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex h-18 max-w-7xl items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4">
             <Link to={ROUTES.CLIENT_DASHBOARD}>
               <BrandLogo tone="dark" />
@@ -68,9 +72,10 @@ export function ClientLayout() {
             </Badge>
           </div>
 
-          <div className="hidden items-center gap-4 lg:flex">
+          <div className="hidden items-center gap-3 lg:flex">
+            <LanguageSwitcher tone="dark" />
             <span className="text-xs text-stone-gray">
-              {profile?.full_name || profile?.email || 'Compte client'}
+              {profile?.full_name || profile?.email || ''}
             </span>
             <Button
               variant="outline"
@@ -78,26 +83,29 @@ export function ClientLayout() {
               leftIcon={<LogOut className="h-3.5 w-3.5" />}
               onClick={() => void signOut()}
             >
-              Déconnexion
+              {t.common.signOut}
             </Button>
           </div>
 
-          <button
-            type="button"
-            aria-label="Menu client"
-            onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-light lg:hidden"
-          >
-            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <LanguageSwitcher tone="dark" />
+            <button
+              type="button"
+              aria-label={t.nav.openMenu}
+              onClick={() => setMobileOpen((prev) => !prev)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-light"
+            >
+              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         <nav
-          aria-label="Navigation espace client"
+          aria-label={t.footer.navigationTitle}
           className="hidden border-t border-border-light/70 bg-ivory/60 lg:block"
         >
           <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4 sm:px-6 lg:px-8">
-            {CLIENT_NAV_ITEMS.map(({ label, to, icon: Icon }) => (
+            {clientNavItems.map(({ label, to, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
@@ -132,11 +140,11 @@ export function ClientLayout() {
                 leftIcon={<LogOut className="h-3.5 w-3.5" />}
                 onClick={() => void signOut()}
               >
-                Déconnexion
+                {t.common.signOut}
               </Button>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {CLIENT_NAV_ITEMS.map(({ label, to, icon: Icon }) => (
+              {clientNavItems.map(({ label, to, icon: Icon }) => (
                 <NavLink
                   key={to}
                   to={to}
@@ -165,4 +173,3 @@ export function ClientLayout() {
     </div>
   );
 }
-

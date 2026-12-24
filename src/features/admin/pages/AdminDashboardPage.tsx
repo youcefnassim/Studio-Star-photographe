@@ -25,7 +25,9 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState'
 import { StatCard } from '@/components/ui/StatCard';
 import { fetchAdminDashboardData } from '@/features/admin/services/adminDashboardService';
 import { useAuth } from '@/hooks/useAuth';
-import { hasStudioPermission, STUDIO_ROLE_LABELS } from '@/lib/permissions/roles';
+import { useI18n } from '@/hooks/useI18n';
+import { LOCALE_META } from '@/i18n/types';
+import { hasStudioPermission } from '@/lib/permissions/roles';
 import { formatPriceDZD } from '@/utils/format';
 import {
   BOOKING_STATUS_META,
@@ -35,6 +37,7 @@ import {
 
 export function AdminDashboardPage() {
   const { studioRole, profile } = useAuth();
+  const { locale, t } = useI18n();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-dashboard', studioRole],
@@ -43,16 +46,14 @@ export function AdminDashboardPage() {
   });
 
   if (isLoading) {
-    return <LoadingState rows={5} label="Chargement du tableau de bord studio..." />;
+    return <LoadingState rows={5} label={t.common.loading} />;
   }
 
   if (isError || !data) {
     return (
       <ErrorState
         description={
-          error instanceof Error
-            ? error.message
-            : 'Erreur lors du chargement du tableau de bord.'
+          error instanceof Error ? error.message : t.common.errorTitle
         }
         onRetry={() => void refetch()}
       />
@@ -64,6 +65,7 @@ export function AdminDashboardPage() {
   const canEvents = hasStudioPermission(studioRole, 'events:write');
   const canMedia = hasStudioPermission(studioRole, 'media:upload');
   const canAudit = hasStudioPermission(studioRole, 'audit_logs:read');
+  const nameSep = locale === 'ar' ? '، ' : ', ';
 
   return (
     <div className="space-y-8">
@@ -71,10 +73,12 @@ export function AdminDashboardPage() {
       <div className="flex flex-col justify-between gap-4 border-b border-border-light pb-6 lg:flex-row lg:items-end">
         <div>
           <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-            Console Studio · {studioRole ? STUDIO_ROLE_LABELS[studioRole] : ''}
+            {t.adminDashboard.kicker} ·{' '}
+            {studioRole ? t.statuses.studioRole[studioRole] : ''}
           </p>
           <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-4xl">
-            Bonjour{profile?.full_name ? `, ${profile.full_name}` : ''}
+            {t.adminDashboard.helloPrefix}
+            {profile?.full_name ? `${nameSep}${profile.full_name}` : ''}
           </h1>
         </div>
 
@@ -82,21 +86,21 @@ export function AdminDashboardPage() {
           {canClients && (
             <Link to={ROUTES.ADMIN_CLIENTS}>
               <Button variant="obsidian" size="sm" leftIcon={<Plus className="h-3.5 w-3.5" />}>
-                Nouveau client
+                {t.adminDashboard.newClient}
               </Button>
             </Link>
           )}
           {canEvents && (
             <Link to={ROUTES.ADMIN_EVENTS}>
               <Button variant="outline" size="sm" leftIcon={<CalendarDays className="h-3.5 w-3.5" />}>
-                Planifier un événement
+                {t.adminDashboard.planEvent}
               </Button>
             </Link>
           )}
           {canMedia && (
             <Link to={ROUTES.ADMIN_MEDIA}>
               <Button variant="champagne" size="sm" leftIcon={<ImagePlus className="h-3.5 w-3.5" />}>
-                Importer des médias
+                {t.adminDashboard.importMedia}
               </Button>
             </Link>
           )}
@@ -126,16 +130,16 @@ export function AdminDashboardPage() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {data.stats.clientsCount !== null && (
           <StatCard
-            label="Clients / Couples"
+            label={t.adminDashboard.clientsCount}
             value={data.stats.clientsCount}
             icon={<Users className="h-4 w-4" />}
           />
         )}
         {data.stats.bookingsCount !== null && (
           <StatCard
-            label="Réservations"
+            label={t.adminDashboard.bookingsCount}
             value={data.stats.bookingsCount}
-            hint={`${data.stats.pendingBookingsCount ?? 0} en attente`}
+            hint={`${data.stats.pendingBookingsCount ?? 0} ${t.adminDashboard.pendingHintSuffix}`}
             icon={<CalendarCheck2 className="h-4 w-4" />}
             accent={
               (data.stats.pendingBookingsCount ?? 0) > 0 ? 'warning' : 'default'
@@ -143,29 +147,29 @@ export function AdminDashboardPage() {
           />
         )}
         <StatCard
-          label="Événements à venir"
+          label={t.adminDashboard.upcomingEvents}
           value={data.stats.upcomingEventsCount}
-          hint={`${data.stats.completedEventsCount} terminé(s)`}
+          hint={`${data.stats.completedEventsCount} ${t.adminDashboard.completedHintSuffix}`}
           icon={<CalendarDays className="h-4 w-4" />}
           accent="champagne"
         />
         <StatCard
-          label="Albums publiés"
+          label={t.adminDashboard.publishedAlbums}
           value={data.stats.publishedAlbumsCount}
           icon={<FolderCheck className="h-4 w-4" />}
         />
         {data.stats.collectedRevenue !== null && (
           <StatCard
-            label="Revenus encaissés"
-            value={formatPriceDZD(data.stats.collectedRevenue)}
+            label={t.adminDashboard.collectedRevenue}
+            value={formatPriceDZD(data.stats.collectedRevenue, locale)}
             icon={<Wallet className="h-4 w-4" />}
             accent="success"
           />
         )}
         {data.stats.remainingBalance !== null && (
           <StatCard
-            label="Restant à percevoir"
-            value={formatPriceDZD(data.stats.remainingBalance)}
+            label={t.adminDashboard.remainingBalance}
+            value={formatPriceDZD(data.stats.remainingBalance, locale)}
             icon={<CreditCard className="h-4 w-4" />}
             accent={data.stats.remainingBalance > 0 ? 'warning' : 'default'}
           />
@@ -177,22 +181,20 @@ export function AdminDashboardPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
-              <CardTitle>Prochains événements</CardTitle>
-              <CardDescription>
-                Prestations planifiées ou en cours de production
-              </CardDescription>
+              <CardTitle>{t.adminDashboard.upcomingTitle}</CardTitle>
+              <CardDescription>{t.adminDashboard.upcomingDesc}</CardDescription>
             </div>
             <Link to={ROUTES.ADMIN_EVENTS}>
               <Button variant="ghost" size="sm">
-                Tout voir
+                {t.common.viewAll}
               </Button>
             </Link>
           </CardHeader>
           <CardContent>
             {data.upcomingEvents.length === 0 ? (
               <EmptyState
-                title="Aucun événement à venir"
-                description="Les prochains événements confirmés apparaîtront ici."
+                title={t.adminDashboard.noUpcomingTitle}
+                description={t.adminDashboard.noUpcomingDesc}
               />
             ) : (
               <ul className="divide-y divide-border-light">
@@ -209,10 +211,12 @@ export function AdminDashboardPage() {
                             {ev.title}
                           </p>
                           <p className="mt-0.5 text-xs text-stone-gray">
-                            {formatDateFr(ev.event_date)} · {ev.venue}
+                            {formatDateFr(ev.event_date, locale)} · {ev.venue}
                           </p>
                         </div>
-                        <Badge tone={meta.tone}>{meta.label}</Badge>
+                        <Badge tone={meta.tone}>
+                          {t.statuses.event[ev.status]}
+                        </Badge>
                       </Link>
                     </li>
                   );
@@ -226,22 +230,22 @@ export function AdminDashboardPage() {
           <Card>
             <CardHeader className="flex-row items-center justify-between">
               <div>
-                <CardTitle>Réservations récentes</CardTitle>
+                <CardTitle>{t.adminDashboard.recentBookingsTitle}</CardTitle>
                 <CardDescription>
-                  Dernières demandes reçues via le site public
+                  {t.adminDashboard.recentBookingsDesc}
                 </CardDescription>
               </div>
               <Link to={ROUTES.ADMIN_BOOKINGS}>
                 <Button variant="ghost" size="sm">
-                  Gérer
+                  {t.adminDashboard.manageBtn}
                 </Button>
               </Link>
             </CardHeader>
             <CardContent>
               {data.recentBookings.length === 0 ? (
                 <EmptyState
-                  title="Aucune demande pour le moment"
-                  description="Les demandes soumises depuis /booking s'afficheront ici."
+                  title={t.adminDashboard.noBookingsTitle}
+                  description={t.adminDashboard.noBookingsDesc}
                 />
               ) : (
                 <ul className="divide-y divide-border-light">
@@ -256,11 +260,14 @@ export function AdminDashboardPage() {
                               {booking.partner_name ? ` & ${booking.partner_name}` : ''}
                             </p>
                             <p className="mt-0.5 text-xs text-stone-gray">
-                              {booking.event_type} · {formatDateFr(booking.event_date)} ·{' '}
+                              {booking.event_type} ·{' '}
+                              {formatDateFr(booking.event_date, locale)} ·{' '}
                               {booking.venue}
                             </p>
                           </div>
-                          <Badge tone={meta.tone}>{meta.label}</Badge>
+                          <Badge tone={meta.tone}>
+                            {t.statuses.booking[booking.status]}
+                          </Badge>
                         </div>
                       </li>
                     );
@@ -277,22 +284,20 @@ export function AdminDashboardPage() {
         <Card>
           <CardHeader className="flex-row items-center justify-between">
             <div>
-              <CardTitle>Activité récente du studio</CardTitle>
-              <CardDescription>
-                Dernières actions tracées dans le journal d’audit
-              </CardDescription>
+              <CardTitle>{t.adminDashboard.activityTitle}</CardTitle>
+              <CardDescription>{t.adminDashboard.activityDesc}</CardDescription>
             </div>
             <Link to={ROUTES.ADMIN_AUDIT_LOGS}>
               <Button variant="ghost" size="sm">
-                Journal complet
+                {t.adminDashboard.fullLogBtn}
               </Button>
             </Link>
           </CardHeader>
           <CardContent>
             {data.recentActivity.length === 0 ? (
               <EmptyState
-                title="Aucune activité enregistrée"
-                description="Les actions sensibles (invitations, paiements, publications) apparaîtront ici."
+                title={t.adminDashboard.noActivityTitle}
+                description={t.adminDashboard.noActivityDesc}
               />
             ) : (
               <ul className="divide-y divide-border-light text-sm">
@@ -308,7 +313,9 @@ export function AdminDashboardPage() {
                       </span>
                     </div>
                     <span className="text-xs text-stone-gray">
-                      {new Date(log.created_at).toLocaleString('fr-FR')}
+                      {new Date(log.created_at).toLocaleString(
+                        LOCALE_META[locale].intlLocale,
+                      )}
                     </span>
                   </li>
                 ))}

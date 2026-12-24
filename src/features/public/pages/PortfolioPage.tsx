@@ -8,52 +8,56 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/DataState';
 import {
-  PORTFOLIO_CATEGORIES,
-  PUBLIC_PORTFOLIO_ITEMS,
+  getLocalizedPortfolioCategories,
+  getLocalizedPortfolioItems,
 } from '@/features/public/data/publicEditorialContent';
 import type { PortfolioCategorySlug } from '@/features/public/types/public.types';
+import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
-
-const VALID_CATEGORY_SLUGS = new Set<string>(
-  PORTFOLIO_CATEGORIES.map((c) => c.slug),
-);
 
 export function PortfolioPage() {
   const { category } = useParams<{ category?: string }>();
+  const { locale, t } = useI18n();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
+  const categories = useMemo(
+    () => getLocalizedPortfolioCategories(locale),
+    [locale],
+  );
+  const allItems = useMemo(() => getLocalizedPortfolioItems(locale), [locale]);
+  const validSlugs = useMemo(
+    () => new Set<string>(categories.map((c) => c.slug)),
+    [categories],
+  );
+
   const activeCategory: PortfolioCategorySlug | 'all' =
-    category && VALID_CATEGORY_SLUGS.has(category)
+    category && validSlugs.has(category)
       ? (category as PortfolioCategorySlug)
       : 'all';
 
-  const activeMeta = PORTFOLIO_CATEGORIES.find((c) => c.slug === activeCategory);
+  const activeMeta = categories.find((c) => c.slug === activeCategory);
 
   const filteredItems = useMemo(() => {
-    if (activeCategory === 'all') return PUBLIC_PORTFOLIO_ITEMS;
-    return PUBLIC_PORTFOLIO_ITEMS.filter(
-      (item) => item.category === activeCategory,
-    );
-  }, [activeCategory]);
+    if (activeCategory === 'all') return allItems;
+    return allItems.filter((item) => item.category === activeCategory);
+  }, [activeCategory, allItems]);
 
   return (
     <div className="bg-ivory">
       {/* En-tête éditorial */}
       <section className="border-b border-border-light bg-obsidian py-16 text-ivory sm:py-22">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Badge tone="champagne">Portfolio Autorisé</Badge>
+          <Badge tone="champagne">{t.portfolio.badge}</Badge>
           <h1 className="mt-4 font-display text-4xl font-medium text-ivory sm:text-6xl">
-            {activeMeta ? activeMeta.label : 'Sélection Éditoriale'}
+            {activeMeta ? activeMeta.label : t.portfolio.allTitle}
           </h1>
           <p className="mt-4 max-w-2xl text-base leading-relaxed text-beige/80">
-            {activeMeta
-              ? activeMeta.description
-              : 'Explorez nos séries publiques classées par univers. Les galeries privées de nos clients restent strictement isolées et protégées.'}
+            {activeMeta ? activeMeta.description : t.portfolio.allDescription}
           </p>
 
           {/* Filtres catégories */}
           <nav
-            aria-label="Filtres du portfolio"
+            aria-label={t.portfolio.badge}
             className="mt-8 flex flex-wrap gap-2.5"
           >
             <Link
@@ -66,9 +70,9 @@ export function PortfolioPage() {
                   : 'border-border-dark text-beige/80 hover:border-champagne hover:text-champagne',
               )}
             >
-              Tout voir
+              {t.portfolio.allFilter}
             </Link>
-            {PORTFOLIO_CATEGORIES.map((cat) => (
+            {categories.map((cat) => (
               <Link
                 key={cat.slug}
                 to={routeBuilders.portfolioCategory(cat.slug)}
@@ -89,23 +93,23 @@ export function PortfolioPage() {
 
       {/* Grille / Masonry responsive */}
       <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        {category && !VALID_CATEGORY_SLUGS.has(category) ? (
+        {category && !validSlugs.has(category) ? (
           <EmptyState
-            title="Catégorie inconnue"
-            description="Cette catégorie ne figure pas dans le portfolio public."
+            title={t.portfolio.unknownCategoryTitle}
+            description={t.portfolio.unknownCategoryDesc}
             action={
               <Link to={ROUTES.PORTFOLIO}>
-                <Button variant="champagne">Voir tout le portfolio</Button>
+                <Button variant="champagne">{t.portfolio.allFilter}</Button>
               </Link>
             }
           />
         ) : filteredItems.length === 0 ? (
           <EmptyState
-            title="Aucune photographie dans cette catégorie"
-            description="De nouvelles séries autorisées seront prochainement ajoutées."
+            title={t.portfolio.emptyTitle}
+            description={t.portfolio.emptyDesc}
             action={
               <Link to={ROUTES.PORTFOLIO}>
-                <Button variant="outline">Réinitialiser le filtre</Button>
+                <Button variant="outline">{t.portfolio.resetFilter}</Button>
               </Link>
             }
           />
@@ -122,7 +126,7 @@ export function PortfolioPage() {
                 <button
                   type="button"
                   onClick={() => setLightboxIndex(idx)}
-                  className="group relative block w-full cursor-zoom-in overflow-hidden text-left"
+                  className="group relative block w-full cursor-zoom-in overflow-hidden text-start"
                 >
                   <img
                     src={item.imageUrl}
@@ -136,7 +140,7 @@ export function PortfolioPage() {
                   />
                   <span
                     aria-hidden="true"
-                    className="absolute top-3 right-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-obsidian/70 text-ivory opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100"
+                    className="absolute top-3 end-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-obsidian/70 text-ivory opacity-0 backdrop-blur-xs transition-opacity group-hover:opacity-100"
                   >
                     <Maximize2 className="h-4 w-4" />
                   </span>
@@ -163,17 +167,16 @@ export function PortfolioPage() {
             <Lock className="mt-0.5 h-5 w-5 shrink-0 text-champagne-deep" />
             <div>
               <p className="text-sm font-semibold text-obsidian">
-                Confidentialité garantie pour nos mariés
+                {t.portfolio.privacyTitle}
               </p>
               <p className="mt-0.5 text-xs text-stone-gray">
-                Seules les images ayant reçu un accord de publication explicite
-                apparaissent ici. Vos albums privés ne sont jamais exposés.
+                {t.portfolio.privacyDesc}
               </p>
             </div>
           </div>
           <Link to={ROUTES.BOOKING}>
             <Button variant="champagne" size="sm">
-              Planifier votre séance
+              {t.portfolio.privacyCta}
             </Button>
           </Link>
         </div>

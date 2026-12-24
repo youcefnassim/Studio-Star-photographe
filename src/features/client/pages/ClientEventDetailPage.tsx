@@ -20,16 +20,17 @@ import {
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
 import { StatCard } from '@/components/ui/StatCard';
 import { fetchClientEventDetail } from '@/features/client/services/clientPortalService';
+import { useI18n } from '@/hooks/useI18n';
 import { formatPriceDZD } from '@/utils/format';
 import {
   EVENT_STATUS_META,
   formatDateFr,
-  PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_META,
 } from '@/utils/statusLabels';
 
 export function ClientEventDetailPage() {
   const { eventId = '' } = useParams<{ eventId: string }>();
+  const { locale, t } = useI18n();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client-event-detail', eventId],
@@ -43,7 +44,7 @@ export function ClientEventDetailPage() {
     return (
       <ErrorState
         description={
-          error instanceof Error ? error.message : 'Événement introuvable.'
+          error instanceof Error ? error.message : t.common.errorTitle
         }
         onRetry={() => void refetch()}
       />
@@ -60,22 +61,22 @@ export function ClientEventDetailPage() {
           to={ROUTES.CLIENT_EVENTS}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-gray hover:text-obsidian"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          Retour à mes événements
+          <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
+          {t.client.backEvents}
         </Link>
 
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <h1 className="font-display text-3xl font-medium text-obsidian sm:text-4xl">
             {event.title}
           </h1>
-          <Badge tone={meta.tone}>{meta.label}</Badge>
+          <Badge tone={meta.tone}>{t.statuses.event[event.status]}</Badge>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-5 text-sm text-stone-gray">
           <span className="inline-flex items-center gap-1.5">
             <CalendarDays className="h-4 w-4 text-champagne-deep" />
-            {formatDateFr(event.event_date)}
-            {event.start_time ? ` à ${event.start_time.slice(0, 5)}` : ''}
+            {formatDateFr(event.event_date, locale)}
+            {event.start_time ? ` · ${event.start_time.slice(0, 5)}` : ''}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <MapPin className="h-4 w-4 text-champagne-deep" />
@@ -87,19 +88,19 @@ export function ClientEventDetailPage() {
       {/* Résumé financier client (sans notes internes) */}
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard
-          label="Prix convenu"
-          value={formatPriceDZD(financialSummary.agreed_price)}
+          label={t.client.agreedPrice}
+          value={formatPriceDZD(financialSummary.agreed_price, locale)}
           icon={<CreditCard className="h-4 w-4" />}
         />
         <StatCard
-          label="Total payé"
-          value={formatPriceDZD(financialSummary.total_paid)}
+          label={t.client.totalPaid}
+          value={formatPriceDZD(financialSummary.total_paid, locale)}
           icon={<CreditCard className="h-4 w-4" />}
           accent="success"
         />
         <StatCard
-          label="Solde restant"
-          value={formatPriceDZD(financialSummary.remaining_balance)}
+          label={t.client.remainingBalance}
+          value={formatPriceDZD(financialSummary.remaining_balance, locale)}
           icon={<CreditCard className="h-4 w-4" />}
           accent={
             financialSummary.remaining_balance > 0 ? 'warning' : 'success'
@@ -112,17 +113,15 @@ export function ClientEventDetailPage() {
           <CardHeader>
             <CardTitle className="inline-flex items-center gap-2">
               <FolderOpen className="h-4 w-4 text-champagne-deep" />
-              Albums publiés ({albums.length})
+              {t.client.publishedAlbumsCount} ({albums.length})
             </CardTitle>
-            <CardDescription>
-              Galeries disponibles pour cet événement
-            </CardDescription>
+            <CardDescription>{t.client.publishedAlbumsDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {albums.length === 0 ? (
               <EmptyState
-                title="Aucun album publié"
-                description="Votre photographe prépare vos images. Elles apparaîtront ici dès publication."
+                title={t.client.noAlbumTitle}
+                description={t.client.noAlbumDesc}
               />
             ) : (
               <ul className="space-y-3">
@@ -134,12 +133,12 @@ export function ClientEventDetailPage() {
                     <div>
                       <p className="font-medium text-obsidian">{album.title}</p>
                       <p className="text-xs text-stone-gray">
-                        Publié le {formatDateFr(album.published_at)}
+                        {t.client.publishedOn} {formatDateFr(album.published_at, locale)}
                       </p>
                     </div>
                     <Link to={routeBuilders.clientAlbumDetail(album.id)}>
                       <Button variant="champagne" size="sm">
-                        Ouvrir
+                        {t.common.open}
                       </Button>
                     </Link>
                   </li>
@@ -153,17 +152,15 @@ export function ClientEventDetailPage() {
           <CardHeader>
             <CardTitle className="inline-flex items-center gap-2">
               <CreditCard className="h-4 w-4 text-champagne-deep" />
-              Suivi de vos règlements
+              {t.client.paymentsTitle}
             </CardTitle>
-            <CardDescription>
-              Historique officiel de vos paiements enregistrés par le studio
-            </CardDescription>
+            <CardDescription>{t.client.paymentsDesc}</CardDescription>
           </CardHeader>
           <CardContent>
             {payments.length === 0 ? (
               <EmptyState
-                title="Aucun paiement enregistré"
-                description="Vos acomptes et règlements enregistrés par le studio figureront ici."
+                title={t.client.noPaymentsTitle}
+                description={t.client.noPaymentsDesc}
               />
             ) : (
               <ul className="divide-y divide-border-light text-sm">
@@ -174,16 +171,16 @@ export function ClientEventDetailPage() {
                   >
                     <div>
                       <p className="font-semibold text-obsidian">
-                        {formatPriceDZD(pay.amount)} ·{' '}
-                        {PAYMENT_METHOD_LABELS[pay.method]}
+                        {formatPriceDZD(pay.amount, locale)} ·{' '}
+                        {t.statuses.paymentMethod[pay.method]}
                       </p>
                       <p className="text-xs text-stone-gray">
-                        {formatDateFr(pay.payment_date)}
-                        {pay.reference ? ` · Réf : ${pay.reference}` : ''}
+                        {formatDateFr(pay.payment_date, locale)}
+                        {pay.reference ? ` · ${pay.reference}` : ''}
                       </p>
                     </div>
                     <Badge tone={PAYMENT_STATUS_META[pay.status].tone}>
-                      {PAYMENT_STATUS_META[pay.status].label}
+                      {t.statuses.payment[pay.status]}
                     </Badge>
                   </li>
                 ))}

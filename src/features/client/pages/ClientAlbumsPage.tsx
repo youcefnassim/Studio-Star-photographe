@@ -8,9 +8,11 @@ import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
 import { fetchClientPublishedAlbums } from '@/features/client/services/clientPortalService';
 import { useSignedMediaUrls } from '@/features/media/hooks/useSignedMediaUrls';
+import { useI18n } from '@/hooks/useI18n';
 import { formatDateFr } from '@/utils/statusLabels';
 
 export function ClientAlbumsPage() {
+  const { locale, t } = useI18n();
   const { data: albums, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client-published-albums'],
     queryFn: fetchClientPublishedAlbums,
@@ -26,10 +28,10 @@ export function ClientAlbumsPage() {
     <div className="space-y-6">
       <div className="border-b border-border-light pb-5">
         <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-          Galeries Privées
+          {t.client.albumsKicker}
         </p>
         <h1 className="mt-1 font-display text-3xl font-medium text-obsidian sm:text-4xl">
-          Mes Albums
+          {t.client.albumsTitle}
         </h1>
       </div>
 
@@ -38,9 +40,7 @@ export function ClientAlbumsPage() {
       {isError && (
         <ErrorState
           description={
-            error instanceof Error
-              ? error.message
-              : 'Impossible de charger vos albums.'
+            error instanceof Error ? error.message : t.common.errorTitle
           }
           onRetry={() => void refetch()}
         />
@@ -49,8 +49,8 @@ export function ClientAlbumsPage() {
       {!isLoading && !isError && albums && albums.length === 0 && (
         <EmptyState
           icon={<Images className="h-5 w-5" />}
-          title="Aucun album publié pour le moment"
-          description="Vos galeries seront visibles ici dès qu'elles auront été finalisées et publiées par Studio Photostar."
+          title={t.client.noAlbumTitle}
+          description={t.client.noAlbumDesc}
         />
       )}
 
@@ -93,11 +93,13 @@ export function ClientAlbumsPage() {
                     )}
                     <div className="mt-4 flex flex-wrap gap-2 text-xs">
                       <Badge tone="ivory">
-                        <Images className="h-3 w-3" /> {album.photoCount} photo(s)
+                        <Images className="h-3 w-3" /> {album.photoCount}{' '}
+                        {t.common.photos}
                       </Badge>
                       {album.videoCount > 0 && (
                         <Badge tone="ivory">
-                          <Film className="h-3 w-3" /> {album.videoCount} vidéo(s)
+                          <Film className="h-3 w-3" /> {album.videoCount}{' '}
+                          {t.common.videos}
                         </Badge>
                       )}
                     </div>
@@ -106,11 +108,12 @@ export function ClientAlbumsPage() {
 
                 <div className="flex items-center justify-between border-t border-border-light bg-ivory/40 px-5 py-3.5 text-xs">
                   <span className="text-stone-gray">
-                    Publié le {formatDateFr(album.published_at)}
+                    {t.client.publishedOn}{' '}
+                    {formatDateFr(album.published_at, locale)}
                   </span>
                   <Link to={routeBuilders.clientAlbumDetail(album.id)}>
                     <Button variant="champagne" size="sm">
-                      Ouvrir
+                      {t.common.open}
                     </Button>
                   </Link>
                 </div>

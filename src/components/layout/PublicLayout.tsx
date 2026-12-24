@@ -4,35 +4,39 @@ import { Menu, X, CalendarHeart, Mail, Phone, MapPin } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { InstagramIcon, YouTubeIcon } from '@/components/ui/SocialIcons';
-import { STUDIO_CONTACT_INFO } from '@/features/public/data/publicEditorialContent';
+import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
+import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
-
-const PUBLIC_NAV_ITEMS = [
-  { label: 'Accueil', to: ROUTES.HOME, end: true },
-  { label: 'Portfolio', to: ROUTES.PORTFOLIO },
-  { label: 'Services', to: ROUTES.SERVICES },
-  { label: 'Formules', to: ROUTES.PACKAGES },
-  { label: 'Le Studio', to: ROUTES.ABOUT },
-  { label: 'Contact', to: ROUTES.CONTACT },
-];
 
 export function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { locale, t } = useI18n();
+  const contactInfo = getLocalizedStudioContact(locale);
+
+  const navItems = [
+    { label: t.nav.home, to: ROUTES.HOME, end: true },
+    { label: t.nav.portfolio, to: ROUTES.PORTFOLIO },
+    { label: t.nav.services, to: ROUTES.SERVICES },
+    { label: t.nav.packages, to: ROUTES.PACKAGES },
+    { label: t.nav.about, to: ROUTES.ABOUT },
+    { label: t.nav.contact, to: ROUTES.CONTACT },
+  ];
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory text-obsidian">
       <header className="sticky top-0 z-40 border-b border-border-light bg-ivory/95 backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-          <Link to={ROUTES.HOME} aria-label="Retour à l'accueil Studio Photostar">
+        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link to={ROUTES.HOME} aria-label={t.brand.name}>
             <BrandLogo tone="dark" showTagline />
           </Link>
 
           <nav
-            aria-label="Navigation principale"
-            className="hidden items-center gap-7 lg:flex"
+            aria-label={t.footer.navigationTitle}
+            className="hidden items-center gap-6 lg:flex"
           >
-            {PUBLIC_NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
@@ -52,32 +56,36 @@ export function PublicLayout() {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
+            <LanguageSwitcher tone="dark" />
             <Link to={ROUTES.BOOKING}>
               <Button
                 variant="champagne"
                 size="sm"
                 leftIcon={<CalendarHeart className="h-3.5 w-3.5" />}
               >
-                Réserver
+                {t.nav.book}
               </Button>
             </Link>
           </div>
 
-          <button
-            type="button"
-            aria-label={mobileMenuOpen ? 'Fermer le menu' : 'Ouvrir le menu'}
-            aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-light text-obsidian lg:hidden"
-          >
-            {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <LanguageSwitcher tone="dark" />
+            <button
+              type="button"
+              aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
+              aria-expanded={mobileMenuOpen}
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-light text-obsidian"
+            >
+              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
 
         {mobileMenuOpen && (
           <div className="border-t border-border-light bg-ivory px-4 py-5 lg:hidden">
-            <nav aria-label="Navigation mobile" className="flex flex-col gap-3">
-              {PUBLIC_NAV_ITEMS.map((item) => (
+            <nav aria-label={t.footer.navigationTitle} className="flex flex-col gap-3">
+              {navItems.map((item) => (
                 <NavLink
                   key={item.to}
                   to={item.to}
@@ -98,7 +106,7 @@ export function PublicLayout() {
               <div className="mt-2 flex flex-col gap-2 border-t border-border-light pt-4">
                 <Link to={ROUTES.BOOKING} onClick={() => setMobileMenuOpen(false)}>
                   <Button variant="champagne" className="w-full" size="sm">
-                    Demander une réservation
+                    {t.nav.bookCta}
                   </Button>
                 </Link>
               </div>
@@ -117,68 +125,67 @@ export function PublicLayout() {
             <div>
               <BrandLogo tone="light" showTagline />
               <p className="mt-4 max-w-sm text-sm leading-relaxed text-beige/70">
-                Maison de photographie et de cinématographie dédiée aux mariages
-                d’exception, portraits éditoriaux et événements privés.
+                {t.footer.description}
               </p>
             </div>
             <div>
               <h2 className="font-display text-lg font-medium tracking-wide text-champagne">
-                Navigation
+                {t.footer.navigationTitle}
               </h2>
               <ul className="mt-3 space-y-2 text-sm text-beige/75">
                 <li>
                   <Link to={ROUTES.PORTFOLIO} className="hover:text-champagne">
-                    Portfolio éditorial
+                    {t.footer.portfolioLink}
                   </Link>
                 </li>
                 <li>
                   <Link to={ROUTES.PACKAGES} className="hover:text-champagne">
-                    Formules &amp; Prestations
+                    {t.footer.packagesLink}
                   </Link>
                 </li>
                 <li>
                   <Link to={ROUTES.BOOKING} className="hover:text-champagne">
-                    Demande de réservation
+                    {t.footer.bookingLink}
                   </Link>
                 </li>
                 <li>
                   <Link to={ROUTES.CONTACT} className="hover:text-champagne">
-                    Contact &amp; Studio
+                    {t.footer.contactLink}
                   </Link>
                 </li>
               </ul>
             </div>
             <div>
               <h2 className="font-display text-lg font-medium tracking-wide text-champagne">
-                Contacts &amp; Réseaux
+                {t.footer.contactsTitle}
               </h2>
               <ul className="mt-3 space-y-2.5 text-sm text-beige/75">
                 <li>
                   <a
-                    href={`mailto:${STUDIO_CONTACT_INFO.email}`}
+                    href={`mailto:${contactInfo.email}`}
                     className="inline-flex items-center gap-2 hover:text-champagne"
                   >
                     <Mail className="h-4 w-4 text-champagne" />
-                    {STUDIO_CONTACT_INFO.email}
+                    <span dir="ltr">{contactInfo.email}</span>
                   </a>
                 </li>
                 <li>
                   <a
-                    href={STUDIO_CONTACT_INFO.phoneHref}
+                    href={contactInfo.phoneHref}
                     className="inline-flex items-center gap-2 hover:text-champagne"
                   >
                     <Phone className="h-4 w-4 text-champagne" />
-                    {STUDIO_CONTACT_INFO.phoneDisplay}
+                    <span dir="ltr">{contactInfo.phoneDisplay}</span>
                   </a>
                 </li>
                 <li className="inline-flex items-start gap-2 text-xs text-beige/65">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-champagne" />
-                  <span>{STUDIO_CONTACT_INFO.address}</span>
+                  <span>{contactInfo.address}</span>
                 </li>
               </ul>
               <div className="mt-4 flex items-center gap-3">
                 <a
-                  href={STUDIO_CONTACT_INFO.instagramUrl}
+                  href={contactInfo.instagramUrl}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Instagram Studio Photostar"
@@ -187,7 +194,7 @@ export function PublicLayout() {
                   <InstagramIcon className="h-4 w-4" />
                 </a>
                 <a
-                  href={STUDIO_CONTACT_INFO.youtubeUrl}
+                  href={contactInfo.youtubeUrl}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="YouTube Studio Photostar"
@@ -200,12 +207,13 @@ export function PublicLayout() {
           </div>
 
           <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-border-dark pt-6 text-xs text-stone-gray sm:flex-row sm:items-center">
-            <p>© {new Date().getFullYear()} Studio Photostar. Tous droits réservés.</p>
-            <p>Architecture sécurisée — Supabase &amp; Cloudflare R2</p>
+            <p>
+              © {new Date().getFullYear()} {t.footer.rights}
+            </p>
+            <p>{t.footer.securityNote}</p>
           </div>
         </div>
       </footer>
     </div>
   );
 }
-

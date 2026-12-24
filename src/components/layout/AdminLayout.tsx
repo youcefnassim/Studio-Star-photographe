@@ -21,9 +21,10 @@ import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
+import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import {
-  STUDIO_ROLE_LABELS,
   hasStudioPermission,
   type StudioPermission,
 } from '@/lib/permissions/roles';
@@ -36,76 +37,77 @@ interface AdminNavItem {
   permission?: StudioPermission;
 }
 
-const ADMIN_NAV_ITEMS: AdminNavItem[] = [
-  { label: 'Tableau de bord', to: ROUTES.ADMIN_DASHBOARD, icon: LayoutDashboard },
-  {
-    label: 'Réservations',
-    to: ROUTES.ADMIN_BOOKINGS,
-    icon: CalendarCheck2,
-    permission: 'bookings:read',
-  },
-  {
-    label: 'Clients & Couples',
-    to: ROUTES.ADMIN_CLIENTS,
-    icon: Users,
-    permission: 'clients:read',
-  },
-  {
-    label: 'Événements',
-    to: ROUTES.ADMIN_EVENTS,
-    icon: CalendarDays,
-    permission: 'events:read_assigned',
-  },
-  {
-    label: 'Albums',
-    to: ROUTES.ADMIN_ALBUMS,
-    icon: FolderKanban,
-    permission: 'media:organize',
-  },
-  {
-    label: 'Médias & R2',
-    to: ROUTES.ADMIN_MEDIA,
-    icon: ImagePlus,
-    permission: 'media:upload',
-  },
-  {
-    label: 'Packages',
-    to: ROUTES.ADMIN_PACKAGES,
-    icon: Package,
-    permission: 'packages:manage',
-  },
-  {
-    label: 'Paiements',
-    to: ROUTES.ADMIN_PAYMENTS,
-    icon: CreditCard,
-    permission: 'payments:read',
-  },
-  {
-    label: 'Équipe',
-    to: ROUTES.ADMIN_TEAM,
-    icon: UserCog,
-    permission: 'team:manage',
-  },
-  { label: 'Notifications', to: ROUTES.ADMIN_NOTIFICATIONS, icon: Bell },
-  {
-    label: 'Journaux d’audit',
-    to: ROUTES.ADMIN_AUDIT_LOGS,
-    icon: ShieldCheck,
-    permission: 'audit_logs:read',
-  },
-  {
-    label: 'Paramètres',
-    to: ROUTES.ADMIN_SETTINGS,
-    icon: Settings,
-    permission: 'studio:settings:manage',
-  },
-];
-
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { profile, studioRole, signOut } = useAuth();
+  const { t } = useI18n();
 
-  const visibleItems = ADMIN_NAV_ITEMS.filter(
+  const adminNavItems: AdminNavItem[] = [
+    { label: t.adminNav.dashboard, to: ROUTES.ADMIN_DASHBOARD, icon: LayoutDashboard },
+    {
+      label: t.adminNav.bookings,
+      to: ROUTES.ADMIN_BOOKINGS,
+      icon: CalendarCheck2,
+      permission: 'bookings:read',
+    },
+    {
+      label: t.adminNav.clients,
+      to: ROUTES.ADMIN_CLIENTS,
+      icon: Users,
+      permission: 'clients:read',
+    },
+    {
+      label: t.adminNav.events,
+      to: ROUTES.ADMIN_EVENTS,
+      icon: CalendarDays,
+      permission: 'events:read_assigned',
+    },
+    {
+      label: t.adminNav.albums,
+      to: ROUTES.ADMIN_ALBUMS,
+      icon: FolderKanban,
+      permission: 'media:organize',
+    },
+    {
+      label: t.adminNav.media,
+      to: ROUTES.ADMIN_MEDIA,
+      icon: ImagePlus,
+      permission: 'media:upload',
+    },
+    {
+      label: t.adminNav.packages,
+      to: ROUTES.ADMIN_PACKAGES,
+      icon: Package,
+      permission: 'packages:manage',
+    },
+    {
+      label: t.adminNav.payments,
+      to: ROUTES.ADMIN_PAYMENTS,
+      icon: CreditCard,
+      permission: 'payments:read',
+    },
+    {
+      label: t.adminNav.team,
+      to: ROUTES.ADMIN_TEAM,
+      icon: UserCog,
+      permission: 'team:manage',
+    },
+    { label: t.adminNav.notifications, to: ROUTES.ADMIN_NOTIFICATIONS, icon: Bell },
+    {
+      label: t.adminNav.auditLogs,
+      to: ROUTES.ADMIN_AUDIT_LOGS,
+      icon: ShieldCheck,
+      permission: 'audit_logs:read',
+    },
+    {
+      label: t.adminNav.settings,
+      to: ROUTES.ADMIN_SETTINGS,
+      icon: Settings,
+      permission: 'studio:settings:manage',
+    },
+  ];
+
+  const visibleItems = adminNavItems.filter(
     (item) => !item.permission || hasStudioPermission(studioRole, item.permission),
   );
 
@@ -117,7 +119,7 @@ export function AdminLayout() {
         </Link>
         <button
           type="button"
-          aria-label="Fermer la barre latérale"
+          aria-label={t.nav.closeMenu}
           onClick={() => setSidebarOpen(false)}
           className="rounded-sm p-1.5 text-beige/70 hover:text-ivory lg:hidden"
         >
@@ -127,17 +129,17 @@ export function AdminLayout() {
 
       <div className="border-b border-border-dark px-5 py-4">
         <p className="truncate text-sm font-medium text-ivory">
-          {profile?.full_name || profile?.email || 'Membre Studio'}
+          {profile?.full_name || profile?.email || ''}
         </p>
         {studioRole && (
           <Badge tone="champagne" className="mt-2">
-            {STUDIO_ROLE_LABELS[studioRole]}
+            {t.statuses.studioRole[studioRole]}
           </Badge>
         )}
       </div>
 
       <nav
-        aria-label="Navigation administration"
+        aria-label={t.adminNav.consoleLabel}
         className="luxury-scrollbar flex-1 space-y-1 overflow-y-auto px-3 py-4"
       >
         {visibleItems.map(({ label, to, icon: Icon }) => (
@@ -149,7 +151,7 @@ export function AdminLayout() {
               cn(
                 'flex items-center gap-3 rounded-sm px-3.5 py-2.5 text-xs font-medium tracking-[0.06em] uppercase transition-colors',
                 isActive
-                  ? 'bg-charcoal text-champagne border-l-2 border-champagne'
+                  ? 'border-s-2 border-champagne bg-charcoal text-champagne'
                   : 'text-beige/75 hover:bg-charcoal/70 hover:text-ivory',
               )
             }
@@ -165,7 +167,7 @@ export function AdminLayout() {
           to={ROUTES.HOME}
           className="mb-2 block rounded-sm px-3 py-2 text-center text-xs tracking-[0.08em] uppercase text-beige/70 transition-colors hover:bg-charcoal hover:text-ivory"
         >
-          Voir le site public
+          {t.nav.publicSite}
         </Link>
         <Button
           variant="outline-light"
@@ -174,7 +176,7 @@ export function AdminLayout() {
           leftIcon={<LogOut className="h-3.5 w-3.5" />}
           onClick={() => void signOut()}
         >
-          Déconnexion
+          {t.common.signOut}
         </Button>
       </div>
     </div>
@@ -182,12 +184,10 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-ivory text-obsidian">
-      {/* Sidebar desktop */}
-      <aside className="hidden w-68 shrink-0 border-r border-border-dark lg:block">
+      <aside className="hidden w-68 shrink-0 border-e border-border-dark lg:block">
         <div className="sticky top-0 h-screen">{sidebarContent}</div>
       </aside>
 
-      {/* Drawer mobile */}
       {sidebarOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
@@ -201,23 +201,26 @@ export function AdminLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-border-light bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border-light bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              aria-label="Ouvrir le menu d'administration"
+              aria-label={t.nav.openMenu}
               onClick={() => setSidebarOpen(true)}
               className="inline-flex h-9 w-9 items-center justify-center rounded-sm border border-border-light lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
             <span className="text-xs font-medium tracking-[0.14em] uppercase text-stone-gray">
-              Console Studio Photostar
+              {t.adminNav.consoleLabel}
             </span>
           </div>
-          <Badge tone="ivory">
-            {studioRole ? STUDIO_ROLE_LABELS[studioRole] : 'Studio'}
-          </Badge>
+          <div className="flex items-center gap-2.5">
+            <LanguageSwitcher tone="dark" />
+            <Badge tone="ivory" className="hidden sm:inline-flex">
+              {studioRole ? t.statuses.studioRole[studioRole] : 'Studio'}
+            </Badge>
+          </div>
         </header>
 
         <main className="flex-1 p-4 sm:p-6 lg:p-8">
@@ -227,4 +230,3 @@ export function AdminLayout() {
     </div>
   );
 }
-

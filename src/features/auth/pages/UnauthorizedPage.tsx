@@ -4,11 +4,12 @@ import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useAuth } from '@/hooks/useAuth';
-import { STUDIO_ROLE_LABELS } from '@/lib/permissions/roles';
+import { useI18n } from '@/hooks/useI18n';
 
 export function UnauthorizedPage() {
   const { session, user, studioRole, isStudioUser, isClientUser, signOut } =
     useAuth();
+  const { t } = useI18n();
 
   const homeTarget = isStudioUser
     ? ROUTES.ADMIN_DASHBOARD
@@ -22,19 +23,19 @@ export function UnauthorizedPage() {
         <ShieldAlert className="h-6 w-6" />
       </div>
       <h1 className="font-display text-4xl font-medium text-obsidian">
-        Accès restreint
+        {t.auth.unauthorizedTitle}
       </h1>
       <p className="mt-3 max-w-md text-sm text-stone-gray">
-        Votre compte ne dispose pas des autorisations requises pour consulter
-        cette section. Les accès clients et rôles studio sont vérifiés côté
-        serveur.
+        {t.auth.unauthorizedDesc}
       </p>
 
       {session && user?.email && (
         <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <Badge tone="ivory">{user.email}</Badge>
+          <Badge tone="ivory">
+            <span dir="ltr">{user.email}</span>
+          </Badge>
           {studioRole && (
-            <Badge tone="champagne">{STUDIO_ROLE_LABELS[studioRole]}</Badge>
+            <Badge tone="champagne">{t.statuses.studioRole[studioRole]}</Badge>
           )}
         </div>
       )}
@@ -43,13 +44,13 @@ export function UnauthorizedPage() {
         <Link to={homeTarget}>
           <Button variant="champagne">
             {isStudioUser || isClientUser
-              ? 'Retour à mon espace'
-              : 'Retour à l’accueil'}
+              ? t.auth.returnToSpace
+              : t.auth.backHome}
           </Button>
         </Link>
         {session && (
           <Button variant="outline" onClick={() => void signOut()}>
-            Changer de compte
+            {t.auth.switchAccount}
           </Button>
         )}
       </div>

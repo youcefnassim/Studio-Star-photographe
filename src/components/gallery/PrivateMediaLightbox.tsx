@@ -14,6 +14,7 @@ import {
 import { ErrorState, LoadingState } from '@/components/ui/DataState';
 import type { ClientMediaRow } from '@/features/client/services/clientPortalService';
 import { fetchSingleSignedMediaUrl } from '@/features/media/services/mediaService';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 
 interface PrivateMediaLightboxProps {
@@ -37,6 +38,7 @@ export function PrivateMediaLightbox({
   onClose,
   onSelectIndex,
 }: PrivateMediaLightboxProps) {
+  const { t } = useI18n();
   const { notify } = useToast();
   const containerRef = useRef<HTMLDivElement | null>(null);
 
@@ -139,8 +141,8 @@ export function PrivateMediaLightbox({
     } catch (err) {
       notify({
         tone: 'error',
-        title: 'Téléchargement refusé',
-        description: err instanceof Error ? err.message : 'Erreur R2.',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'R2',
       });
     } finally {
       setDownloading(false);
@@ -163,8 +165,8 @@ export function PrivateMediaLightbox({
         <div className="min-w-0">
           <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-champagne">
             {activeIndex + 1} / {items.length} ·{' '}
-            {currentItem.media_type === 'video' ? 'Vidéo' : 'Photo'}
-            {isPartnerFav ? ' · Aimée par votre partenaire' : ''}
+            {currentItem.media_type === 'video' ? t.common.video : t.common.photo}
+            {isPartnerFav ? ` · ${t.client.lightboxPartnerLiked}` : ''}
           </p>
           <h2 className="truncate font-display text-lg font-medium text-ivory sm:text-xl">
             {currentItem.original_filename}
@@ -174,9 +176,7 @@ export function PrivateMediaLightbox({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label={
-              isMyFav ? 'Retirer des favoris' : 'Ajouter aux favoris'
-            }
+            aria-label={t.common.favorite}
             onClick={() => onToggleFavorite(currentItem)}
             className={`inline-flex h-10 items-center gap-1.5 rounded-sm border px-3 text-xs font-medium transition-colors ${
               isMyFav
@@ -186,7 +186,7 @@ export function PrivateMediaLightbox({
           >
             <Heart className={`h-4 w-4 ${isMyFav ? 'fill-current' : ''}`} />
             <span className="hidden sm:inline">
-              {isMyFav ? 'Favori' : 'Aimer'}
+              {isMyFav ? t.common.favorite : t.common.like}
             </span>
           </button>
 
@@ -194,19 +194,19 @@ export function PrivateMediaLightbox({
             <button
               type="button"
               disabled={downloading}
-              aria-label="Télécharger l'original"
+              aria-label={t.common.download}
               onClick={() => void handleDownload()}
               className="inline-flex h-10 items-center gap-1.5 rounded-sm border border-border-dark px-3 text-xs text-beige hover:border-champagne hover:text-champagne disabled:opacity-50"
             >
               <Download className="h-4 w-4" />
-              <span className="hidden sm:inline">Télécharger</span>
+              <span className="hidden sm:inline">{t.common.download}</span>
             </button>
           )}
 
           {currentItem.media_type === 'photo' && (
             <button
               type="button"
-              aria-label={zoomed ? 'Réduire le zoom' : 'Zoomer'}
+              aria-label={zoomed ? t.common.zoomOut : t.common.zoomIn}
               onClick={toggleZoom}
               className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-dark text-beige hover:border-champagne hover:text-champagne"
             >
@@ -220,7 +220,9 @@ export function PrivateMediaLightbox({
 
           <button
             type="button"
-            aria-label={isFullscreen ? 'Quitter le plein écran' : 'Plein écran'}
+            aria-label={
+              isFullscreen ? t.common.exitFullscreen : t.common.fullscreen
+            }
             onClick={() => void toggleFullscreen()}
             className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-dark text-beige hover:border-champagne hover:text-champagne"
           >
@@ -233,7 +235,7 @@ export function PrivateMediaLightbox({
 
           <button
             type="button"
-            aria-label="Fermer"
+            aria-label={t.common.close}
             onClick={onClose}
             className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-dark text-beige hover:border-champagne hover:text-champagne"
           >
@@ -249,20 +251,20 @@ export function PrivateMediaLightbox({
         {items.length > 1 && (
           <button
             type="button"
-            aria-label="Média précédent"
+            aria-label={t.common.previous}
             onClick={() =>
               onSelectIndex((activeIndex - 1 + items.length) % items.length)
             }
-            className="fixed left-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:left-6"
+            className="fixed start-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:start-6"
           >
-            <ChevronLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
           </button>
         )}
 
         {mediaUrlQuery.isLoading ? (
           <LoadingState
             variant="fullscreen"
-            label="Chargement sécurisé..."
+            label={t.common.loading}
             className="text-ivory"
           />
         ) : mediaUrlQuery.isError ? (
@@ -271,7 +273,7 @@ export function PrivateMediaLightbox({
               description={
                 mediaUrlQuery.error instanceof Error
                   ? mediaUrlQuery.error.message
-                  : 'Impossible de charger ce média.'
+                  : t.common.errorTitle
               }
               onRetry={() => void mediaUrlQuery.refetch()}
             />
@@ -301,11 +303,11 @@ export function PrivateMediaLightbox({
         {items.length > 1 && (
           <button
             type="button"
-            aria-label="Média suivant"
+            aria-label={t.common.next}
             onClick={() => onSelectIndex((activeIndex + 1) % items.length)}
-            className="fixed right-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:right-6"
+            className="fixed end-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:end-6"
           >
-            <ChevronRight className="h-5 w-5" />
+            <ChevronRight className="h-5 w-5 rtl:rotate-180" />
           </button>
         )}
       </div>
@@ -314,9 +316,9 @@ export function PrivateMediaLightbox({
         className="flex items-center justify-between border-t border-border-dark px-4 py-2.5 text-xs text-stone-gray sm:px-6"
         onClick={(e) => e.stopPropagation()}
       >
-        <span>Accès privé chiffré — lien temporaire</span>
+        <span>{t.client.lightboxPrivateNote}</span>
         <span className="hidden sm:inline">
-          Navigation clavier : ← → · Échap pour fermer
+          {t.client.lightboxKeyboardHint}
         </span>
       </div>
     </div>

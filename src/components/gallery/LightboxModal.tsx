@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, MapPin, X, ZoomIn, ZoomOut } from 'lucide-react';
-import { useState } from 'react';
 import type { PortfolioItem } from '@/features/public/types/public.types';
+import { useI18n } from '@/hooks/useI18n';
 
 interface LightboxModalProps {
   items: PortfolioItem[];
@@ -17,6 +17,7 @@ export function LightboxModal({
   onClose,
   onSelectIndex,
 }: LightboxModalProps) {
+  const { t } = useI18n();
   const [zoomed, setZoomed] = useState(false);
 
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < items.length;
@@ -65,7 +66,7 @@ export function LightboxModal({
         <motion.div
           role="dialog"
           aria-modal="true"
-          aria-label={`Aperçu photographique : ${currentItem.title}`}
+          aria-label={currentItem.title}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -90,7 +91,7 @@ export function LightboxModal({
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                aria-label={zoomed ? 'Réduire le zoom' : 'Agrandir la photo'}
+                aria-label={zoomed ? t.common.zoomOut : t.common.zoomIn}
                 onClick={() => setZoomed((prev) => !prev)}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-dark text-beige/80 transition-colors hover:border-champagne hover:text-champagne"
               >
@@ -98,7 +99,7 @@ export function LightboxModal({
               </button>
               <button
                 type="button"
-                aria-label="Fermer la visionneuse"
+                aria-label={t.common.close}
                 onClick={onClose}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-dark text-beige/80 transition-colors hover:border-champagne hover:text-champagne"
               >
@@ -115,11 +116,11 @@ export function LightboxModal({
             {items.length > 1 && (
               <button
                 type="button"
-                aria-label="Photo précédente"
+                aria-label={t.common.previous}
                 onClick={goPrev}
-                className="fixed left-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:left-6"
+                className="fixed start-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:start-6"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
               </button>
             )}
 
@@ -139,11 +140,11 @@ export function LightboxModal({
             {items.length > 1 && (
               <button
                 type="button"
-                aria-label="Photo suivante"
+                aria-label={t.common.next}
                 onClick={goNext}
-                className="fixed right-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:right-6"
+                className="fixed end-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:end-6"
               >
-                <ChevronRight className="h-5 w-5" />
+                <ChevronRight className="h-5 w-5 rtl:rotate-180" />
               </button>
             )}
           </div>
@@ -158,7 +159,7 @@ export function LightboxModal({
               {currentItem.location} · {currentItem.year}
             </span>
             <span className="hidden sm:inline text-stone-gray">
-              Navigation clavier : ← → · Échap pour fermer
+              {t.portfolio.keyboardHint}
             </span>
           </div>
         </motion.div>

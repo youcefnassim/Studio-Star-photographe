@@ -4,6 +4,7 @@ import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import type { PublicPackageItem } from '@/features/public/types/public.types';
+import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
 import { formatHours, formatPriceDZD } from '@/utils/format';
 
@@ -13,6 +14,8 @@ interface PackageCardProps {
 }
 
 export function PackageCard({ item, highlighted = false }: PackageCardProps) {
+  const { locale, t } = useI18n();
+
   return (
     <article
       className={cn(
@@ -25,11 +28,11 @@ export function PackageCard({ item, highlighted = false }: PackageCardProps) {
       <div>
         <div className="flex items-start justify-between gap-3">
           <Badge tone={highlighted ? 'champagne' : 'ivory'}>
-            {item.includes_video ? 'Photo & Vidéo' : 'Photographie'}
+            {item.includes_video ? t.packages.photoAndVideo : t.packages.photoOnly}
           </Badge>
           {highlighted && (
             <span className="text-[11px] font-medium tracking-[0.18em] uppercase text-champagne">
-              Signature
+              {t.packages.signature}
             </span>
           )}
         </div>
@@ -59,7 +62,7 @@ export function PackageCard({ item, highlighted = false }: PackageCardProps) {
           )}
         >
           <p className="text-[11px] font-medium tracking-[0.18em] uppercase text-champagne-deep">
-            À partir de
+            {t.packages.startingFrom}
           </p>
           <p
             className={cn(
@@ -67,7 +70,7 @@ export function PackageCard({ item, highlighted = false }: PackageCardProps) {
               highlighted ? 'text-champagne' : 'text-obsidian',
             )}
           >
-            {formatPriceDZD(item.indicative_price)}
+            {formatPriceDZD(item.indicative_price, locale)}
           </p>
 
           <div
@@ -78,16 +81,16 @@ export function PackageCard({ item, highlighted = false }: PackageCardProps) {
           >
             <span className="inline-flex items-center gap-1.5">
               <Clock className="h-3.5 w-3.5 text-champagne" />
-              {formatHours(item.duration_hours)} de couverture
+              {formatHours(item.duration_hours, locale)} {t.packages.coverageSuffix}
             </span>
             <span className="inline-flex items-center gap-1.5">
               <Images className="h-3.5 w-3.5 text-champagne" />
-              ~{item.estimated_photos} photos
+              ~{item.estimated_photos} {t.packages.photosApprox}
             </span>
             {item.includes_video && (
               <span className="inline-flex items-center gap-1.5">
                 <Film className="h-3.5 w-3.5 text-champagne" />
-                Film 4K inclus
+                {t.packages.filmIncluded}
               </span>
             )}
           </div>
@@ -115,11 +118,10 @@ export function PackageCard({ item, highlighted = false }: PackageCardProps) {
             variant={highlighted ? 'champagne' : 'obsidian'}
             className="w-full"
           >
-            Choisir cette formule
+            {t.packages.choosePackage}
           </Button>
         </Link>
       </div>
     </article>
   );
 }
-

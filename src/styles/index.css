@@ -30,6 +30,8 @@
   --font-display: "Cormorant Garamond", "Playfair Display", Georgia, serif;
   --font-editorial: "Playfair Display", "Cormorant Garamond", Georgia, serif;
   --font-sans: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+  --font-arabic-display: "Amiri", "Cormorant Garamond", Georgia, serif;
+  --font-arabic-sans: "Tajawal", "Manrope", system-ui, sans-serif;
 
   /* Rayons & ombres */
   --radius-editorial: 0.25rem;
@@ -55,6 +57,23 @@
     outline: 2px solid var(--color-champagne);
     outline-offset: 2px;
   }
+}
+
+/* Support typographique Arabe (RTL) — préserve les ligatures cursives */
+html[dir="rtl"] {
+  font-family: var(--font-arabic-sans);
+}
+
+html[dir="rtl"] h1,
+html[dir="rtl"] h2,
+html[dir="rtl"] h3,
+html[dir="rtl"] .font-display,
+html[dir="rtl"] .font-heading {
+  font-family: var(--font-arabic-display);
+}
+
+html[dir="rtl"] * {
+  letter-spacing: normal !important;
 }
 
 /* Règles utilitaires éditoriales */
