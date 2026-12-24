@@ -6,7 +6,6 @@ import {
   AlertTriangle,
   CalendarHeart,
   CheckCircle2,
-  Lock,
   ShieldCheck,
 } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
@@ -160,9 +159,9 @@ export function BookingPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
-        <div className="grid gap-10 lg:grid-cols-12">
-          <div className="lg:col-span-8">
+      <section className="mx-auto max-w-4xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+        <div>
+          <div>
             {submissionResult ? (
               <Card>
                 <CardHeader>
@@ -265,7 +264,6 @@ export function BookingPage() {
                         <Label htmlFor="full_name">{t.booking.fullName}</Label>
                         <Input
                           id="full_name"
-                          placeholder="Sarah Benali"
                           className="mt-1.5"
                           {...register('full_name')}
                         />
@@ -278,7 +276,6 @@ export function BookingPage() {
                         </Label>
                         <Input
                           id="partner_name"
-                          placeholder="Amine Mansouri"
                           className="mt-1.5"
                           {...register('partner_name')}
                         />
@@ -293,7 +290,6 @@ export function BookingPage() {
                           id="email"
                           type="email"
                           dir="ltr"
-                          placeholder="vous@exemple.com"
                           className="mt-1.5"
                           {...register('email')}
                         />
@@ -306,7 +302,6 @@ export function BookingPage() {
                           id="phone"
                           type="tel"
                           dir="ltr"
-                          placeholder="+213 550 00 00 00"
                           className="mt-1.5"
                           {...register('phone')}
                         />
@@ -348,7 +343,6 @@ export function BookingPage() {
                         <Label htmlFor="venue">{t.booking.venue}</Label>
                         <Input
                           id="venue"
-                          placeholder="Villa des Oliviers, Alger"
                           className="mt-1.5"
                           {...register('venue')}
                         />
@@ -387,7 +381,6 @@ export function BookingPage() {
                         dir="ltr"
                         min="0"
                         step="5000"
-                        placeholder="185000"
                         className="mt-1.5"
                         {...register('estimated_budget')}
                       />
@@ -398,7 +391,6 @@ export function BookingPage() {
                       <Label htmlFor="message">{t.booking.messageLabel}</Label>
                       <Textarea
                         id="message"
-                        placeholder={t.booking.messagePlaceholder}
                         className="mt-1.5"
                         {...register('message')}
                       />
@@ -431,50 +423,6 @@ export function BookingPage() {
               </Card>
             )}
           </div>
-
-          <aside className="space-y-6 lg:col-span-4">
-            <Card surface="dark">
-              <CardHeader>
-                <CardTitle className="text-ivory">
-                  {t.booking.nextStepsTitle}
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4 text-sm text-beige/80">
-                <p>
-                  <strong className="text-champagne">
-                    {t.booking.step1Title}
-                  </strong>{' '}
-                  {t.booking.step1Desc}
-                </p>
-                <p>
-                  <strong className="text-champagne">
-                    {t.booking.step2Title}
-                  </strong>{' '}
-                  {t.booking.step2Desc}
-                </p>
-                <p>
-                  <strong className="text-champagne">
-                    {t.booking.step3Title}
-                  </strong>{' '}
-                  {t.booking.step3Desc}
-                </p>
-              </CardContent>
-            </Card>
-
-            <div className="rounded-md border border-border-light bg-white p-6">
-              <div className="flex items-start gap-3">
-                <Lock className="mt-0.5 h-5 w-5 shrink-0 text-champagne-deep" />
-                <div>
-                  <h2 className="font-display text-xl font-medium text-obsidian">
-                    {t.booking.dataProtectionTitle}
-                  </h2>
-                  <p className="mt-1.5 text-xs leading-relaxed text-stone-gray">
-                    {t.booking.dataProtectionDesc}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </aside>
         </div>
       </section>
     </div>
