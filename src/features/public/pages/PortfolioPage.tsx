@@ -11,6 +11,7 @@ import {
   getLocalizedPortfolioCategories,
   getLocalizedPortfolioItems,
 } from '@/features/public/data/publicEditorialContent';
+import { usePublicPortfolio } from '@/features/public/hooks/usePublicPortfolio';
 import type { PortfolioCategorySlug } from '@/features/public/types/public.types';
 import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
@@ -24,7 +25,11 @@ export function PortfolioPage() {
     () => getLocalizedPortfolioCategories(locale),
     [locale],
   );
-  const allItems = useMemo(() => getLocalizedPortfolioItems(locale), [locale]);
+  const { data: portfolioResult } = usePublicPortfolio(locale);
+  const allItems = useMemo(
+    () => portfolioResult?.items ?? getLocalizedPortfolioItems(locale),
+    [locale, portfolioResult?.items],
+  );
   const validSlugs = useMemo(
     () => new Set<string>(categories.map((c) => c.slug)),
     [categories],

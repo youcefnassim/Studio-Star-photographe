@@ -145,6 +145,11 @@ const AdminDashboardPage = lazy(() =>
     default: m.AdminDashboardPage,
   })),
 );
+const AdminPortfolioPage = lazy(() =>
+  import('@/features/admin/pages/AdminPortfolioPage').then((m) => ({
+    default: m.AdminPortfolioPage,
+  })),
+);
 const AdminBookingsPage = lazy(() =>
   import('@/features/bookings/pages/AdminBookingsPage').then((m) => ({
     default: m.AdminBookingsPage,
@@ -347,6 +352,14 @@ export function AppRouter() {
                   <Route
                     path={ROUTES.ADMIN_ALBUMS}
                     element={<AdminAlbumsPage />}
+                  />
+                </Route>
+                <Route
+                  element={<RequireStudioMember permission="packages:manage" />}
+                >
+                  <Route
+                    path={ROUTES.ADMIN_PORTFOLIO}
+                    element={<AdminPortfolioPage />}
                   />
                 </Route>
                 <Route

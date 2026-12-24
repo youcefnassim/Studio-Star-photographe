@@ -669,6 +669,48 @@ export interface Database {
         };
         Relationships: [];
       };
+      portfolio_items: {
+        Row: {
+          id: string;
+          category: 'mariages' | 'engagement' | 'couple' | 'portraits' | 'evenements';
+          title: string;
+          location: string | null;
+          image_url: string;
+          storage_path: string | null;
+          is_featured: boolean;
+          is_published: boolean;
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          category: 'mariages' | 'engagement' | 'couple' | 'portraits' | 'evenements';
+          title: string;
+          location?: string | null;
+          image_url: string;
+          storage_path?: string | null;
+          is_featured?: boolean;
+          is_published?: boolean;
+          sort_order?: number;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: 'mariages' | 'engagement' | 'couple' | 'portraits' | 'evenements';
+          title?: string;
+          location?: string | null;
+          image_url?: string;
+          storage_path?: string | null;
+          is_featured?: boolean;
+          is_published?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

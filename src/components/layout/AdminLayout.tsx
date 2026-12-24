@@ -9,6 +9,7 @@ import {
   FileText,
   FolderKanban,
   ImagePlus,
+  Images,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -82,6 +83,12 @@ export function AdminLayout() {
       to: ROUTES.ADMIN_MEDIA,
       icon: ImagePlus,
       permission: 'media:upload',
+    },
+    {
+      label: 'Portfolio',
+      to: ROUTES.ADMIN_PORTFOLIO,
+      icon: Images,
+      permission: 'packages:manage',
     },
     {
       label: t.adminNav.packages,

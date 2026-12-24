@@ -37,6 +37,7 @@ export const ROUTES = {
   ADMIN_CONTRACTS: '/admin/contracts',
   ADMIN_ALBUMS: '/admin/albums',
   ADMIN_MEDIA: '/admin/media',
+  ADMIN_PORTFOLIO: '/admin/portfolio',
   ADMIN_PACKAGES: '/admin/packages',
   ADMIN_TEAM: '/admin/team',
   ADMIN_PAYMENTS: '/admin/payments',

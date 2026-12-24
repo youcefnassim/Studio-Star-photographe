@@ -17,6 +17,7 @@ import {
   PUBLIC_HERO_IMAGE,
 } from '@/features/public/data/publicEditorialContent';
 import { usePublicPackages } from '@/features/public/hooks/usePublicPackages';
+import { usePublicPortfolio } from '@/features/public/hooks/usePublicPortfolio';
 import { useI18n } from '@/hooks/useI18n';
 
 export function HomePage() {
@@ -30,9 +31,12 @@ export function HomePage() {
     refetch: refetchPackages,
   } = usePublicPackages();
 
-  const featuredPortfolio = getLocalizedPortfolioItems(locale).filter(
-    (item) => item.featured,
-  );
+  const { data: portfolioResult } = usePublicPortfolio(locale);
+  const allPortfolio =
+    portfolioResult?.items ?? getLocalizedPortfolioItems(locale);
+  const featuredItems = allPortfolio.filter((item) => item.featured);
+  const featuredPortfolio =
+    featuredItems.length > 0 ? featuredItems : allPortfolio.slice(0, 6);
   const services = getLocalizedServices(locale);
   const displayedPackages =
     packagesResult?.source === 'preview_fallback'
