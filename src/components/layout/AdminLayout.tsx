@@ -163,7 +163,7 @@ export function AdminLayout() {
 
       <nav
         aria-label={t.adminNav.consoleLabel}
-        className="luxury-scrollbar flex-1 space-y-0.5 overflow-y-auto px-3 py-3"
+        className="luxury-scrollbar min-h-0 space-y-0.5 overflow-y-auto px-3 py-3"
       >
         {visibleItems.map(({ label, to, icon: Icon }) => (
           <NavLink
