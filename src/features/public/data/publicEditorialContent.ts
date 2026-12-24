@@ -664,9 +664,14 @@ export function getLocalizedTestimonials(
 
 export const STUDIO_CONTACT_INFO = {
   email: 'contact@studiophotostar.dz',
-  phoneDisplay: '+213 550 00 00 00',
-  phoneHref: 'tel:+213550000000',
-  address: 'Hydra, Alger — Algérie (déplacements nationaux & internationaux)',
+  phoneDisplay: '+213 770 352 605',
+  phoneHref: 'tel:+213770352605',
+  address:
+    'V739+572, Maghnia, Tlemcen — Algérie (déplacements nationaux & internationaux)',
+  mapsUrl:
+    'https://www.google.com/maps/place/V739%2B572,+Maghnia/@34.8528475,-1.7318646,16z/data=!4m6!3m5!1s0xd78f334ffef081d:0xb10f6339e5671bbb!8m2!3d34.852832!4d-1.7319638!16s%2Fg%2F11lrpfp1n9?g_ep=Eg1tbF8yMDI2MTIxNV8wIOC7DCoASAJQAQ%3D%3D',
+  mapsEmbedUrl:
+    'https://maps.google.com/maps?q=34.852832,-1.7319638&z=16&output=embed',
   hours: 'Sur rendez-vous · Dimanche – Jeudi, 09h30 – 18h30',
   facebookLabel: 'Facebook',
   facebookUrl: 'https://www.facebook.com/share/1F7WqSREXs/?mibextid=wwXIfr',
@@ -682,10 +687,16 @@ export function getLocalizedStudioContact(locale: SupportedLocale) {
     ...STUDIO_CONTACT_INFO,
     address:
       locale === 'ar'
-        ? 'حيدرة، الجزائر العاصمة — تنقّلات وطنية ودولية'
+        ? 'V739+572، مغنية، تلمسان — الجزائر (تنقّلات وطنية ودولية)'
         : locale === 'en'
-          ? 'Hydra, Algiers — Algeria (nationwide & destination travel)'
+          ? 'V739+572, Maghnia, Tlemcen — Algeria (nationwide & destination travel)'
           : STUDIO_CONTACT_INFO.address,
+    openMapsLabel:
+      locale === 'ar'
+        ? 'فتح على خرائط Google'
+        : locale === 'en'
+          ? 'Open in Google Maps'
+          : 'Ouvrir dans Google Maps',
     hours:
       locale === 'ar'
         ? 'بموعد مسبق · الأحد – الخميس، 09:30 – 18:30'

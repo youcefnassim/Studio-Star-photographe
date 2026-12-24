@@ -249,9 +249,16 @@ export function PublicLayout() {
                     <span dir="ltr">{contactInfo.phoneDisplay}</span>
                   </a>
                 </li>
-                <li className="inline-flex items-start gap-2 text-xs text-beige/65">
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-champagne" />
-                  <span>{contactInfo.address}</span>
+                <li className="text-xs text-beige/65">
+                  <a
+                    href={contactInfo.mapsUrl}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-start gap-2 transition-colors hover:text-champagne"
+                  >
+                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-champagne" />
+                    <span>{contactInfo.address}</span>
+                  </a>
                 </li>
               </ul>
               <div className="mt-4 flex items-center gap-3">

@@ -1,5 +1,12 @@
 import { Link } from 'react-router-dom';
-import { CalendarHeart, Clock, Mail, MapPin, Phone } from 'lucide-react';
+import {
+  CalendarHeart,
+  Clock,
+  ExternalLink,
+  Mail,
+  MapPin,
+  Phone,
+} from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -65,6 +72,15 @@ export function ContactPage() {
                 <p className="mt-2 text-sm text-stone-gray">
                   {contact.address}
                 </p>
+                <a
+                  href={contact.mapsUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-champagne-deep underline decoration-champagne/60 underline-offset-4 hover:text-obsidian"
+                >
+                  <span>{contact.openMapsLabel}</span>
+                  <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                </a>
               </div>
 
               <div className="rounded-md border border-border-light bg-white p-6">
@@ -128,6 +144,33 @@ export function ContactPage() {
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Carte Google Maps — Maghnia */}
+        <div className="mt-12 overflow-hidden rounded-md border border-border-light bg-white shadow-editorial">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-light px-6 py-4">
+            <div className="flex items-center gap-2.5 text-sm font-medium text-obsidian">
+              <MapPin className="h-4 w-4 shrink-0 text-champagne-deep" />
+              <span>{contact.address}</span>
+            </div>
+            <a
+              href={contact.mapsUrl}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1.5 rounded-full border border-champagne/45 px-4 py-1.5 text-xs font-medium text-obsidian transition-colors hover:border-champagne hover:bg-champagne/10"
+            >
+              <span>{contact.openMapsLabel}</span>
+              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-champagne-deep" />
+            </a>
+          </div>
+          <iframe
+            title={`${t.brand.name} — V739+572, Maghnia`}
+            src={contact.mapsEmbedUrl}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+            className="block h-80 w-full border-0 sm:h-96"
+          />
         </div>
       </section>
     </div>
