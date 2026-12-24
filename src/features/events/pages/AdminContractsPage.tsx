@@ -90,7 +90,7 @@ export function AdminContractsPage() {
 
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Paramètres du contrat */}
-        <Card className="h-fit xl:col-span-5">
+        <Card className="h-fit min-w-0 xl:col-span-5">
           <CardHeader>
             <CardTitle>Pré-remplir le contrat</CardTitle>
           </CardHeader>
@@ -151,8 +151,8 @@ export function AdminContractsPage() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="min-w-0">
                 <Label htmlFor="ct-from">Horaire : De</Label>
                 <Input
                   id="ct-from"
@@ -162,7 +162,7 @@ export function AdminContractsPage() {
                   className="mt-1"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="ct-to">Horaire : À</Label>
                 <Input
                   id="ct-to"
@@ -184,8 +184,8 @@ export function AdminContractsPage() {
               />
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="min-w-0">
                 <Label htmlFor="ct-photos">Photos</Label>
                 <Input
                   id="ct-photos"
@@ -194,7 +194,7 @@ export function AdminContractsPage() {
                   className="mt-1"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="ct-video">Film (min)</Label>
                 <Input
                   id="ct-video"
@@ -203,7 +203,7 @@ export function AdminContractsPage() {
                   className="mt-1"
                 />
               </div>
-              <div>
+              <div className="col-span-2 min-w-0 sm:col-span-1">
                 <Label htmlFor="ct-weeks">Délai (sem.)</Label>
                 <Input
                   id="ct-weeks"
@@ -214,8 +214,8 @@ export function AdminContractsPage() {
               </div>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="min-w-0">
                 <Label htmlFor="ct-total">Montant total (DZD)</Label>
                 <Input
                   id="ct-total"
@@ -225,7 +225,7 @@ export function AdminContractsPage() {
                   className="mt-1"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <Label htmlFor="ct-deposit">Acompte (DZD)</Label>
                 <Input
                   id="ct-deposit"
@@ -235,7 +235,7 @@ export function AdminContractsPage() {
                   className="mt-1"
                 />
               </div>
-              <div>
+              <div className="col-span-2 min-w-0 sm:col-span-1">
                 <Label htmlFor="ct-cancel">Annulation (j.)</Label>
                 <Input
                   id="ct-cancel"
@@ -273,7 +273,7 @@ export function AdminContractsPage() {
         </Card>
 
         {/* Aperçu A4 en direct */}
-        <div className="xl:col-span-7">
+        <div className="min-w-0 xl:col-span-7">
           <ServiceContractDocument data={contract} />
         </div>
       </div>

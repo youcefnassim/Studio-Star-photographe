@@ -3,8 +3,19 @@ import { WhatsAppIcon } from '@/components/ui/SocialIcons';
 import type { ServiceContractData } from '@/features/events/utils/contractDefaults';
 import { formatPriceDZD } from '@/utils/format';
 
-function formatDisplayDate(value: string): string {
-  if (!value) return '________________________';
+function BlankLine({ className = 'w-36 sm:w-48' }: { className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`inline-block max-w-full border-b border-obsidian/55 align-baseline ${className}`}
+    >
+      &nbsp;
+    </span>
+  );
+}
+
+function formatDisplayDate(value: string): string | null {
+  if (!value) return null;
   const parsed = new Date(value.length === 10 ? `${value}T00:00:00` : value);
   if (Number.isNaN(parsed.getTime())) return value;
   return parsed.toLocaleDateString('fr-DZ', {
@@ -14,9 +25,9 @@ function formatDisplayDate(value: string): string {
   });
 }
 
-function formatDzdValue(raw: string): string {
+function formatDzdValue(raw: string): string | null {
   const trimmed = raw.trim();
-  if (!trimmed) return '________________ DZD';
+  if (!trimmed) return null;
   const numeric = Number(trimmed);
   if (Number.isFinite(numeric) && numeric >= 0) {
     return `${formatPriceDZD(numeric, 'fr').replace(/\sDA$/, '')} DZD`;
@@ -42,27 +53,27 @@ export function ServiceContractDocument({
     <article
       id="photostar-printable-contract"
       dir="ltr"
-      className="relative mx-auto w-full max-w-[820px] overflow-hidden rounded-sm border border-border-light bg-[#FDFBF7] p-6 text-obsidian shadow-editorial sm:p-10 print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-8 print:shadow-none"
+      className="relative mx-auto w-full max-w-[820px] overflow-hidden rounded-sm border border-border-light bg-[#FDFBF7] p-4 text-obsidian shadow-editorial sm:p-10 print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-8 print:shadow-none"
     >
       {/* Filigrane discret */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.04]"
+        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.04]"
       >
-        <span className="font-display text-[120px] font-bold tracking-[0.2em] uppercase text-obsidian select-none sm:text-[160px]">
+        <span className="font-display text-5xl font-bold tracking-[0.2em] uppercase text-obsidian select-none sm:text-[140px]">
           PHOTOSTAR
         </span>
       </div>
 
-      <div className="relative z-10 space-y-5 text-[13px] leading-relaxed sm:text-[14px]">
+      <div className="relative z-10 space-y-5 text-xs leading-relaxed sm:text-[14px]">
         {/* En-tête officiel */}
         <header className="border-b border-champagne/40 pb-5">
-          <div className="flex flex-col items-center justify-between gap-4 sm:flex-row sm:items-start">
-            <div className="text-center sm:text-left">
-              <h1 className="font-display text-2xl font-bold tracking-wide uppercase text-obsidian sm:text-[26px]">
+          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:items-start sm:gap-4">
+            <div className="min-w-0 text-center sm:text-left">
+              <h1 className="font-display text-lg font-bold tracking-wide uppercase text-obsidian sm:text-[26px]">
                 CONTRAT DE PRESTATION DE SERVICE AUDIOVISUEL
               </h1>
-              <p className="mt-1 font-display text-lg font-medium tracking-wide text-champagne-deep sm:text-xl">
+              <p className="mt-1 font-display text-base font-medium tracking-wide text-champagne-deep sm:text-xl">
                 Photographie, Vidéographie et Drone
               </p>
             </div>
@@ -93,16 +104,16 @@ export function ServiceContractDocument({
               </p>
             </div>
 
-            <div className="border-t border-border-light pt-3 sm:border-s sm:border-t-0 sm:ps-4 sm:pt-0">
+            <div className="min-w-0 border-t border-border-light pt-3 sm:border-s sm:border-t-0 sm:ps-4 sm:pt-0">
               <p className="text-xs font-semibold tracking-[0.12em] uppercase text-stone-gray">
                 Le Client
               </p>
-              <p className="mt-0.5 font-semibold text-obsidian">
-                {data.clientName.trim() || '________________________________'}
+              <p className="mt-0.5 break-words font-semibold text-obsidian">
+                {data.clientName.trim() || <BlankLine className="w-full max-w-[240px]" />}
               </p>
-              <p className="mt-1 text-xs text-obsidian/80">
+              <p className="mt-1 break-words text-xs text-obsidian/80">
                 <span className="font-medium">Adresse :</span>{' '}
-                {data.clientAddress.trim() || '_____________________________'}
+                {data.clientAddress.trim() || <BlankLine className="w-full max-w-[190px]" />}
               </p>
             </div>
           </div>
@@ -130,15 +141,15 @@ export function ServiceContractDocument({
                   '(Mariage, Événement d’entreprise, Publicité, etc.)'}
               </span>
             </p>
-            <p>
+            <p className="min-w-0 break-words">
               <strong className="uppercase text-[11px] tracking-wider text-stone-gray">
                 Date de la prestation :{' '}
               </strong>
               <span className="font-medium text-obsidian">
-                {formatDisplayDate(data.eventDate)}
+                {formatDisplayDate(data.eventDate) ?? <BlankLine className="w-32" />}
               </span>
             </p>
-            <p>
+            <p className="min-w-0 break-words">
               <strong className="uppercase text-[11px] tracking-wider text-stone-gray">
                 Horaires de présence :{' '}
               </strong>
@@ -146,12 +157,12 @@ export function ServiceContractDocument({
                 De {data.timeFrom || '____'} à {data.timeTo || '____'}
               </span>
             </p>
-            <p>
+            <p className="min-w-0 break-words">
               <strong className="uppercase text-[11px] tracking-wider text-stone-gray">
                 Lieux de tournage / shooting :{' '}
               </strong>
               <span className="font-medium text-obsidian">
-                {data.shootingVenues.trim() || '________________________'}
+                {data.shootingVenues.trim() || <BlankLine className="w-40" />}
               </span>
             </p>
           </div>
@@ -222,13 +233,21 @@ export function ServiceContractDocument({
             <li>
               <strong>Montant total de la prestation :</strong>{' '}
               <span className="font-semibold">
-                {formatDzdValue(data.totalAmountDzd)}
+                {formatDzdValue(data.totalAmountDzd) ?? (
+                  <>
+                    <BlankLine className="w-24" /> DZD
+                  </>
+                )}
               </span>
             </li>
             <li>
               <strong>Acompte :</strong> Un acompte non remboursable de{' '}
               <span className="font-semibold">
-                {formatDzdValue(data.depositAmountDzd)}
+                {formatDzdValue(data.depositAmountDzd) ?? (
+                  <>
+                    <BlankLine className="w-24" /> DZD
+                  </>
+                )}
               </span>{' '}
               est exigé à la signature de ce contrat pour réserver définitivement la
               date.
@@ -300,27 +319,27 @@ export function ServiceContractDocument({
           <p className="font-medium text-obsidian">
             Fait à Maghnia, le{' '}
             <span className="font-semibold">
-              {formatDisplayDate(data.signedAtDate)}
+              {formatDisplayDate(data.signedAtDate) ?? <BlankLine className="w-32" />}
             </span>{' '}
             (en deux exemplaires originaux).
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-8">
-            <div>
-              <p className="font-display text-base font-bold text-obsidian">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-8">
+            <div className="flex flex-col justify-between">
+              <p className="font-display text-xs font-bold text-obsidian sm:text-base">
                 Signature du Prestataire
               </p>
-              <div className="mt-2 flex h-24 items-center justify-center rounded-sm border border-dashed border-border-light bg-white/70">
-                <span className="font-display text-sm tracking-[0.18em] uppercase text-champagne-deep">
+              <div className="mt-2 flex h-20 items-center justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24">
+                <span className="font-display text-[11px] tracking-[0.14em] uppercase text-champagne-deep sm:text-sm sm:tracking-[0.18em]">
                   PHOTOSTAR · MAGHNIA
                 </span>
               </div>
             </div>
-            <div>
-              <p className="font-display text-base font-bold text-obsidian">
+            <div className="flex flex-col justify-between">
+              <p className="font-display text-xs font-bold text-obsidian sm:text-base">
                 Signature du Client
               </p>
-              <div className="mt-2 flex h-24 items-end justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2">
+              <div className="mt-2 flex h-20 items-end justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24">
                 <span className="text-[11px] text-stone-gray">
                   « Lu et approuvé »
                 </span>
