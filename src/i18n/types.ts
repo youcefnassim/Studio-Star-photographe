@@ -443,6 +443,7 @@ export interface Translations {
     bookings: string;
     clients: string;
     events: string;
+    contracts: string;
     albums: string;
     media: string;
     packages: string;

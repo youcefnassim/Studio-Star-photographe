@@ -459,6 +459,7 @@ export const en: Translations = {
     bookings: 'Bookings',
     clients: 'Clients & Couples',
     events: 'Events',
+    contracts: 'Contracts',
     albums: 'Albums',
     media: 'Media & R2',
     packages: 'Packages',

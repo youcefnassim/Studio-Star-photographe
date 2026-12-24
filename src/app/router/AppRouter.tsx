@@ -170,6 +170,11 @@ const AdminEventDetailPage = lazy(() =>
     default: m.AdminEventDetailPage,
   })),
 );
+const AdminContractsPage = lazy(() =>
+  import('@/features/events/pages/AdminContractsPage').then((m) => ({
+    default: m.AdminContractsPage,
+  })),
+);
 const AdminAlbumsPage = lazy(() =>
   import('@/features/albums/pages/AdminAlbumsPage').then((m) => ({
     default: m.AdminAlbumsPage,
@@ -330,6 +335,10 @@ export function AppRouter() {
                   <Route
                     path={ROUTES.ADMIN_EVENT_DETAIL}
                     element={<AdminEventDetailPage />}
+                  />
+                  <Route
+                    path={ROUTES.ADMIN_CONTRACTS}
+                    element={<AdminContractsPage />}
                   />
                 </Route>
                 <Route

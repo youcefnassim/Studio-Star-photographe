@@ -34,6 +34,7 @@ export const ROUTES = {
   ADMIN_CLIENT_DETAIL: '/admin/clients/:clientId',
   ADMIN_EVENTS: '/admin/events',
   ADMIN_EVENT_DETAIL: '/admin/events/:eventId',
+  ADMIN_CONTRACTS: '/admin/contracts',
   ADMIN_ALBUMS: '/admin/albums',
   ADMIN_MEDIA: '/admin/media',
   ADMIN_PACKAGES: '/admin/packages',

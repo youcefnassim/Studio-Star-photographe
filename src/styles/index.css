@@ -109,6 +109,30 @@ html[dir="rtl"] * {
   display: none;
 }
 
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  #photostar-printable-contract,
+  #photostar-printable-contract * {
+    visibility: visible;
+  }
+
+  #photostar-printable-contract {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 20px;
+    background: #ffffff;
+    box-shadow: none;
+    border: none;
+  }
+}
+
 /* Carrousel éditorial horizontal infini (LTR & RTL) */
 @keyframes photostar-marquee-ltr {
   0% {

@@ -5,6 +5,7 @@ import {
   CalendarDays,
   CalendarCheck2,
   CreditCard,
+  FileText,
   FolderKanban,
   ImagePlus,
   LayoutDashboard,
@@ -61,6 +62,12 @@ export function AdminLayout() {
       label: t.adminNav.events,
       to: ROUTES.ADMIN_EVENTS,
       icon: CalendarDays,
+      permission: 'events:read_assigned',
+    },
+    {
+      label: t.adminNav.contracts,
+      to: ROUTES.ADMIN_CONTRACTS,
+      icon: FileText,
       permission: 'events:read_assigned',
     },
     {

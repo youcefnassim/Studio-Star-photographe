@@ -480,6 +480,7 @@ export const fr: Translations = {
     bookings: 'Réservations',
     clients: 'Clients & Couples',
     events: 'Événements',
+    contracts: 'Contrats',
     albums: 'Albums',
     media: 'Médias & R2',
     packages: 'Packages',

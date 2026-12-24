@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowLeft,
   CalendarDays,
   CreditCard,
+  FileText,
   FolderOpen,
   MapPin,
 } from 'lucide-react';
@@ -20,6 +22,8 @@ import {
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
 import { StatCard } from '@/components/ui/StatCard';
 import { fetchClientEventDetail } from '@/features/client/services/clientPortalService';
+import { EventContractModal } from '@/features/events/components/EventContractModal';
+import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
 import { formatPriceDZD } from '@/utils/format';
 import {
@@ -30,7 +34,9 @@ import {
 
 export function ClientEventDetailPage() {
   const { eventId = '' } = useParams<{ eventId: string }>();
+  const { clientMemberships } = useAuth();
   const { locale, t } = useI18n();
+  const [contractOpen, setContractOpen] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client-event-detail', eventId],
@@ -65,11 +71,22 @@ export function ClientEventDetailPage() {
           {t.client.backEvents}
         </Link>
 
-        <div className="mt-3 flex flex-wrap items-center gap-3">
-          <h1 className="font-display text-3xl font-medium text-obsidian sm:text-4xl">
-            {event.title}
-          </h1>
-          <Badge tone={meta.tone}>{t.statuses.event[event.status]}</Badge>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-3xl font-medium text-obsidian sm:text-4xl">
+              {event.title}
+            </h1>
+            <Badge tone={meta.tone}>{t.statuses.event[event.status]}</Badge>
+          </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<FileText className="h-4 w-4" />}
+            onClick={() => setContractOpen(true)}
+          >
+            {t.adminNav.contracts}
+          </Button>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-5 text-sm text-stone-gray">
@@ -189,6 +206,22 @@ export function ClientEventDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      <EventContractModal
+        open={contractOpen}
+        onClose={() => setContractOpen(false)}
+        readOnly
+        initialData={{
+          clientName: clientMemberships[0]?.coupleTitle ?? '',
+          clientAddress: event.venue,
+          eventNature: event.event_type,
+          eventDate: event.event_date,
+          timeFrom: event.start_time ? event.start_time.slice(0, 5) : '',
+          shootingVenues: event.venue,
+          totalAmountDzd: String(financialSummary.agreed_price),
+          depositAmountDzd: String(financialSummary.total_paid),
+        }}
+      />
     </div>
   );
 }

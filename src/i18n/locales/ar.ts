@@ -453,6 +453,7 @@ export const ar: Translations = {
     bookings: 'الحجوزات',
     clients: 'العملاء والأزواج',
     events: 'المناسبات',
+    contracts: 'العقود',
     albums: 'الألبومات',
     media: 'الوسائط و R2',
     packages: 'الباقات',

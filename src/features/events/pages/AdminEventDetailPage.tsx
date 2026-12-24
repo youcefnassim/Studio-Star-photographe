@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   CalendarDays,
   CreditCard,
+  FileText,
   FolderKanban,
   Trash2,
   UserPlus,
@@ -31,6 +32,7 @@ import {
 } from '@/components/ui/FormControls';
 import { Modal } from '@/components/ui/Modal';
 import { StatCard } from '@/components/ui/StatCard';
+import { EventContractModal } from '@/features/events/components/EventContractModal';
 import {
   eventFormSchema,
   type EventFormValues,
@@ -65,6 +67,7 @@ export function AdminEventDetailPage() {
   const canClients = hasStudioPermission(studioRole, 'clients:read');
 
   const [editOpen, setEditOpen] = useState(false);
+  const [contractOpen, setContractOpen] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
   const [selectedMemberId, setSelectedMemberId] = useState('');
   const [assignmentRole, setAssignmentRole] = useState('Photographe principal');
@@ -213,21 +216,31 @@ export function AdminEventDetailPage() {
           </p>
         </div>
 
-        {canWrite && (
-          <div className="flex flex-wrap gap-2.5">
-            <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-              Modifier l’événement
-            </Button>
-            <Button
-              variant="champagne"
-              size="sm"
-              leftIcon={<UserPlus className="h-4 w-4" />}
-              onClick={() => setAssignOpen(true)}
-            >
-              Assigner un membre
-            </Button>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-2.5">
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<FileText className="h-4 w-4" />}
+            onClick={() => setContractOpen(true)}
+          >
+            Contrat
+          </Button>
+          {canWrite && (
+            <>
+              <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+                Modifier l’événement
+              </Button>
+              <Button
+                variant="champagne"
+                size="sm"
+                leftIcon={<UserPlus className="h-4 w-4" />}
+                onClick={() => setAssignOpen(true)}
+              >
+                Assigner un membre
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* Résumé financier (Owner/Admin/Manager) */}
@@ -606,6 +619,21 @@ export function AdminEventDetailPage() {
           </div>
         </form>
       </Modal>
+      {/* Modal Contrat de Prestation */}
+      <EventContractModal
+        open={contractOpen}
+        onClose={() => setContractOpen(false)}
+        initialData={{
+          clientName: client?.couple_title ?? '',
+          clientAddress: client?.city ?? event.venue,
+          eventNature: event.event_type,
+          eventDate: event.event_date,
+          timeFrom: event.start_time ? event.start_time.slice(0, 5) : '',
+          shootingVenues: event.venue,
+          totalAmountDzd: String(financialSummary.agreed_price),
+          depositAmountDzd: String(financialSummary.total_paid),
+        }}
+      />
     </div>
   );
 }
