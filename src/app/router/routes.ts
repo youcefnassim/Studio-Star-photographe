@@ -27,6 +27,7 @@ export const ROUTES = {
   CLIENT_SETTINGS: '/client/settings',
 
   // Espace Admin & Équipe
+  ADMIN_ROOT: '/admin',
   ADMIN_DASHBOARD: '/admin/dashboard',
   ADMIN_BOOKINGS: '/admin/bookings',
   ADMIN_CLIENTS: '/admin/clients',

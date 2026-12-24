@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
-import { Menu, X, Lock, CalendarHeart, Mail, Phone, MapPin } from 'lucide-react';
+import { Menu, X, CalendarHeart, Mail, Phone, MapPin } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { InstagramIcon, YouTubeIcon } from '@/components/ui/SocialIcons';
 import { STUDIO_CONTACT_INFO } from '@/features/public/data/publicEditorialContent';
-import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/utils/cn';
 
 const PUBLIC_NAV_ITEMS = [
@@ -20,15 +19,6 @@ const PUBLIC_NAV_ITEMS = [
 
 export function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const { session, isStudioUser, isClientUser } = useAuth();
-
-  const portalRoute = isStudioUser
-    ? ROUTES.ADMIN_DASHBOARD
-    : isClientUser
-      ? ROUTES.CLIENT_DASHBOARD
-      : ROUTES.LOGIN;
-
-  const portalLabel = session ? 'Mon Espace' : 'Espace Privé';
 
   return (
     <div className="flex min-h-screen flex-col bg-ivory text-obsidian">
@@ -62,15 +52,6 @@ export function PublicLayout() {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            <Link to={portalRoute}>
-              <Button
-                variant="outline"
-                size="sm"
-                leftIcon={<Lock className="h-3.5 w-3.5" />}
-              >
-                {portalLabel}
-              </Button>
-            </Link>
             <Link to={ROUTES.BOOKING}>
               <Button
                 variant="champagne"
@@ -115,11 +96,6 @@ export function PublicLayout() {
                 </NavLink>
               ))}
               <div className="mt-2 flex flex-col gap-2 border-t border-border-light pt-4">
-                <Link to={portalRoute} onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="outline" className="w-full" size="sm">
-                    {portalLabel}
-                  </Button>
-                </Link>
                 <Link to={ROUTES.BOOKING} onClick={() => setMobileMenuOpen(false)}>
                   <Button variant="champagne" className="w-full" size="sm">
                     Demander une réservation
@@ -166,8 +142,8 @@ export function PublicLayout() {
                   </Link>
                 </li>
                 <li>
-                  <Link to={ROUTES.LOGIN} className="hover:text-champagne">
-                    Accès client &amp; studio
+                  <Link to={ROUTES.CONTACT} className="hover:text-champagne">
+                    Contact &amp; Studio
                   </Link>
                 </li>
               </ul>

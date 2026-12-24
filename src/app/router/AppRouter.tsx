@@ -235,6 +235,7 @@ export function AppRouter() {
             <Route path={ROUTES.CONTACT} element={<ContactPage />} />
             <Route path={ROUTES.BOOKING} element={<BookingPage />} />
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
+            <Route path={ROUTES.ADMIN_ROOT} element={<LoginPage />} />
             <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPasswordPage />} />
             <Route path={ROUTES.RESET_PASSWORD} element={<ResetPasswordPage />} />
             <Route path={ROUTES.INVITE} element={<AcceptInvitationPage />} />

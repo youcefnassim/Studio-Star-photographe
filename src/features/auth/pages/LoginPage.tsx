@@ -27,7 +27,7 @@ import { useAuth } from '@/hooks/useAuth';
 function sanitizeRedirectPath(candidate: string | null | undefined): string | null {
   if (!candidate) return null;
   if (!candidate.startsWith('/') || candidate.startsWith('//')) return null;
-  if (candidate === ROUTES.LOGIN) return null;
+  if (candidate === ROUTES.LOGIN || candidate === ROUTES.ADMIN_ROOT) return null;
   return candidate;
 }
 
