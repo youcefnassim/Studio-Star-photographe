@@ -177,12 +177,12 @@ export function AdminDashboardPage() {
       {/* Prochains événements & Réservations récentes */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <div>
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <div className="min-w-0">
               <CardTitle>{t.adminDashboard.upcomingTitle}</CardTitle>
               <CardDescription>{t.adminDashboard.upcomingDesc}</CardDescription>
             </div>
-            <Link to={ROUTES.ADMIN_EVENTS}>
+            <Link to={ROUTES.ADMIN_EVENTS} className="shrink-0">
               <Button variant="ghost" size="sm">
                 {t.common.viewAll}
               </Button>
@@ -226,14 +226,14 @@ export function AdminDashboardPage() {
 
         {canBookings && (
           <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <div>
+            <CardHeader className="flex-row items-center justify-between gap-2">
+              <div className="min-w-0">
                 <CardTitle>{t.adminDashboard.recentBookingsTitle}</CardTitle>
                 <CardDescription>
                   {t.adminDashboard.recentBookingsDesc}
                 </CardDescription>
               </div>
-              <Link to={ROUTES.ADMIN_BOOKINGS}>
+              <Link to={ROUTES.ADMIN_BOOKINGS} className="shrink-0">
                 <Button variant="ghost" size="sm">
                   {t.adminDashboard.manageBtn}
                 </Button>

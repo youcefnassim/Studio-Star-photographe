@@ -228,13 +228,13 @@ export function AdminLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border-light bg-white/95 px-4 backdrop-blur-md sm:px-6 lg:px-8">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border-light bg-white/95 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
               aria-label={t.nav.openMenu}
               onClick={() => setSidebarOpen(true)}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border-light text-obsidian transition-colors hover:border-champagne hover:text-champagne-deep lg:hidden cursor-pointer"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-light text-obsidian transition-colors hover:border-champagne hover:text-champagne-deep lg:hidden cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -244,12 +244,12 @@ export function AdminLayout() {
                 aria-label={t.nav.openMenu}
                 title={t.nav.openMenu}
                 onClick={() => setDesktopSidebarOpen(true)}
-                className="hidden h-9 w-9 items-center justify-center rounded-full border border-champagne/40 bg-ivory text-obsidian transition-colors hover:border-champagne hover:bg-champagne/10 lg:inline-flex cursor-pointer"
+                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-champagne/40 bg-ivory text-obsidian transition-colors hover:border-champagne hover:bg-champagne/10 lg:inline-flex cursor-pointer"
               >
                 <Menu className="h-4 w-4" />
               </button>
             )}
-            <span className="truncate text-xs font-medium tracking-[0.14em] uppercase text-stone-gray">
+            <span className="truncate text-[11px] font-medium tracking-[0.1em] uppercase text-stone-gray sm:text-xs sm:tracking-[0.14em]">
               {t.adminNav.consoleLabel}
             </span>
           </div>

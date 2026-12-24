@@ -34,7 +34,10 @@ export function CardHeader({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex flex-col gap-1.5 border-b border-current/10 px-6 py-5', className)}
+      className={cn(
+        'flex flex-col gap-1.5 border-b border-current/10 px-4 py-4 sm:px-6 sm:py-5',
+        className,
+      )}
       {...props}
     />
   );
@@ -68,7 +71,7 @@ export function CardContent({
   className,
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('px-6 py-5', className)} {...props} />;
+  return <div className={cn('px-4 py-4 sm:px-6 sm:py-5', className)} {...props} />;
 }
 
 export function CardFooter({
