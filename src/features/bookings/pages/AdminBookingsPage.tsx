@@ -13,7 +13,11 @@ import { routeBuilders } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
-import { Input, Label, Select, Textarea } from '@/components/ui/FormControls';
+import { Input, Label, Textarea } from '@/components/ui/FormControls';
+import {
+  LuxurySelect,
+  type LuxurySelectOption,
+} from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import {
   convertBookingToEventRpc,
@@ -23,26 +27,45 @@ import {
 } from '@/features/bookings/services/adminBookingsService';
 import { fetchAdminPackages } from '@/features/packages/services/adminPackagesService';
 import { useAuth } from '@/hooks/useAuth';
+import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
 import { hasStudioPermission } from '@/lib/permissions/roles';
 import type { BookingStatus } from '@/types/domain.types';
 import { formatPriceDZD } from '@/utils/format';
 import { BOOKING_STATUS_META, formatDateFr } from '@/utils/statusLabels';
 
-const STATUS_FILTERS: Array<{ value: BookingStatus | 'all'; label: string }> = [
-  { value: 'all', label: 'Tous les statuts' },
-  { value: 'pending', label: 'En attente' },
-  { value: 'contacted', label: 'Contacté' },
-  { value: 'confirmed', label: 'Confirmée' },
-  { value: 'rejected', label: 'Refusée' },
-  { value: 'cancelled', label: 'Annulée' },
-];
+const STATUS_DOT: Record<BookingStatus | 'all', string> = {
+  all: 'bg-champagne',
+  pending: 'bg-warning',
+  contacted: 'bg-champagne-deep',
+  confirmed: 'bg-success',
+  rejected: 'bg-danger',
+  cancelled: 'bg-stone-gray',
+};
 
 export function AdminBookingsPage() {
   const { studioRole } = useAuth();
+  const { locale, t } = useI18n();
   const { notify } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const statusFilterOptions: LuxurySelectOption<BookingStatus | 'all'>[] = [
+    { value: 'all', label: t.common.all, dotClassName: STATUS_DOT.all },
+    { value: 'pending', label: t.statuses.booking.pending, dotClassName: STATUS_DOT.pending },
+    { value: 'contacted', label: t.statuses.booking.contacted, dotClassName: STATUS_DOT.contacted },
+    { value: 'confirmed', label: t.statuses.booking.confirmed, dotClassName: STATUS_DOT.confirmed },
+    { value: 'rejected', label: t.statuses.booking.rejected, dotClassName: STATUS_DOT.rejected },
+    { value: 'cancelled', label: t.statuses.booking.cancelled, dotClassName: STATUS_DOT.cancelled },
+  ];
+
+  const bookingStatusOptions: LuxurySelectOption<BookingStatus>[] = [
+    { value: 'pending', label: t.statuses.booking.pending, dotClassName: STATUS_DOT.pending },
+    { value: 'contacted', label: t.statuses.booking.contacted, dotClassName: STATUS_DOT.contacted },
+    { value: 'confirmed', label: t.statuses.booking.confirmed, dotClassName: STATUS_DOT.confirmed },
+    { value: 'rejected', label: t.statuses.booking.rejected, dotClassName: STATUS_DOT.rejected },
+    { value: 'cancelled', label: t.statuses.booking.cancelled, dotClassName: STATUS_DOT.cancelled },
+  ];
 
   const canWrite = hasStudioPermission(studioRole, 'bookings:write');
 
@@ -145,28 +168,24 @@ export function AdminBookingsPage() {
       </div>
 
       {/* Filtres */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-border-light bg-white/80 p-3 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-sm">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
+          <Search className="pointer-events-none absolute top-1/2 start-3.5 h-4 w-4 -translate-y-1/2 text-champagne-deep" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher nom, email ou lieu..."
-            className="pl-9"
+            className="rounded-full ps-10"
           />
         </div>
 
-        <Select
+        <LuxurySelect
+          pill
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as BookingStatus | 'all')}
+          options={statusFilterOptions}
+          onChange={setStatusFilter}
           className="sm:w-56"
-        >
-          {STATUS_FILTERS.map((f) => (
-            <option key={f.value} value={f.value}>
-              {f.label}
-            </option>
-          ))}
-        </Select>
+        />
       </div>
 
       {isLoading && <LoadingState rows={5} />}
@@ -225,7 +244,7 @@ export function AdminBookingsPage() {
                       <p className="text-xs text-stone-gray">{booking.venue}</p>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-obsidian">
-                      {formatDateFr(booking.event_date)}
+                      {formatDateFr(booking.event_date, locale)}
                     </td>
                     <td className="px-4 py-3.5 text-xs">
                       <p className="font-medium text-obsidian">
@@ -233,12 +252,14 @@ export function AdminBookingsPage() {
                       </p>
                       {booking.estimated_budget !== null && (
                         <p className="text-stone-gray">
-                          Budget : {formatPriceDZD(booking.estimated_budget)}
+                          Budget : {formatPriceDZD(booking.estimated_budget, locale)}
                         </p>
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                      <Badge tone={meta.tone}>
+                        {t.statuses.booking[booking.status]}
+                      </Badge>
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <div className="inline-flex items-center gap-2">
@@ -337,19 +358,14 @@ export function AdminBookingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <Label htmlFor="booking-status">Statut de la demande</Label>
-                <Select
+                <LuxurySelect
                   id="booking-status"
                   value={editStatus}
                   disabled={!canWrite}
-                  onChange={(e) => setEditStatus(e.target.value as BookingStatus)}
+                  options={bookingStatusOptions}
+                  onChange={setEditStatus}
                   className="mt-1.5"
-                >
-                  <option value="pending">En attente (pending)</option>
-                  <option value="contacted">Contacté (contacted)</option>
-                  <option value="confirmed">Confirmée (confirmed)</option>
-                  <option value="rejected">Refusée (rejected)</option>
-                  <option value="cancelled">Annulée (cancelled)</option>
-                </Select>
+                />
               </div>
             </div>
 
