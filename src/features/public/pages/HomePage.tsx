@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Camera, HeartHandshake, Lock } from 'lucide-react';
+import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import { ROUTES, routeBuilders } from '@/app/router/routes';
 import { LightboxModal } from '@/components/gallery/LightboxModal';
 import { Badge } from '@/components/ui/Badge';
@@ -14,7 +15,6 @@ import {
   getLocalizedPortfolioItems,
   getLocalizedServices,
   PUBLIC_HERO_IMAGE,
-  PUBLIC_STUDIO_IMAGE,
 } from '@/features/public/data/publicEditorialContent';
 import { usePublicPackages } from '@/features/public/hooks/usePublicPackages';
 import { useI18n } from '@/hooks/useI18n';
@@ -158,12 +158,12 @@ export function HomePage() {
             transition={{ duration: 0.6 }}
             className="lg:col-span-6"
           >
-            <div className="relative overflow-hidden rounded-sm border border-border-light bg-obsidian p-2 shadow-editorial">
+            <div className="relative overflow-hidden rounded-sm border border-champagne/35 bg-black p-6 shadow-editorial sm:p-10">
               <img
-                src={PUBLIC_STUDIO_IMAGE}
+                src={photostarLogo}
                 alt={t.brand.name}
                 loading="lazy"
-                className="aspect-[4/3] w-full rounded-xs object-cover"
+                className="aspect-[4/3] w-full rounded-xs object-contain"
               />
             </div>
           </motion.div>
