@@ -7,6 +7,7 @@ import {
   MapPin,
   Phone,
 } from 'lucide-react';
+import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -146,32 +147,44 @@ export function ContactPage() {
           </div>
         </div>
 
-        {/* Carte Google Maps — Maghnia */}
-        <div className="mt-12 overflow-hidden rounded-md border border-border-light bg-white shadow-editorial">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-light px-6 py-4">
-            <div className="flex items-center gap-2.5 text-sm font-medium text-obsidian">
-              <MapPin className="h-4 w-4 shrink-0 text-champagne-deep" />
-              <span>{contact.address}</span>
-            </div>
-            <a
-              href={contact.mapsUrl}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1.5 rounded-full border border-champagne/45 px-4 py-1.5 text-xs font-medium text-obsidian transition-colors hover:border-champagne hover:bg-champagne/10"
-            >
-              <span>{contact.openMapsLabel}</span>
-              <ExternalLink className="h-3.5 w-3.5 shrink-0 text-champagne-deep" />
-            </a>
-          </div>
-          <iframe
-            title={`${t.brand.name} — V739+572, Maghnia`}
-            src={contact.mapsEmbedUrl}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            allowFullScreen
-            className="block h-80 w-full border-0 sm:h-96"
+        {/* Carte localisation design logo cliquable — Maghnia */}
+        <a
+          href={contact.mapsUrl}
+          target="_blank"
+          rel="noreferrer noopener"
+          aria-label={`${t.brand.name} — ${contact.address}`}
+          className="group relative mt-12 flex flex-col items-center justify-between gap-6 overflow-hidden rounded-md border border-champagne/35 bg-obsidian p-7 text-ivory shadow-dark transition-all duration-300 hover:border-champagne hover:shadow-editorial sm:flex-row sm:p-10"
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_50%,rgba(201,169,110,0.14),transparent_55%)]"
           />
-        </div>
+
+          <div className="relative z-10 flex flex-col items-center gap-5 text-center sm:flex-row sm:text-start">
+            <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-champagne/60 bg-black p-1 shadow-editorial transition-transform duration-300 group-hover:scale-105 sm:h-28 sm:w-28">
+              <img
+                src={photostarLogo}
+                alt={t.brand.name}
+                className="h-full w-full rounded-full object-cover"
+              />
+            </div>
+
+            <div>
+              <p className="text-[11px] font-semibold tracking-[0.22em] uppercase text-champagne">
+                {t.brand.name}
+              </p>
+              <p className="mt-2 flex items-center justify-center gap-2 font-display text-xl font-medium text-ivory sm:justify-start sm:text-2xl">
+                <MapPin className="h-5 w-5 shrink-0 text-champagne" />
+                <span>{contact.address}</span>
+              </p>
+            </div>
+          </div>
+
+          <span className="relative z-10 inline-flex shrink-0 items-center gap-2 rounded-full border border-champagne/55 bg-champagne px-5 py-2.5 text-xs font-semibold tracking-[0.14em] uppercase text-obsidian transition-colors group-hover:bg-champagne-soft">
+            <span>{contact.openMapsLabel}</span>
+            <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+          </span>
+        </a>
       </section>
     </div>
   );
