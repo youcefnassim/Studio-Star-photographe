@@ -5,12 +5,14 @@ import { cn } from '@/utils/cn';
 interface BrandLogoProps {
   tone?: 'dark' | 'light';
   showTagline?: boolean;
+  compact?: boolean;
   className?: string;
 }
 
 export function BrandLogo({
   tone = 'dark',
   showTagline = false,
+  compact = false,
   className,
 }: BrandLogoProps) {
   const { t } = useI18n();
@@ -20,13 +22,17 @@ export function BrandLogo({
   return (
     <span
       className={cn(
-        'inline-flex min-w-0 items-center gap-2.5 select-none sm:gap-3',
+        'inline-flex min-w-0 items-center select-none',
+        compact ? 'gap-2.5' : 'gap-2.5 sm:gap-3',
         className,
       )}
     >
       <span
         aria-hidden="true"
-        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-champagne/55 bg-black p-0.5 shadow-xs sm:h-11 sm:w-11"
+        className={cn(
+          'flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-champagne/55 bg-black p-0.5 shadow-xs',
+          compact ? 'h-9 w-9' : 'h-10 w-10 sm:h-11 sm:w-11',
+        )}
       >
         <img
           src={photostarLogo}
@@ -37,7 +43,10 @@ export function BrandLogo({
       <span className="flex min-w-0 flex-col leading-none">
         <span
           className={cn(
-            'truncate font-display text-base font-semibold tracking-[0.14em] uppercase sm:text-xl',
+            'truncate font-display font-semibold uppercase',
+            compact
+              ? 'text-[14px] tracking-[0.08em]'
+              : 'text-base tracking-[0.14em] sm:text-xl',
             textColor,
           )}
         >
