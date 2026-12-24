@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X, CalendarHeart, Mail, Phone, MapPin } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { BrandLogo } from '@/components/ui/BrandLogo';
+import { FloatingActions } from '@/components/ui/FloatingActions';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
@@ -292,6 +293,7 @@ export function PublicLayout() {
           </div>
         </div>
       </footer>
+      <FloatingActions />
     </div>
   );
 }
