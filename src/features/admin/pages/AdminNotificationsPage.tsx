@@ -1,0 +1,278 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, Check, Send } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
+import {
+  Input,
+  Label,
+  Select,
+  Textarea,
+} from '@/components/ui/FormControls';
+import { Modal } from '@/components/ui/Modal';
+import {
+  fetchNotificationsList,
+  markNotificationAsRead,
+  sendTargetedNotification,
+} from '@/features/notifications/services/notificationsService';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/useToast';
+import { hasStudioPermission } from '@/lib/permissions/roles';
+import { requireSupabaseClient } from '@/lib/supabase/client';
+import type { NotificationType } from '@/types/domain.types';
+
+export function AdminNotificationsPage() {
+  const { user, studioRole } = useAuth();
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
+
+  const canNotify = hasStudioPermission(studioRole, 'clients:write');
+
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [recipientId, setRecipientId] = useState('');
+  const [type, setType] = useState<NotificationType>('event_updated');
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [sendEmail, setSendEmail] = useState(false);
+
+  const notificationsQuery = useQuery({
+    queryKey: ['admin-notifications'],
+    queryFn: fetchNotificationsList,
+  });
+
+  const profilesQuery = useQuery({
+    queryKey: ['admin-notification-recipients'],
+    queryFn: async () => {
+      const supabase = requireSupabaseClient();
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, full_name, email')
+        .eq('is_active', true)
+        .order('full_name', { ascending: true });
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: canNotify && composeOpen,
+  });
+
+  const readMutation = useMutation({
+    mutationFn: markNotificationAsRead,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
+    },
+  });
+
+  const sendMutation = useMutation({
+    mutationFn: sendTargetedNotification,
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-notifications'] });
+      setComposeOpen(false);
+      setTitle('');
+      setBody('');
+      notify({
+        tone: 'success',
+        title: 'Notification envoyée',
+        description: res.emailDelivered
+          ? 'Notification enregistrée et email confirmé.'
+          : 'Notification applicative enregistrée.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Envoi impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
+  });
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-border-light pb-5 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
+            Communication &amp; Alertes
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-medium text-obsidian">
+            Notifications
+          </h1>
+        </div>
+        {canNotify && (
+          <Button
+            variant="champagne"
+            size="sm"
+            leftIcon={<Send className="h-4 w-4" />}
+            onClick={() => setComposeOpen(true)}
+          >
+            Notifier un utilisateur
+          </Button>
+        )}
+      </div>
+
+      {notificationsQuery.isLoading && <LoadingState rows={4} />}
+
+      {notificationsQuery.isError && (
+        <ErrorState
+          description={
+            notificationsQuery.error instanceof Error
+              ? notificationsQuery.error.message
+              : 'Impossible de charger les notifications.'
+          }
+          onRetry={() => void notificationsQuery.refetch()}
+        />
+      )}
+
+      {!notificationsQuery.isLoading &&
+        !notificationsQuery.isError &&
+        (notificationsQuery.data ?? []).length === 0 && (
+          <EmptyState
+            icon={<Bell className="h-5 w-5" />}
+            title="Aucune notification"
+            description="Les notifications système et alertes envoyées s'afficheront ici."
+          />
+        )}
+
+      {!notificationsQuery.isLoading &&
+        !notificationsQuery.isError &&
+        (notificationsQuery.data ?? []).length > 0 && (
+          <ul className="space-y-3">
+            {(notificationsQuery.data ?? []).map((item) => (
+              <li
+                key={item.id}
+                className="flex flex-col justify-between gap-3 rounded-md border border-border-light bg-white p-5 sm:flex-row sm:items-center"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge tone={item.is_read ? 'neutral' : 'champagne'}>
+                      {item.type}
+                    </Badge>
+                    <span className="text-xs text-stone-gray">
+                      {new Date(item.created_at).toLocaleString('fr-FR')}
+                    </span>
+                  </div>
+                  <h2 className="mt-2 font-display text-xl font-medium text-obsidian">
+                    {item.title}
+                  </h2>
+                  <p className="mt-1 text-sm text-obsidian/75">{item.body}</p>
+                </div>
+
+                {!item.is_read && item.recipient_id === user?.id && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    leftIcon={<Check className="h-3.5 w-3.5" />}
+                    onClick={() => readMutation.mutate(item.id)}
+                  >
+                    Marquer lu
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+
+      <Modal
+        open={composeOpen}
+        onClose={() => setComposeOpen(false)}
+        title="Envoyer une notification ciblée"
+        size="md"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!recipientId) return;
+            sendMutation.mutate({
+              recipientId,
+              type,
+              title,
+              body,
+              sendEmail,
+            });
+          }}
+        >
+          <div>
+            <Label htmlFor="notif-recipient">Destinataire *</Label>
+            <Select
+              id="notif-recipient"
+              required
+              value={recipientId}
+              onChange={(e) => setRecipientId(e.target.value)}
+              className="mt-1.5"
+            >
+              <option value="">Choisir un utilisateur...</option>
+              {(profilesQuery.data ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.full_name} ({p.email})
+                </option>
+              ))}
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="notif-type">Type</Label>
+            <Select
+              id="notif-type"
+              value={type}
+              onChange={(e) => setType(e.target.value as NotificationType)}
+              className="mt-1.5"
+            >
+              <option value="event_updated">Mise à jour d’événement</option>
+              <option value="album_published">Album publié</option>
+              <option value="new_photos">Nouvelles photos disponibles</option>
+              <option value="video_available">Vidéo disponible</option>
+              <option value="payment_recorded">Paiement enregistré</option>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="notif-title">Titre *</Label>
+            <Input
+              id="notif-title"
+              required
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="mt-1.5"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="notif-body">Message *</Label>
+            <Textarea
+              id="notif-body"
+              required
+              value={body}
+              onChange={(e) => setBody(e.target.value)}
+              className="mt-1.5"
+            />
+          </div>
+
+          <label className="inline-flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={sendEmail}
+              onChange={(e) => setSendEmail(e.target.checked)}
+              className="accent-champagne"
+            />
+            Envoyer également par email (Resend)
+          </label>
+
+          <div className="flex justify-end gap-3 border-t border-border-light pt-4">
+            <Button variant="outline" onClick={() => setComposeOpen(false)}>
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              variant="champagne"
+              isLoading={sendMutation.isPending}
+            >
+              Envoyer
+            </Button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+}
+

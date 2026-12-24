@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  /* Palette éditoriale Studio Photostar */
+  --color-obsidian: #111111;
+  --color-charcoal: #1C1C1C;
+  --color-champagne: #C9A96E;
+  --color-champagne-deep: #A98749;
+  --color-champagne-soft: #DFC99B;
+  --color-beige: #E8DDCA;
+  --color-ivory: #F8F6F2;
+  --color-stone-gray: #999999;
+
+  /* Surfaces sémantiques */
+  --color-surface-dark: #161616;
+  --color-surface-elevated: #222222;
+  --color-surface-light: #FFFFFF;
+  --color-surface-muted: #EFECE5;
+
+  /* Bordures */
+  --color-border-light: #E4DEC9;
+  --color-border-dark: #2B2B2B;
+
+  /* Statuts */
+  --color-success: #2F6F4E;
+  --color-warning: #B57A28;
+  --color-danger: #9F3A38;
+
+  /* Typographie */
+  --font-display: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-editorial: "Playfair Display", "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Manrope", "Inter", system-ui, -apple-system, sans-serif;
+
+  /* Rayons & ombres */
+  --radius-editorial: 0.25rem;
+  --radius-card: 0.5rem;
+  --shadow-editorial: 0 20px 50px -18px rgba(17, 17, 17, 0.14);
+  --shadow-dark: 0 24px 60px -20px rgba(0, 0, 0, 0.65);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--color-ivory);
+    color: var(--color-obsidian);
+  }
+
+  h1, h2, h3, .font-heading {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--color-champagne);
+    outline-offset: 2px;
+  }
+}
+
+/* Règles utilitaires éditoriales */
+.editorial-hairline {
+  border-color: color-mix(in srgb, var(--color-champagne) 28%, transparent);
+}
+
+.luxury-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.luxury-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.luxury-scrollbar::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-champagne) 45%, transparent);
+  border-radius: 9999px;
+}
+

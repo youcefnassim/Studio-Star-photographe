@@ -1,0 +1,566 @@
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { CheckCircle2, CreditCard, Plus, RotateCcw, XCircle } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
+import {
+  FieldError,
+  Input,
+  Label,
+  Select,
+  Textarea,
+} from '@/components/ui/FormControls';
+import { Modal } from '@/components/ui/Modal';
+import { StatCard } from '@/components/ui/StatCard';
+import { fetchAdminClients } from '@/features/clients/services/adminClientsService';
+import { fetchAdminEvents } from '@/features/events/services/adminEventsService';
+import {
+  manualPaymentSchema,
+  type ManualPaymentValues,
+} from '@/features/payments/schemas/paymentSchema';
+import {
+  fetchAdminPayments,
+  fetchEventFinancialSummary,
+  recordManualPayment,
+  transitionPaymentStatus,
+  type EnrichedPaymentRow,
+} from '@/features/payments/services/adminPaymentsService';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/useToast';
+import { hasStudioPermission } from '@/lib/permissions/roles';
+import type { PaymentMethod, PaymentStatus } from '@/types/domain.types';
+import { formatPriceDZD } from '@/utils/format';
+import {
+  formatDateFr,
+  PAYMENT_METHOD_LABELS,
+  PAYMENT_STATUS_META,
+} from '@/utils/statusLabels';
+
+export function AdminPaymentsPage() {
+  const { user, studioRole } = useAuth();
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
+
+  const canWrite = hasStudioPermission(studioRole, 'payments:write');
+
+  const [statusFilter, setStatusFilter] = useState<PaymentStatus | 'all'>('all');
+  const [methodFilter, setMethodFilter] = useState<PaymentMethod | 'all'>('all');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [pendingAction, setPendingAction] = useState<{
+    payment: EnrichedPaymentRow;
+    nextStatus: 'paid' | 'refunded' | 'cancelled';
+  } | null>(null);
+
+  const { data: payments, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['admin-payments', statusFilter, methodFilter],
+    queryFn: () =>
+      fetchAdminPayments({ status: statusFilter, method: methodFilter }),
+  });
+
+  const { data: clients } = useQuery({
+    queryKey: ['admin-clients', '', false],
+    queryFn: () => fetchAdminClients({ includeArchived: false }),
+    enabled: canWrite && createOpen,
+  });
+
+  const { data: events } = useQuery({
+    queryKey: ['admin-events', 'all', ''],
+    queryFn: () => fetchAdminEvents(),
+    enabled: canWrite && createOpen,
+  });
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm({
+    resolver: zodResolver(manualPaymentSchema),
+    defaultValues: {
+      client_id: '',
+      event_id: '',
+      amount: 0,
+      payment_date: new Date().toISOString().slice(0, 10),
+      method: 'cash' as PaymentMethod,
+      reference: '',
+      status: 'paid' as const,
+      internal_notes: '',
+    },
+  });
+
+  const selectedClientId = useWatch({ control, name: 'client_id' });
+  const selectedEventId = useWatch({ control, name: 'event_id' });
+
+  const clientEvents = (events ?? []).filter(
+    (e) => e.client_id === selectedClientId,
+  );
+
+  const summaryQuery = useQuery({
+    queryKey: ['event-financial-summary', selectedEventId],
+    queryFn: () => fetchEventFinancialSummary(selectedEventId),
+    enabled: Boolean(createOpen && selectedEventId),
+  });
+
+  const createMutation = useMutation({
+    mutationFn: (vals: ManualPaymentValues) =>
+      recordManualPayment({
+        ...vals,
+        recordedBy: user?.id ?? '',
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-event-detail'] });
+      reset({
+        client_id: '',
+        event_id: '',
+        amount: 0,
+        payment_date: new Date().toISOString().slice(0, 10),
+        method: 'cash',
+        reference: '',
+        status: 'paid',
+        internal_notes: '',
+      });
+      setCreateOpen(false);
+      notify({
+        tone: 'success',
+        title: 'Paiement enregistré',
+        description: 'La transaction manuelle est tracée dans le registre.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Enregistrement impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
+  });
+
+  const transitionMutation = useMutation({
+    mutationFn: ({
+      paymentId,
+      status,
+    }: {
+      paymentId: string;
+      status: PaymentStatus;
+    }) => transitionPaymentStatus({ paymentId, status }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-event-detail'] });
+      setPendingAction(null);
+      notify({
+        tone: 'success',
+        title: 'Transaction mise à jour',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Opération impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
+  });
+
+  const totalPaid = (payments ?? [])
+    .filter((p) => p.status === 'paid')
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+  const totalPending = (payments ?? [])
+    .filter((p) => p.status === 'pending')
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+  const totalRefundedOrCancelled = (payments ?? [])
+    .filter((p) => p.status === 'refunded' || p.status === 'cancelled')
+    .reduce((sum, p) => sum + Number(p.amount), 0);
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-col justify-between gap-4 border-b border-border-light pb-5 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
+            Trésorerie &amp; Contrats (Manuel)
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-medium text-obsidian">
+            Paiements
+          </h1>
+        </div>
+        {canWrite && (
+          <Button
+            variant="champagne"
+            size="sm"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setCreateOpen(true)}
+          >
+            Enregistrer un paiement
+          </Button>
+        )}
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Encaissés (filtre actif)"
+          value={formatPriceDZD(totalPaid)}
+          accent="success"
+        />
+        <StatCard
+          label="En attente"
+          value={formatPriceDZD(totalPending)}
+          accent="warning"
+        />
+        <StatCard
+          label="Remboursés / Annulés"
+          value={formatPriceDZD(totalRefundedOrCancelled)}
+        />
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <Select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as PaymentStatus | 'all')}
+          className="sm:w-52"
+        >
+          <option value="all">Tous les statuts</option>
+          <option value="paid">Encaissé</option>
+          <option value="pending">En attente</option>
+          <option value="refunded">Remboursé</option>
+          <option value="cancelled">Annulé</option>
+        </Select>
+
+        <Select
+          value={methodFilter}
+          onChange={(e) => setMethodFilter(e.target.value as PaymentMethod | 'all')}
+          className="sm:w-52"
+        >
+          <option value="all">Toutes les méthodes</option>
+          <option value="cash">Espèces</option>
+          <option value="bank_transfer">Virement bancaire</option>
+          <option value="ccp">CCP</option>
+          <option value="other">Autre</option>
+        </Select>
+      </div>
+
+      {isLoading && <LoadingState rows={5} />}
+
+      {isError && (
+        <ErrorState
+          description={
+            error instanceof Error
+              ? error.message
+              : 'Impossible de charger les paiements.'
+          }
+          onRetry={() => void refetch()}
+        />
+      )}
+
+      {!isLoading && !isError && payments && payments.length === 0 && (
+        <EmptyState
+          icon={<CreditCard className="h-5 w-5" />}
+          title="Aucun paiement enregistré"
+          description="Saisissez ici vos acomptes et soldes manuels (espèces, virement, CCP)."
+        />
+      )}
+
+      {!isLoading && !isError && payments && payments.length > 0 && (
+        <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
+          <table className="w-full min-w-[820px] text-left text-sm">
+            <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
+              <tr>
+                <th className="px-4 py-3.5">Client &amp; Événement</th>
+                <th className="px-4 py-3.5">Montant</th>
+                <th className="px-4 py-3.5">Méthode &amp; Réf</th>
+                <th className="px-4 py-3.5">Date</th>
+                <th className="px-4 py-3.5">Statut</th>
+                <th className="px-4 py-3.5 text-right">Traçabilité</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-light">
+              {payments.map((pay) => {
+                const meta = PAYMENT_STATUS_META[pay.status];
+                return (
+                  <tr key={pay.id} className="hover:bg-ivory/40">
+                    <td className="px-4 py-3.5">
+                      <p className="font-semibold text-obsidian">
+                        {pay.clientName}
+                      </p>
+                      <p className="text-xs text-stone-gray">{pay.eventTitle}</p>
+                      {pay.internal_notes && (
+                        <p className="mt-1 text-xs italic text-stone-gray">
+                          Note : {pay.internal_notes}
+                        </p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 font-semibold text-obsidian">
+                      {formatPriceDZD(pay.amount)}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs">
+                      <p className="font-medium text-obsidian">
+                        {PAYMENT_METHOD_LABELS[pay.method]}
+                      </p>
+                      {pay.reference && (
+                        <p className="text-stone-gray">Réf : {pay.reference}</p>
+                      )}
+                    </td>
+                    <td className="px-4 py-3.5 text-xs text-stone-gray">
+                      {formatDateFr(pay.payment_date)}
+                    </td>
+                    <td className="px-4 py-3.5">
+                      <Badge tone={meta.tone}>{meta.label}</Badge>
+                    </td>
+                    <td className="px-4 py-3.5 text-right">
+                      {canWrite && (
+                        <div className="inline-flex items-center gap-1.5">
+                          {pay.status === 'pending' && (
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              leftIcon={<CheckCircle2 className="h-3.5 w-3.5 text-success" />}
+                              onClick={() =>
+                                setPendingAction({
+                                  payment: pay,
+                                  nextStatus: 'paid',
+                                })
+                              }
+                            >
+                              Encaisser
+                            </Button>
+                          )}
+                          {pay.status === 'paid' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              leftIcon={<RotateCcw className="h-3.5 w-3.5 text-danger" />}
+                              onClick={() =>
+                                setPendingAction({
+                                  payment: pay,
+                                  nextStatus: 'refunded',
+                                })
+                              }
+                            >
+                              Rembourser
+                            </Button>
+                          )}
+                          {(pay.status === 'pending' || pay.status === 'paid') && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              leftIcon={<XCircle className="h-3.5 w-3.5 text-stone-gray" />}
+                              onClick={() =>
+                                setPendingAction({
+                                  payment: pay,
+                                  nextStatus: 'cancelled',
+                                })
+                              }
+                            >
+                              Annuler
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Modal enregistrement paiement */}
+      <Modal
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Enregistrer un paiement manuel"
+        description="Aucune suppression silencieuse : chaque transaction reste auditée."
+      >
+        <form
+          onSubmit={handleSubmit((vals) => createMutation.mutate(vals))}
+          className="space-y-4"
+          noValidate
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="pay-client">Client / Couple *</Label>
+              <Select
+                id="pay-client"
+                className="mt-1.5"
+                {...register('client_id', {
+                  onChange: () => setValue('event_id', ''),
+                })}
+              >
+                <option value="">Choisir un client...</option>
+                {(clients ?? []).map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.couple_title}
+                  </option>
+                ))}
+              </Select>
+              <FieldError message={errors.client_id?.message} />
+            </div>
+
+            <div>
+              <Label htmlFor="pay-event">Événement associé *</Label>
+              <Select
+                id="pay-event"
+                disabled={!selectedClientId}
+                className="mt-1.5"
+                {...register('event_id')}
+              >
+                <option value="">Choisir un événement...</option>
+                {clientEvents.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.title} ({formatDateFr(ev.event_date)})
+                  </option>
+                ))}
+              </Select>
+              <FieldError message={errors.event_id?.message} />
+            </div>
+          </div>
+
+          {summaryQuery.data && (
+            <div className="grid grid-cols-3 gap-3 rounded-sm border border-champagne/40 bg-champagne/10 p-3 text-xs">
+              <div>
+                <p className="text-stone-gray">Prix convenu</p>
+                <p className="font-semibold text-obsidian">
+                  {formatPriceDZD(summaryQuery.data.agreed_price)}
+                </p>
+              </div>
+              <div>
+                <p className="text-stone-gray">Déjà encaissé</p>
+                <p className="font-semibold text-success">
+                  {formatPriceDZD(summaryQuery.data.total_paid)}
+                </p>
+              </div>
+              <div>
+                <p className="text-stone-gray">Solde restant</p>
+                <p className="font-semibold text-obsidian">
+                  {formatPriceDZD(summaryQuery.data.remaining_balance)}
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <Label htmlFor="pay-amount">Montant (DA) *</Label>
+              <Input
+                id="pay-amount"
+                type="number"
+                min="1"
+                step="100"
+                className="mt-1.5"
+                {...register('amount')}
+              />
+              <FieldError message={errors.amount?.message} />
+            </div>
+
+            <div>
+              <Label htmlFor="pay-date">Date *</Label>
+              <Input
+                id="pay-date"
+                type="date"
+                className="mt-1.5"
+                {...register('payment_date')}
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="pay-method">Méthode *</Label>
+              <Select
+                id="pay-method"
+                className="mt-1.5"
+                {...register('method')}
+              >
+                <option value="cash">Espèces</option>
+                <option value="bank_transfer">Virement bancaire</option>
+                <option value="ccp">CCP</option>
+                <option value="other">Autre</option>
+              </Select>
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="pay-ref">Référence reçu / bordereau</Label>
+              <Input
+                id="pay-ref"
+                placeholder="Ex. CCP-2026-014"
+                className="mt-1.5"
+                {...register('reference')}
+              />
+            </div>
+            <div>
+              <Label htmlFor="pay-status">Statut</Label>
+              <Select
+                id="pay-status"
+                className="mt-1.5"
+                {...register('status')}
+              >
+                <option value="paid">Encaissé (paid)</option>
+                <option value="pending">En attente (pending)</option>
+              </Select>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="pay-notes">
+              Notes internes (masquées aux clients)
+            </Label>
+            <Textarea
+              id="pay-notes"
+              className="mt-1.5"
+              {...register('internal_notes')}
+            />
+          </div>
+
+          <div className="flex justify-end gap-3 border-t border-border-light pt-4">
+            <Button variant="outline" onClick={() => setCreateOpen(false)}>
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              variant="champagne"
+              isLoading={createMutation.isPending}
+            >
+              Enregistrer la transaction
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        onClose={() => setPendingAction(null)}
+        isLoading={transitionMutation.isPending}
+        tone={pendingAction?.nextStatus === 'paid' ? 'champagne' : 'danger'}
+        title={
+          pendingAction?.nextStatus === 'paid'
+            ? 'Confirmer l’encaissement ?'
+            : pendingAction?.nextStatus === 'refunded'
+              ? 'Marquer comme remboursé ?'
+              : 'Annuler cette transaction ?'
+        }
+        description={
+          pendingAction
+            ? `Opération traçable sur le paiement de ${formatPriceDZD(pendingAction.payment.amount)} (${pendingAction.payment.clientName}). La ligne reste conservée dans l'historique et l'audit.`
+            : ''
+        }
+        confirmLabel="Confirmer l'opération"
+        onConfirm={() => {
+          if (!pendingAction) return;
+          transitionMutation.mutate({
+            paymentId: pendingAction.payment.id,
+            status: pendingAction.nextStatus,
+          });
+        }}
+      />
+    </div>
+  );
+}
+

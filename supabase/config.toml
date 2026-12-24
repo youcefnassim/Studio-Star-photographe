@@ -1,0 +1,42 @@
+project_id = "studio-photostar"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[auth]
+enabled = true
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/reset-password"]
+enable_signup = false
+
+[functions.accept-invitation]
+verify_jwt = false
+
+[functions.create-booking]
+verify_jwt = false
+
+[functions.invite-client]
+verify_jwt = true
+
+[functions.invite-team]
+verify_jwt = true
+
+[functions.send-notification]
+verify_jwt = true
+
+[functions.create-upload]
+verify_jwt = true
+
+[functions.complete-upload]
+verify_jwt = true
+
+[functions.get-media-url]
+verify_jwt = true
+
+[functions.publish-album]
+verify_jwt = true
+
