@@ -26,12 +26,12 @@ export function BrandLogo({
     >
       <span
         aria-hidden="true"
-        className="flex h-9 w-[3.25rem] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-champagne/45 bg-black p-0.5 shadow-xs sm:h-10 sm:w-[3.75rem]"
+        className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full border border-champagne/55 bg-black p-0.5 shadow-xs sm:h-11 sm:w-11"
       >
         <img
           src={photostarLogo}
           alt=""
-          className="h-full w-full object-contain"
+          className="h-full w-full scale-105 object-contain"
         />
       </span>
       <span className="flex min-w-0 flex-col leading-none">
