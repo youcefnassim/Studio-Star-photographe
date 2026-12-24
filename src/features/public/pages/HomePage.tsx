@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Camera, HeartHandshake, Lock, Quote } from 'lucide-react';
+import { ArrowRight, Camera, HeartHandshake, Lock } from 'lucide-react';
 import { ROUTES, routeBuilders } from '@/app/router/routes';
 import { LightboxModal } from '@/components/gallery/LightboxModal';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
+import { ClientReviewsSection } from '@/features/public/components/ClientReviewsSection';
 import { PackageCard } from '@/features/public/components/PackageCard';
 import {
   getLocalizedBookingSteps,
   getLocalizedFallbackPackages,
   getLocalizedPortfolioItems,
   getLocalizedServices,
-  getLocalizedTestimonials,
   PUBLIC_HERO_IMAGE,
   PUBLIC_STUDIO_IMAGE,
 } from '@/features/public/data/publicEditorialContent';
@@ -36,7 +36,6 @@ export function HomePage() {
   );
   const services = getLocalizedServices(locale);
   const bookingSteps = getLocalizedBookingSteps(locale);
-  const testimonials = getLocalizedTestimonials(locale);
   const displayedPackages =
     packagesResult?.source === 'preview_fallback'
       ? getLocalizedFallbackPackages(locale)
@@ -385,43 +384,8 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Témoignages */}
-      <section className="border-t border-border-light bg-white py-20 sm:py-24">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
-              {t.home.testimonialsKicker}
-            </p>
-            <h2 className="mt-2 font-display text-3xl font-medium text-obsidian sm:text-5xl">
-              {t.home.testimonialsTitle}
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {testimonials.map((review) => (
-              <blockquote
-                key={review.id}
-                className="flex flex-col justify-between rounded-md border border-border-light bg-ivory/70 p-7"
-              >
-                <div>
-                  <Quote className="h-6 w-6 text-champagne" />
-                  <p className="mt-4 text-sm leading-relaxed text-obsidian/85 italic">
-                    “{review.quote}”
-                  </p>
-                </div>
-                <footer className="mt-6 border-t border-border-light pt-4">
-                  <p className="font-display text-xl font-semibold text-obsidian">
-                    {review.coupleName}
-                  </p>
-                  <p className="text-xs text-stone-gray">
-                    {review.eventLabel} · {review.location}
-                  </p>
-                </footer>
-              </blockquote>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Avis clients */}
+      <ClientReviewsSection />
 
       {/* CTA réservation */}
       <section className="relative overflow-hidden bg-obsidian py-24 text-ivory">

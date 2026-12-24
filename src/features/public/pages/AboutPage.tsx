@@ -3,15 +3,11 @@ import { Award, Camera, ShieldCheck, Users } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import {
-  PUBLIC_STUDIO_IMAGE,
-  getLocalizedTestimonials,
-} from '@/features/public/data/publicEditorialContent';
+import { PUBLIC_STUDIO_IMAGE } from '@/features/public/data/publicEditorialContent';
 import { useI18n } from '@/hooks/useI18n';
 
 export function AboutPage() {
-  const { locale, t } = useI18n();
-  const testimonials = getLocalizedTestimonials(locale);
+  const { t } = useI18n();
 
   return (
     <div className="bg-ivory">
@@ -97,15 +93,17 @@ export function AboutPage() {
                 {t.about.satisfactionKicker}
               </span>
               <p className="mt-3 max-w-2xl font-display text-2xl font-medium text-ivory sm:text-3xl">
-                “{testimonials[0].quote}”
-              </p>
-              <p className="mt-3 text-xs text-beige/70">
-                — {testimonials[0].coupleName}, {testimonials[0].location}
+                {t.home.ctaTitle}
               </p>
             </div>
-            <Link to={ROUTES.PACKAGES} className="shrink-0">
-              <Button variant="champagne">{t.about.discoverPackages}</Button>
-            </Link>
+            <div className="flex shrink-0 flex-wrap gap-3">
+              <Link to={`${ROUTES.HOME}#avis`}>
+                <Button variant="outline-light">{t.home.testimonialsTitle}</Button>
+              </Link>
+              <Link to={ROUTES.PACKAGES}>
+                <Button variant="champagne">{t.about.discoverPackages}</Button>
+              </Link>
+            </div>
           </div>
         </div>
       </section>

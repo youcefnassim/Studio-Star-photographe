@@ -641,6 +641,34 @@ export interface Database {
         };
         Relationships: [];
       };
+      testimonials: {
+        Row: {
+          id: string;
+          author_name: string;
+          event_label: string | null;
+          rating: number;
+          quote: string;
+          is_approved: boolean;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          author_name: string;
+          event_label?: string | null;
+          rating: number;
+          quote: string;
+          is_approved?: boolean;
+          created_at?: string;
+        };
+        Update: {
+          author_name?: string;
+          event_label?: string | null;
+          rating?: number;
+          quote?: string;
+          is_approved?: boolean;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
