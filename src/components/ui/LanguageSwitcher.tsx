@@ -19,7 +19,7 @@ export function LanguageSwitcher({
       role="group"
       aria-label={t.common.languageLabel}
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-sm border p-0.5',
+        'inline-flex items-center gap-0.5 rounded-full border p-0.5',
         tone === 'light'
           ? 'border-border-dark bg-charcoal/80'
           : 'border-border-light bg-white/85',
@@ -45,7 +45,7 @@ export function LanguageSwitcher({
             title={meta.nativeLabel}
             onClick={() => setLocale(code)}
             className={cn(
-              'rounded-xs px-2 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
+              'rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
               active
                 ? 'bg-champagne text-obsidian'
                 : tone === 'light'

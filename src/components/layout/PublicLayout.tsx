@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X, CalendarHeart, Mail, Phone, MapPin } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { BrandLogo } from '@/components/ui/BrandLogo';
-import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
@@ -12,8 +12,17 @@ import { cn } from '@/utils/cn';
 
 export function PublicLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const location = useLocation();
   const { locale, t } = useI18n();
   const contactInfo = getLocalizedStudioContact(locale);
+
+  useEffect(() => {
+    const handleScroll = () => setIsScrolled(window.scrollY > 24);
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const navItems = [
     { label: t.nav.home, to: ROUTES.HOME, end: true },
@@ -24,95 +33,160 @@ export function PublicLayout() {
     { label: t.nav.contact, to: ROUTES.CONTACT },
   ];
 
+  const isNavItemActive = (to: string, end?: boolean) => {
+    if (end) return location.pathname === to;
+    return location.pathname === to || location.pathname.startsWith(`${to}/`);
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-ivory text-obsidian">
-      <header className="sticky top-0 z-40 border-b border-border-light bg-ivory/95 backdrop-blur-md">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to={ROUTES.HOME} aria-label={t.brand.name}>
-            <BrandLogo tone="dark" showTagline />
+      <header
+        className={cn(
+          'sticky top-0 z-40 border-b transition-all duration-300',
+          isScrolled
+            ? 'border-champagne/30 bg-obsidian/90 shadow-[0_18px_48px_-18px_rgba(0,0,0,0.72)] backdrop-blur-xl'
+            : 'border-champagne/20 bg-obsidian/96 backdrop-blur-md',
+        )}
+      >
+        {/* Filet doré éditorial en haut */}
+        <div
+          aria-hidden="true"
+          className="h-px w-full bg-gradient-to-r from-transparent via-champagne/70 to-transparent"
+        />
+
+        <div
+          className={cn(
+            'mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 transition-all duration-300 sm:px-6 lg:px-8',
+            isScrolled ? 'h-17' : 'h-20',
+          )}
+        >
+          <Link
+            to={ROUTES.HOME}
+            aria-label={t.brand.name}
+            className="shrink-0 transition-opacity duration-200 hover:opacity-90"
+          >
+            <BrandLogo tone="light" showTagline />
           </Link>
 
+          {/* Dock de navigation central style éditorial */}
           <nav
             aria-label={t.footer.navigationTitle}
-            className="hidden items-center gap-6 lg:flex"
+            className="hidden items-center gap-1 rounded-full border border-champagne/20 bg-charcoal/55 p-1.5 backdrop-blur-md lg:flex"
           >
-            {navItems.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    'text-xs font-medium tracking-[0.14em] uppercase transition-colors',
-                    isActive
-                      ? 'text-champagne-deep'
-                      : 'text-obsidian/75 hover:text-obsidian',
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+            {navItems.map((item) => {
+              const active = isNavItemActive(item.to, item.end);
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={cn(
+                    'relative rounded-full px-4 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase whitespace-nowrap transition-colors duration-200',
+                    active
+                      ? 'text-champagne-soft'
+                      : 'text-beige/75 hover:text-ivory',
+                  )}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="public-nav-active-pill"
+                      transition={{
+                        type: 'spring',
+                        stiffness: 420,
+                        damping: 34,
+                      }}
+                      className="absolute inset-0 rounded-full border border-champagne/40 bg-champagne/14"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </NavLink>
+              );
+            })}
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            <LanguageSwitcher tone="dark" />
-            <Link to={ROUTES.BOOKING}>
-              <Button
-                variant="champagne"
-                size="sm"
-                leftIcon={<CalendarHeart className="h-3.5 w-3.5" />}
-              >
-                {t.nav.book}
-              </Button>
+            <LanguageSwitcher
+              tone="light"
+              className="rounded-full border-champagne/25 bg-charcoal/60 px-1"
+            />
+            <Link
+              to={ROUTES.BOOKING}
+              className="group inline-flex h-9 items-center gap-2 rounded-full border border-champagne-soft/60 bg-gradient-to-r from-champagne-soft via-champagne to-champagne-deep px-5 text-[11px] font-semibold tracking-[0.14em] uppercase text-obsidian shadow-[0_10px_28px_-10px_rgba(201,169,110,0.65)] transition-all duration-200 hover:-translate-y-px hover:brightness-105"
+            >
+              <CalendarHeart className="h-3.5 w-3.5 transition-transform duration-200 group-hover:scale-110" />
+              <span>{t.nav.book}</span>
             </Link>
           </div>
 
           <div className="flex items-center gap-2 lg:hidden">
-            <LanguageSwitcher tone="dark" />
+            <LanguageSwitcher
+              tone="light"
+              className="rounded-full border-champagne/25 bg-charcoal/60 px-0.5"
+            />
             <button
               type="button"
               aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-light text-obsidian"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-champagne/30 bg-charcoal/60 text-ivory transition-colors hover:border-champagne hover:text-champagne"
             >
-              {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}
             </button>
           </div>
         </div>
 
-        {mobileMenuOpen && (
-          <div className="border-t border-border-light bg-ivory px-4 py-5 lg:hidden">
-            <nav aria-label={t.footer.navigationTitle} className="flex flex-col gap-3">
-              {navItems.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={({ isActive }) =>
-                    cn(
-                      'rounded-sm px-3 py-2 text-xs font-medium tracking-[0.14em] uppercase',
-                      isActive
-                        ? 'bg-champagne/15 text-champagne-deep'
-                        : 'text-obsidian/80 hover:bg-beige/40',
-                    )
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-              <div className="mt-2 flex flex-col gap-2 border-t border-border-light pt-4">
-                <Link to={ROUTES.BOOKING} onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="champagne" className="w-full" size="sm">
-                    {t.nav.bookCta}
-                  </Button>
-                </Link>
-              </div>
-            </nav>
-          </div>
-        )}
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.24, ease: 'easeOut' }}
+              className="overflow-hidden border-t border-champagne/20 bg-obsidian/98 backdrop-blur-xl lg:hidden"
+            >
+              <nav
+                aria-label={t.footer.navigationTitle}
+                className="flex flex-col gap-1.5 px-4 py-5"
+              >
+                {navItems.map((item) => {
+                  const active = isNavItemActive(item.to, item.end);
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={cn(
+                        'flex items-center justify-between rounded-full px-4 py-2.5 text-xs font-medium tracking-[0.14em] uppercase transition-colors',
+                        active
+                          ? 'border border-champagne/40 bg-champagne/14 text-champagne-soft'
+                          : 'text-beige/80 hover:bg-charcoal hover:text-ivory',
+                      )}
+                    >
+                      <span>{item.label}</span>
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="h-1.5 w-1.5 rounded-full bg-champagne"
+                        />
+                      )}
+                    </NavLink>
+                  );
+                })}
+                <div className="mt-3 border-t border-champagne/20 pt-4">
+                  <Link
+                    to={ROUTES.BOOKING}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex h-11 w-full items-center justify-center gap-2 rounded-full border border-champagne-soft/60 bg-gradient-to-r from-champagne-soft via-champagne to-champagne-deep px-5 text-xs font-semibold tracking-[0.14em] uppercase text-obsidian shadow-[0_10px_28px_-10px_rgba(201,169,110,0.55)]"
+                  >
+                    <CalendarHeart className="h-4 w-4" />
+                    <span>{t.nav.bookCta}</span>
+                  </Link>
+                </div>
+              </nav>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </header>
 
       <main className="flex-1">
