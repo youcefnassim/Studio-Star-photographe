@@ -100,6 +100,15 @@ html[dir="rtl"] * {
   border-radius: 9999px;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Carrousel éditorial horizontal infini (LTR & RTL) */
 @keyframes photostar-marquee-ltr {
   0% {

@@ -19,7 +19,7 @@ export function PackageCard({ item, highlighted = false }: PackageCardProps) {
   return (
     <article
       className={cn(
-        'flex h-full flex-col justify-between rounded-md border p-7 transition-all duration-300',
+        'flex h-full min-w-0 flex-col justify-between rounded-md border p-5 transition-all duration-300 sm:p-7',
         highlighted
           ? 'border-champagne bg-obsidian text-ivory shadow-dark'
           : 'border-border-light bg-white text-obsidian shadow-editorial hover:border-champagne/60',

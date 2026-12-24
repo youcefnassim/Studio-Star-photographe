@@ -201,7 +201,7 @@ export function AdminLayout() {
     <div className="flex min-h-screen overflow-x-clip bg-ivory text-obsidian">
       <aside
         className={cn(
-          'hidden shrink-0 overflow-hidden border-border-dark transition-all duration-300 ease-out lg:block',
+          'hidden shrink-0 overflow-hidden border-border-dark bg-obsidian transition-all duration-300 ease-out lg:block',
           desktopSidebarOpen ? 'w-72 border-e' : 'w-0 border-e-0',
         )}
       >

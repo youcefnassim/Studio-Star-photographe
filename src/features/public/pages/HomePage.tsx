@@ -351,13 +351,17 @@ export function HomePage() {
             {!packagesLoading &&
               !packagesError &&
               displayedPackages.length > 0 && (
-                <div className="grid gap-6 lg:grid-cols-3">
+                <div className="no-scrollbar flex snap-x snap-mandatory gap-4 overflow-x-auto pb-2 lg:grid lg:grid-cols-3 lg:gap-6 lg:overflow-visible lg:pb-0">
                   {displayedPackages.slice(0, 3).map((pkg, idx) => (
-                    <PackageCard
+                    <div
                       key={pkg.id}
-                      item={pkg}
-                      highlighted={idx === 1}
-                    />
+                      className="w-[84vw] max-w-[340px] shrink-0 snap-center lg:w-auto lg:max-w-none"
+                    >
+                      <PackageCard
+                        item={pkg}
+                        highlighted={idx === 1}
+                      />
+                    </div>
                   ))}
                 </div>
               )}
