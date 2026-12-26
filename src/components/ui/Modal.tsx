@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/utils/cn';
 
@@ -41,19 +42,19 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!open || typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
       aria-label={title}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/75 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/75 p-4 backdrop-blur-xs sm:p-6"
       onClick={onClose}
     >
       <div
         className={cn(
-          'luxury-scrollbar max-h-[90vh] w-full overflow-y-auto rounded-md border border-border-light bg-white text-obsidian shadow-dark',
+          'luxury-scrollbar max-h-[88vh] w-full overflow-y-auto rounded-md border border-border-light bg-white text-obsidian shadow-dark',
           SIZE_CLASSES[size],
         )}
         onClick={(e) => e.stopPropagation()}
@@ -79,7 +80,8 @@ export function Modal({
 
         <div className="px-6 py-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -295,7 +295,7 @@ export function AdminLayout() {
               className="h-72 w-72 rounded-full object-cover opacity-[0.045] select-none sm:h-96 sm:w-96"
             />
           </div>
-          <div className="relative z-10">
+          <div className="relative">
             <Outlet />
           </div>
         </main>
