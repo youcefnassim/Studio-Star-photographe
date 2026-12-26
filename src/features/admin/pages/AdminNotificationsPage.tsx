@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Check, Send } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -7,9 +7,9 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState'
 import {
   Input,
   Label,
-  Select,
   Textarea,
 } from '@/components/ui/FormControls';
+import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import {
   fetchNotificationsList,
@@ -55,6 +55,25 @@ export function AdminNotificationsPage() {
     },
     enabled: canNotify && composeOpen,
   });
+
+  const recipientOptions = useMemo<LuxurySelectOption<string>[]>(
+    () => [
+      { value: '', label: 'Choisir un utilisateur...' },
+      ...(profilesQuery.data ?? []).map((p) => ({
+        value: p.id,
+        label: `${p.full_name} (${p.email})`,
+      })),
+    ],
+    [profilesQuery.data],
+  );
+
+  const notificationTypeOptions: LuxurySelectOption<NotificationType>[] = [
+    { value: 'event_updated', label: 'Mise à jour d’événement' },
+    { value: 'album_published', label: 'Album publié' },
+    { value: 'new_photos', label: 'Nouvelles photos disponibles' },
+    { value: 'video_available', label: 'Vidéo disponible' },
+    { value: 'payment_recorded', label: 'Paiement enregistré' },
+  ];
 
   const readMutation = useMutation({
     mutationFn: markNotificationAsRead,
@@ -194,36 +213,24 @@ export function AdminNotificationsPage() {
         >
           <div>
             <Label htmlFor="notif-recipient">Destinataire *</Label>
-            <Select
+            <LuxurySelect
               id="notif-recipient"
-              required
               value={recipientId}
-              onChange={(e) => setRecipientId(e.target.value)}
+              options={recipientOptions}
+              onChange={(val) => setRecipientId(val)}
               className="mt-1.5"
-            >
-              <option value="">Choisir un utilisateur...</option>
-              {(profilesQuery.data ?? []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.full_name} ({p.email})
-                </option>
-              ))}
-            </Select>
+            />
           </div>
 
           <div>
             <Label htmlFor="notif-type">Type</Label>
-            <Select
+            <LuxurySelect
               id="notif-type"
               value={type}
-              onChange={(e) => setType(e.target.value as NotificationType)}
+              options={notificationTypeOptions}
+              onChange={(val) => setType(val)}
               className="mt-1.5"
-            >
-              <option value="event_updated">Mise à jour d’événement</option>
-              <option value="album_published">Album publié</option>
-              <option value="new_photos">Nouvelles photos disponibles</option>
-              <option value="video_available">Vidéo disponible</option>
-              <option value="payment_recorded">Paiement enregistré</option>
-            </Select>
+            />
           </div>
 
           <div>
