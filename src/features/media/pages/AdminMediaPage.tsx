@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -20,7 +20,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
-import { Label, Select } from '@/components/ui/FormControls';
+import { Label } from '@/components/ui/FormControls';
+import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import {
   fetchAdminAlbums,
@@ -204,6 +205,24 @@ export function AdminMediaPage() {
 
   const list = mediaQuery.data ?? [];
 
+  const albumOptions = useMemo<LuxurySelectOption<string>[]>(() => {
+    return [
+      { value: '', label: 'Choisir un album...' },
+      ...(albumsQuery.data ?? [])
+        .filter((a) => a.status !== 'archived')
+        .map((album) => ({
+          value: album.id,
+          label: `${album.eventTitle} — ${album.title} (${album.status})`,
+        })),
+    ];
+  }, [albumsQuery.data]);
+
+  const mediaTypeOptions: LuxurySelectOption<MediaType | 'all'>[] = [
+    { value: 'all', label: 'Photos & Vidéos' },
+    { value: 'photo', label: 'Photos uniquement' },
+    { value: 'video', label: 'Vidéos uniquement' },
+  ];
+
   return (
     <div className="space-y-8">
       <div className="border-b border-border-light pb-5">
@@ -219,35 +238,23 @@ export function AdminMediaPage() {
       <div className="grid gap-4 rounded-md border border-border-light bg-white p-5 sm:grid-cols-3 sm:items-end">
         <div className="sm:col-span-2">
           <Label htmlFor="media-album-select">Album de destination *</Label>
-          <Select
+          <LuxurySelect
             id="media-album-select"
             value={selectedAlbumId}
-            onChange={(e) => {
-              const next = e.target.value;
+            options={albumOptions}
+            onChange={(next) => {
               setSearchParams(next ? { albumId: next } : {});
             }}
             className="mt-1.5"
-          >
-            <option value="">Choisir un album...</option>
-            {(albumsQuery.data ?? [])
-              .filter((a) => a.status !== 'archived')
-              .map((album) => (
-                <option key={album.id} value={album.id}>
-                  {album.eventTitle} — {album.title} ({album.status})
-                </option>
-              ))}
-          </Select>
+          />
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Select
+          <LuxurySelect
             value={mediaTypeFilter}
-            onChange={(e) => setMediaTypeFilter(e.target.value as MediaType | 'all')}
-          >
-            <option value="all">Photos &amp; Vidéos</option>
-            <option value="photo">Photos uniquement</option>
-            <option value="video">Vidéos uniquement</option>
-          </Select>
+            options={mediaTypeOptions}
+            onChange={(val) => setMediaTypeFilter(val)}
+          />
         </div>
       </div>
 
