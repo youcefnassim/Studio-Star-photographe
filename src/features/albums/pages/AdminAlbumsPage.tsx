@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import {
@@ -23,9 +23,9 @@ import {
   FieldError,
   Input,
   Label,
-  Select,
   Textarea,
 } from '@/components/ui/FormControls';
+import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import {
   createAdminAlbum,
@@ -93,6 +93,8 @@ export function AdminAlbumsPage() {
   const {
     register,
     handleSubmit,
+    control,
+    setValue,
     reset,
     formState: { errors },
   } = useForm({
@@ -103,9 +105,38 @@ export function AdminAlbumsPage() {
       description: '',
       allow_download: true,
       allow_zip_download: false,
-      sort_order: 1,
+      sort_order: undefined as unknown as number,
     },
   });
+
+  const watchedEventId = useWatch({ control, name: 'event_id' }) ?? '';
+
+  const eventFilterOptions = useMemo<LuxurySelectOption<string>[]>(() => {
+    return [
+      { value: '', label: 'Tous les événements' },
+      ...(eventsQuery.data ?? []).map((ev) => ({
+        value: ev.id,
+        label: `${ev.title} (${formatDateFr(ev.event_date)})`,
+      })),
+    ];
+  }, [eventsQuery.data]);
+
+  const modalEventOptions = useMemo<LuxurySelectOption<string>[]>(() => {
+    return [
+      { value: '', label: 'Sélectionner un événement...' },
+      ...(eventsQuery.data ?? []).map((ev) => ({
+        value: ev.id,
+        label: `${ev.title} (${formatDateFr(ev.event_date)})`,
+      })),
+    ];
+  }, [eventsQuery.data]);
+
+  const statusFilterOptions: LuxurySelectOption<AlbumStatus | 'all'>[] = [
+    { value: 'all', label: 'Tous les statuts' },
+    { value: 'draft', label: 'Brouillon' },
+    { value: 'published', label: 'Publié' },
+    { value: 'archived', label: 'Archivé' },
+  ];
 
   const openCreate = () => {
     setEditingAlbum(null);
@@ -115,7 +146,7 @@ export function AdminAlbumsPage() {
       description: '',
       allow_download: true,
       allow_zip_download: false,
-      sort_order: (albumsQuery.data?.length ?? 0) + 1,
+      sort_order: undefined as unknown as number,
     });
     setModalOpen(true);
   };
@@ -210,29 +241,21 @@ export function AdminAlbumsPage() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Select
-          value={eventFilter}
-          onChange={(e) => setEventFilter(e.target.value)}
-          className="sm:w-72"
-        >
-          <option value="">Tous les événements</option>
-          {(eventsQuery.data ?? []).map((ev) => (
-            <option key={ev.id} value={ev.id}>
-              {ev.title} ({formatDateFr(ev.event_date)})
-            </option>
-          ))}
-        </Select>
+        <div className="w-full sm:w-72">
+          <LuxurySelect
+            value={eventFilter}
+            options={eventFilterOptions}
+            onChange={(val) => setEventFilter(val)}
+          />
+        </div>
 
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as AlbumStatus | 'all')}
-          className="sm:w-48"
-        >
-          <option value="all">Tous les statuts</option>
-          <option value="draft">Brouillon</option>
-          <option value="published">Publié</option>
-          <option value="archived">Archivé</option>
-        </Select>
+        <div className="w-full sm:w-48">
+          <LuxurySelect
+            value={statusFilter}
+            options={statusFilterOptions}
+            onChange={(val) => setStatusFilter(val)}
+          />
+        </div>
       </div>
 
       {albumsQuery.isLoading && <LoadingState rows={4} />}
@@ -399,19 +422,16 @@ export function AdminAlbumsPage() {
         >
           <div>
             <Label htmlFor="alb-event">Événement associé *</Label>
-            <Select
+            <LuxurySelect
               id="alb-event"
               disabled={Boolean(editingAlbum)}
+              value={watchedEventId}
+              options={modalEventOptions}
+              onChange={(val) =>
+                setValue('event_id', val, { shouldValidate: true })
+              }
               className="mt-1.5"
-              {...register('event_id')}
-            >
-              <option value="">Sélectionner un événement...</option>
-              {(eventsQuery.data ?? []).map((ev) => (
-                <option key={ev.id} value={ev.id}>
-                  {ev.title} ({formatDateFr(ev.event_date)})
-                </option>
-              ))}
-            </Select>
+            />
             <FieldError message={errors.event_id?.message} />
           </div>
 
@@ -420,7 +440,6 @@ export function AdminAlbumsPage() {
               <Label htmlFor="alb-title">Titre de l’album *</Label>
               <Input
                 id="alb-title"
-                placeholder="Ex. Cérémonie & Portraits"
                 className="mt-1.5"
                 {...register('title')}
               />
