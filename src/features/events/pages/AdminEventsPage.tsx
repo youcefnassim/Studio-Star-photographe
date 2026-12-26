@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -12,9 +12,9 @@ import {
   FieldError,
   Input,
   Label,
-  Select,
   Textarea,
 } from '@/components/ui/FormControls';
+import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import { fetchAdminClients } from '@/features/clients/services/adminClientsService';
 import {
@@ -66,6 +66,7 @@ export function AdminEventsPage() {
     register,
     handleSubmit,
     setValue,
+    watch,
     reset,
     formState: { errors },
   } = useForm({
@@ -74,15 +75,55 @@ export function AdminEventsPage() {
       client_id: '',
       package_id: '',
       title: '',
-      event_type: 'Mariage complet',
+      event_type: '',
       event_date: '',
       start_time: '',
       venue: '',
-      agreed_price: 0,
+      agreed_price: undefined as unknown as number,
       status: 'planned' as EventStatus,
       notes: '',
     },
   });
+
+  const watchedClientId = watch('client_id') ?? '';
+  const watchedPackageId = watch('package_id') ?? '';
+  const watchedStatus = (watch('status') ?? 'planned') as EventStatus;
+
+  const statusFilterOptions: LuxurySelectOption<EventStatus | 'all'>[] = [
+    { value: 'all', label: 'Tous les statuts' },
+    { value: 'planned', label: 'Planifié' },
+    { value: 'in_progress', label: 'En cours' },
+    { value: 'editing', label: 'En montage' },
+    { value: 'published', label: 'Publié' },
+    { value: 'completed', label: 'Terminé' },
+    { value: 'cancelled', label: 'Annulé' },
+  ];
+
+  const initialStatusOptions: LuxurySelectOption<EventStatus>[] = [
+    { value: 'planned', label: 'Planifié' },
+    { value: 'in_progress', label: 'En cours' },
+    { value: 'editing', label: 'En montage' },
+  ];
+
+  const clientOptions = useMemo<LuxurySelectOption<string>[]>(() => {
+    return [
+      { value: '', label: 'Sélectionner un couple...' },
+      ...(clients ?? []).map((c) => ({
+        value: c.id,
+        label: c.couple_title,
+      })),
+    ];
+  }, [clients]);
+
+  const packageOptions = useMemo<LuxurySelectOption<string>[]>(() => {
+    return [
+      { value: '', label: 'Prestation sur mesure' },
+      ...(packages ?? []).map((p) => ({
+        value: p.id,
+        label: `${p.name} (${formatPriceDZD(p.indicative_price)})`,
+      })),
+    ];
+  }, [packages]);
 
   const createMutation = useMutation({
     mutationFn: (vals: EventFormValues) => createAdminEvent(vals),
@@ -141,19 +182,13 @@ export function AdminEventsPage() {
           />
         </div>
 
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as EventStatus | 'all')}
-          className="sm:w-56"
-        >
-          <option value="all">Tous les statuts</option>
-          <option value="planned">Planifié</option>
-          <option value="in_progress">En cours</option>
-          <option value="editing">En montage</option>
-          <option value="published">Publié</option>
-          <option value="completed">Terminé</option>
-          <option value="cancelled">Annulé</option>
-        </Select>
+        <div className="sm:w-56">
+          <LuxurySelect
+            value={statusFilter}
+            options={statusFilterOptions}
+            onChange={(val) => setStatusFilter(val)}
+          />
+        </div>
       </div>
 
       {isLoading && <LoadingState rows={5} />}
@@ -255,44 +290,35 @@ export function AdminEventsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="ev-client">Client / Couple *</Label>
-              <Select
+              <LuxurySelect
                 id="ev-client"
+                value={watchedClientId}
+                options={clientOptions}
+                onChange={(val) =>
+                  setValue('client_id', val, { shouldValidate: true })
+                }
                 className="mt-1.5"
-                {...register('client_id')}
-              >
-                <option value="">Sélectionner un couple...</option>
-                {(clients ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.couple_title}
-                  </option>
-                ))}
-              </Select>
+              />
               <FieldError message={errors.client_id?.message} />
             </div>
 
             <div>
               <Label htmlFor="ev-pkg">Formule de base (optionnelle)</Label>
-              <Select
+              <LuxurySelect
                 id="ev-pkg"
+                value={watchedPackageId}
+                options={packageOptions}
+                onChange={(val) => {
+                  setValue('package_id', val);
+                  const selected = (packages ?? []).find((p) => p.id === val);
+                  if (selected) {
+                    setValue('agreed_price', selected.indicative_price, {
+                      shouldValidate: true,
+                    });
+                  }
+                }}
                 className="mt-1.5"
-                {...register('package_id', {
-                  onChange: (e) => {
-                    const selected = (packages ?? []).find(
-                      (p) => p.id === e.target.value,
-                    );
-                    if (selected) {
-                      setValue('agreed_price', selected.indicative_price);
-                    }
-                  },
-                })}
-              >
-                <option value="">Prestation sur mesure</option>
-                {(packages ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name} ({formatPriceDZD(p.indicative_price)})
-                  </option>
-                ))}
-              </Select>
+              />
             </div>
           </div>
 
@@ -301,7 +327,6 @@ export function AdminEventsPage() {
               <Label htmlFor="ev-title">Titre de l’événement *</Label>
               <Input
                 id="ev-title"
-                placeholder="Mariage Amine & Sarah"
                 className="mt-1.5"
                 {...register('title')}
               />
@@ -360,7 +385,6 @@ export function AdminEventsPage() {
               <Label htmlFor="ev-venue">Lieu *</Label>
               <Input
                 id="ev-venue"
-                placeholder="Villa des Oliviers, Alger"
                 className="mt-1.5"
                 {...register('venue')}
               />
@@ -369,15 +393,13 @@ export function AdminEventsPage() {
 
             <div>
               <Label htmlFor="ev-status">Statut initial</Label>
-              <Select
+              <LuxurySelect
                 id="ev-status"
+                value={watchedStatus}
+                options={initialStatusOptions}
+                onChange={(val) => setValue('status', val)}
                 className="mt-1.5"
-                {...register('status')}
-              >
-                <option value="planned">Planifié</option>
-                <option value="in_progress">En cours</option>
-                <option value="editing">En montage</option>
-              </Select>
+              />
             </div>
           </div>
 
