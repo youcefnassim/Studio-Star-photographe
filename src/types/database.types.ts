@@ -711,6 +711,37 @@ export interface Database {
         };
         Relationships: [];
       };
+      site_media_slots: {
+        Row: {
+          slot_key:
+            | 'hero_image'
+            | 'home_studio_image'
+            | 'about_image'
+            | 'contact_location_image';
+          image_url: string;
+          storage_path: string | null;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          slot_key:
+            | 'hero_image'
+            | 'home_studio_image'
+            | 'about_image'
+            | 'contact_location_image';
+          image_url: string;
+          storage_path?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          image_url?: string;
+          storage_path?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {

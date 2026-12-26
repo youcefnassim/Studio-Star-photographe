@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Award, Camera, ShieldCheck, Users } from 'lucide-react';
-import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { useSiteMediaSlots } from '@/features/public/hooks/useSiteMediaSlots';
 import { useI18n } from '@/hooks/useI18n';
 
 export function AboutPage() {
   const { t } = useI18n();
+  const { getSlotUrl } = useSiteMediaSlots();
 
   return (
     <div className="bg-ivory">
@@ -28,7 +29,7 @@ export function AboutPage() {
           <div className="lg:col-span-6">
             <div className="overflow-hidden rounded-sm border border-champagne/35 bg-black p-6 shadow-editorial sm:p-10">
               <img
-                src={photostarLogo}
+                src={getSlotUrl('about_image')}
                 alt={t.brand.name}
                 className="aspect-[4/3] w-full rounded-xs object-contain"
               />

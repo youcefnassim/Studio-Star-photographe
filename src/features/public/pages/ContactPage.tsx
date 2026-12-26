@@ -7,17 +7,18 @@ import {
   MapPin,
   Phone,
 } from 'lucide-react';
-import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { FacebookIcon, TikTokIcon } from '@/components/ui/SocialIcons';
 import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
+import { useSiteMediaSlots } from '@/features/public/hooks/useSiteMediaSlots';
 import { useI18n } from '@/hooks/useI18n';
 
 export function ContactPage() {
   const { locale, t } = useI18n();
   const contact = getLocalizedStudioContact(locale);
+  const { getSlotUrl } = useSiteMediaSlots();
 
   return (
     <div className="bg-ivory">
@@ -163,7 +164,7 @@ export function ContactPage() {
           <div className="relative z-10 flex flex-col items-center gap-5 text-center sm:flex-row sm:text-start">
             <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-champagne/60 bg-black p-1 shadow-editorial transition-transform duration-300 group-hover:scale-105 sm:h-28 sm:w-28">
               <img
-                src={photostarLogo}
+                src={getSlotUrl('contact_location_image')}
                 alt={t.brand.name}
                 className="h-full w-full rounded-full object-cover"
               />

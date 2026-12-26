@@ -5,6 +5,7 @@ import {
   EyeOff,
   ImagePlus,
   Images,
+  RotateCcw,
   Star,
   Trash2,
   Upload,
@@ -24,6 +25,13 @@ import {
   updatePortfolioItem,
   type DbPortfolioItem,
 } from '@/features/public/services/portfolioService';
+import {
+  fetchSiteMediaSlots,
+  resetSiteMediaSlot,
+  SITE_MEDIA_SLOTS_META,
+  upsertSiteMediaSlot,
+  type SiteMediaSlotKey,
+} from '@/features/public/services/siteMediaService';
 import type { PortfolioCategorySlug } from '@/features/public/types/public.types';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
@@ -45,6 +53,7 @@ export function AdminPortfolioPage() {
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [itemToDelete, setItemToDelete] = useState<DbPortfolioItem | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [busySlot, setBusySlot] = useState<SiteMediaSlotKey | null>(null);
 
   const categories = getLocalizedPortfolioCategories(locale);
   const categoryOptions: LuxurySelectOption<string>[] = categories.map((c) => ({
@@ -61,11 +70,65 @@ export function AdminPortfolioPage() {
     queryFn: fetchAdminPortfolioItems,
   });
 
+  const { data: siteSlots } = useQuery({
+    queryKey: ['site-media-slots'],
+    queryFn: fetchSiteMediaSlots,
+  });
+
   const invalidatePortfolio = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['admin-portfolio-items'] }),
       queryClient.invalidateQueries({ queryKey: ['public-portfolio'] }),
+      queryClient.invalidateQueries({ queryKey: ['site-media-slots'] }),
     ]);
+  };
+
+  const handleSlotUpload = async (slotKey: SiteMediaSlotKey, file: File) => {
+    setBusySlot(slotKey);
+    try {
+      await upsertSiteMediaSlot(
+        slotKey,
+        file,
+        profile?.id ?? null,
+        siteSlots?.[slotKey]?.storage_path ?? null,
+      );
+      await invalidatePortfolio();
+      notify({
+        tone: 'success',
+        title: 'Photo du site mise à jour',
+      });
+    } catch (err) {
+      notify({
+        tone: 'error',
+        title: 'Échec de la mise à jour',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setBusySlot(null);
+    }
+  };
+
+  const handleSlotReset = async (slotKey: SiteMediaSlotKey) => {
+    setBusySlot(slotKey);
+    try {
+      await resetSiteMediaSlot(
+        slotKey,
+        siteSlots?.[slotKey]?.storage_path ?? null,
+      );
+      await invalidatePortfolio();
+      notify({
+        tone: 'success',
+        title: 'Photo réinitialisée par défaut',
+      });
+    } catch (err) {
+      notify({
+        tone: 'error',
+        title: 'Erreur lors de la réinitialisation',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    } finally {
+      setBusySlot(null);
+    }
   };
 
   const toggleMutation = useMutation({
@@ -216,6 +279,88 @@ export function AdminPortfolioPage() {
           {allItems.length} photo{allItems.length > 1 ? 's' : ''} en ligne
         </Badge>
       </div>
+
+      {/* Photos globales des pages du site */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Images className="h-5 w-5 text-champagne-deep" />
+            Photos des pages du site (Accueil, À propos, Contact)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {SITE_MEDIA_SLOTS_META.map((slot) => {
+              const customRow = siteSlots?.[slot.key] ?? null;
+              const previewUrl = customRow?.image_url ?? slot.defaultUrl;
+              const isBusy = busySlot === slot.key;
+
+              return (
+                <div
+                  key={slot.key}
+                  className="flex flex-col justify-between gap-3 rounded-md border border-border-light bg-ivory/50 p-3.5 sm:flex-row sm:items-center"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="h-16 w-20 shrink-0 overflow-hidden rounded-sm border border-champagne/40 bg-black">
+                      <img
+                        src={previewUrl}
+                        alt={slot.label}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-obsidian">
+                        {slot.label}
+                      </p>
+                      <p className="mt-0.5 line-clamp-2 text-xs text-stone-gray">
+                        {slot.description}
+                      </p>
+                      <Badge
+                        tone={customRow ? 'success' : 'ivory'}
+                        className="mt-1.5 text-[10px]"
+                      >
+                        {customRow ? 'Personnalisée' : 'Par défaut'}
+                      </Badge>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-champagne/60 bg-champagne px-3 py-1.5 text-xs font-semibold text-obsidian transition-colors hover:bg-champagne-soft">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>{isBusy ? 'Envoi...' : 'Changer'}</span>
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp,image/avif"
+                        disabled={isBusy}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) {
+                            void handleSlotUpload(slot.key, file);
+                          }
+                          e.target.value = '';
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                    {customRow && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={isBusy}
+                        onClick={() => void handleSlotReset(slot.key)}
+                        title="Réinitialiser par défaut"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Formulaire d'ajout */}
       <Card>

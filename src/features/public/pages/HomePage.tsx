@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Camera, HeartHandshake, Lock } from 'lucide-react';
-import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import { ROUTES, routeBuilders } from '@/app/router/routes';
 import { LightboxModal } from '@/components/gallery/LightboxModal';
 import { Badge } from '@/components/ui/Badge';
@@ -14,10 +13,10 @@ import {
   getLocalizedFallbackPackages,
   getLocalizedPortfolioItems,
   getLocalizedServices,
-  PUBLIC_HERO_IMAGE,
 } from '@/features/public/data/publicEditorialContent';
 import { usePublicPackages } from '@/features/public/hooks/usePublicPackages';
 import { usePublicPortfolio } from '@/features/public/hooks/usePublicPortfolio';
+import { useSiteMediaSlots } from '@/features/public/hooks/useSiteMediaSlots';
 import { useI18n } from '@/hooks/useI18n';
 
 export function HomePage() {
@@ -32,6 +31,9 @@ export function HomePage() {
   } = usePublicPackages();
 
   const { data: portfolioResult } = usePublicPortfolio(locale);
+  const { getSlotUrl } = useSiteMediaSlots();
+  const heroImageUrl = getSlotUrl('hero_image');
+  const homeStudioImageUrl = getSlotUrl('home_studio_image');
   const allPortfolio =
     portfolioResult?.items ?? getLocalizedPortfolioItems(locale);
   const featuredItems = allPortfolio.filter((item) => item.featured);
@@ -48,7 +50,7 @@ export function HomePage() {
       {/* Hero plein écran */}
       <section className="relative flex min-h-[88vh] items-end overflow-hidden bg-obsidian text-ivory">
         <img
-          src={PUBLIC_HERO_IMAGE}
+          src={heroImageUrl}
           alt={t.brand.name}
           className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
         />
@@ -164,7 +166,7 @@ export function HomePage() {
           >
             <div className="relative overflow-hidden rounded-sm border border-champagne/35 bg-black p-6 shadow-editorial sm:p-10">
               <img
-                src={photostarLogo}
+                src={homeStudioImageUrl}
                 alt={t.brand.name}
                 loading="lazy"
                 className="aspect-[4/3] w-full rounded-xs object-contain"
