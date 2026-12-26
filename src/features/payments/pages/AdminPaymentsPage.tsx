@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,9 +11,9 @@ import {
   FieldError,
   Input,
   Label,
-  Select,
   Textarea,
 } from '@/components/ui/FormControls';
+import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import { StatCard } from '@/components/ui/StatCard';
 import { fetchAdminClients } from '@/features/clients/services/adminClientsService';
@@ -85,7 +85,7 @@ export function AdminPaymentsPage() {
     defaultValues: {
       client_id: '',
       event_id: '',
-      amount: 0,
+      amount: undefined as unknown as number,
       payment_date: new Date().toISOString().slice(0, 10),
       method: 'cash' as PaymentMethod,
       reference: '',
@@ -94,11 +94,64 @@ export function AdminPaymentsPage() {
     },
   });
 
-  const selectedClientId = useWatch({ control, name: 'client_id' });
-  const selectedEventId = useWatch({ control, name: 'event_id' });
+  const selectedClientId = useWatch({ control, name: 'client_id' }) ?? '';
+  const selectedEventId = useWatch({ control, name: 'event_id' }) ?? '';
+  const selectedMethod = (useWatch({ control, name: 'method' }) ?? 'cash') as PaymentMethod;
+  const selectedStatus = (useWatch({ control, name: 'status' }) ?? 'paid') as 'paid' | 'pending';
 
-  const clientEvents = (events ?? []).filter(
-    (e) => e.client_id === selectedClientId,
+  const statusFilterOptions: LuxurySelectOption<PaymentStatus | 'all'>[] = [
+    { value: 'all', label: 'Tous les statuts' },
+    { value: 'paid', label: 'Encaissé' },
+    { value: 'pending', label: 'En attente' },
+    { value: 'refunded', label: 'Remboursé' },
+    { value: 'cancelled', label: 'Annulé' },
+  ];
+
+  const methodFilterOptions: LuxurySelectOption<PaymentMethod | 'all'>[] = [
+    { value: 'all', label: 'Toutes les méthodes' },
+    { value: 'cash', label: 'Espèces' },
+    { value: 'bank_transfer', label: 'Virement bancaire' },
+    { value: 'ccp', label: 'CCP' },
+    { value: 'other', label: 'Autre' },
+  ];
+
+  const methodModalOptions: LuxurySelectOption<PaymentMethod>[] = [
+    { value: 'cash', label: 'Espèces' },
+    { value: 'bank_transfer', label: 'Virement bancaire' },
+    { value: 'ccp', label: 'CCP' },
+    { value: 'other', label: 'Autre' },
+  ];
+
+  const modalStatusOptions: LuxurySelectOption<'paid' | 'pending'>[] = [
+    { value: 'paid', label: 'Encaissé' },
+    { value: 'pending', label: 'En attente' },
+  ];
+
+  const clientEvents = useMemo(
+    () => (events ?? []).filter((e) => e.client_id === selectedClientId),
+    [events, selectedClientId],
+  );
+
+  const clientOptions = useMemo<LuxurySelectOption<string>[]>(
+    () => [
+      { value: '', label: 'Choisir un client...' },
+      ...(clients ?? []).map((c) => ({
+        value: c.id,
+        label: c.couple_title,
+      })),
+    ],
+    [clients],
+  );
+
+  const clientEventOptions = useMemo<LuxurySelectOption<string>[]>(
+    () => [
+      { value: '', label: 'Choisir un événement...' },
+      ...clientEvents.map((ev) => ({
+        value: ev.id,
+        label: `${ev.title} (${formatDateFr(ev.event_date)})`,
+      })),
+    ],
+    [clientEvents],
   );
 
   const summaryQuery = useQuery({
@@ -120,7 +173,7 @@ export function AdminPaymentsPage() {
       reset({
         client_id: '',
         event_id: '',
-        amount: 0,
+        amount: undefined as unknown as number,
         payment_date: new Date().toISOString().slice(0, 10),
         method: 'cash',
         reference: '',
@@ -221,29 +274,21 @@ export function AdminPaymentsPage() {
       </div>
 
       <div className="flex flex-wrap gap-3">
-        <Select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as PaymentStatus | 'all')}
-          className="sm:w-52"
-        >
-          <option value="all">Tous les statuts</option>
-          <option value="paid">Encaissé</option>
-          <option value="pending">En attente</option>
-          <option value="refunded">Remboursé</option>
-          <option value="cancelled">Annulé</option>
-        </Select>
+        <div className="w-full sm:w-52">
+          <LuxurySelect
+            value={statusFilter}
+            options={statusFilterOptions}
+            onChange={(val) => setStatusFilter(val)}
+          />
+        </div>
 
-        <Select
-          value={methodFilter}
-          onChange={(e) => setMethodFilter(e.target.value as PaymentMethod | 'all')}
-          className="sm:w-52"
-        >
-          <option value="all">Toutes les méthodes</option>
-          <option value="cash">Espèces</option>
-          <option value="bank_transfer">Virement bancaire</option>
-          <option value="ccp">CCP</option>
-          <option value="other">Autre</option>
-        </Select>
+        <div className="w-full sm:w-52">
+          <LuxurySelect
+            value={methodFilter}
+            options={methodFilterOptions}
+            onChange={(val) => setMethodFilter(val)}
+          />
+        </div>
       </div>
 
       {isLoading && <LoadingState rows={5} />}
@@ -387,38 +432,31 @@ export function AdminPaymentsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="pay-client">Client / Couple *</Label>
-              <Select
+              <LuxurySelect
                 id="pay-client"
+                value={selectedClientId}
+                options={clientOptions}
+                onChange={(val) => {
+                  setValue('client_id', val, { shouldValidate: true });
+                  setValue('event_id', '');
+                }}
                 className="mt-1.5"
-                {...register('client_id', {
-                  onChange: () => setValue('event_id', ''),
-                })}
-              >
-                <option value="">Choisir un client...</option>
-                {(clients ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.couple_title}
-                  </option>
-                ))}
-              </Select>
+              />
               <FieldError message={errors.client_id?.message} />
             </div>
 
             <div>
               <Label htmlFor="pay-event">Événement associé *</Label>
-              <Select
+              <LuxurySelect
                 id="pay-event"
                 disabled={!selectedClientId}
+                value={selectedEventId}
+                options={clientEventOptions}
+                onChange={(val) =>
+                  setValue('event_id', val, { shouldValidate: true })
+                }
                 className="mt-1.5"
-                {...register('event_id')}
-              >
-                <option value="">Choisir un événement...</option>
-                {clientEvents.map((ev) => (
-                  <option key={ev.id} value={ev.id}>
-                    {ev.title} ({formatDateFr(ev.event_date)})
-                  </option>
-                ))}
-              </Select>
+              />
               <FieldError message={errors.event_id?.message} />
             </div>
           </div>
@@ -472,16 +510,13 @@ export function AdminPaymentsPage() {
 
             <div>
               <Label htmlFor="pay-method">Méthode *</Label>
-              <Select
+              <LuxurySelect
                 id="pay-method"
+                value={selectedMethod}
+                options={methodModalOptions}
+                onChange={(val) => setValue('method', val)}
                 className="mt-1.5"
-                {...register('method')}
-              >
-                <option value="cash">Espèces</option>
-                <option value="bank_transfer">Virement bancaire</option>
-                <option value="ccp">CCP</option>
-                <option value="other">Autre</option>
-              </Select>
+              />
             </div>
           </div>
 
@@ -490,21 +525,19 @@ export function AdminPaymentsPage() {
               <Label htmlFor="pay-ref">Référence reçu / bordereau</Label>
               <Input
                 id="pay-ref"
-                placeholder="Ex. CCP-2026-014"
                 className="mt-1.5"
                 {...register('reference')}
               />
             </div>
             <div>
               <Label htmlFor="pay-status">Statut</Label>
-              <Select
+              <LuxurySelect
                 id="pay-status"
+                value={selectedStatus}
+                options={modalStatusOptions}
+                onChange={(val) => setValue('status', val)}
                 className="mt-1.5"
-                {...register('status')}
-              >
-                <option value="paid">Encaissé (paid)</option>
-                <option value="pending">En attente (pending)</option>
-              </Select>
+              />
             </div>
           </div>
 
