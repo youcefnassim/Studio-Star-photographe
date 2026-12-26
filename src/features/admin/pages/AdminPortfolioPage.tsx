@@ -298,14 +298,18 @@ export function AdminPortfolioPage() {
               return (
                 <div
                   key={slot.key}
-                  className="flex flex-col justify-between gap-3 rounded-md border border-border-light bg-ivory/50 p-3.5 sm:flex-row sm:items-center"
+                  className="flex flex-col justify-between gap-3.5 rounded-md border border-champagne/30 bg-white p-4 shadow-xs transition-colors hover:border-champagne/70 sm:flex-row sm:items-center"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
-                    <div className="h-16 w-20 shrink-0 overflow-hidden rounded-sm border border-champagne/40 bg-black">
+                  <div className="flex min-w-0 items-center gap-3.5">
+                    <div className="h-18 w-22 shrink-0 overflow-hidden rounded-sm border border-champagne/45 bg-black p-0.5">
                       <img
                         src={previewUrl}
                         alt={slot.label}
-                        className="h-full w-full object-cover"
+                        className={`h-full w-full rounded-xs ${
+                          slot.key === 'hero_image'
+                            ? 'object-cover'
+                            : 'object-contain'
+                        }`}
                       />
                     </div>
                     <div className="min-w-0">
@@ -325,7 +329,7 @@ export function AdminPortfolioPage() {
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
-                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border border-champagne/60 bg-champagne px-3 py-1.5 text-xs font-semibold text-obsidian transition-colors hover:bg-champagne-soft">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-champagne/65 bg-champagne px-4 py-1.5 text-[11px] font-semibold tracking-[0.12em] uppercase text-obsidian transition-colors hover:bg-champagne-soft">
                       <Upload className="h-3.5 w-3.5" />
                       <span>{isBusy ? 'Envoi...' : 'Changer'}</span>
                       <input
@@ -371,8 +375,8 @@ export function AdminPortfolioPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleUploadSubmit} className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-3">
+          <form onSubmit={handleUploadSubmit} className="space-y-5">
+            <div className="grid gap-4 sm:grid-cols-3">
               <div>
                 <Label htmlFor="pf-category">Catégorie</Label>
                 <LuxurySelect
@@ -380,27 +384,25 @@ export function AdminPortfolioPage() {
                   value={category}
                   options={categoryOptions}
                   onChange={(val) => setCategory(val as PortfolioCategorySlug)}
-                  className="mt-1"
+                  className="mt-1.5"
                 />
               </div>
               <div>
                 <Label htmlFor="pf-title">Titre (optionnel si multiple)</Label>
                 <Input
                   id="pf-title"
-                  placeholder="Ex : Mariage sous les arcades"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="mt-1"
+                  className="mt-1.5"
                 />
               </div>
               <div>
                 <Label htmlFor="pf-location">Lieu (optionnel)</Label>
                 <Input
                   id="pf-location"
-                  placeholder="Ex : Maghnia · Tlemcen"
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
-                  className="mt-1"
+                  className="mt-1.5"
                 />
               </div>
             </div>
@@ -409,10 +411,12 @@ export function AdminPortfolioPage() {
               <Label htmlFor="pf-files">Photos (JPG, PNG, WebP · max 15 Mo)</Label>
               <label
                 htmlFor="pf-files"
-                className="mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-champagne/60 bg-ivory/60 px-4 py-6 text-center transition-colors hover:border-champagne hover:bg-champagne/5"
+                className="mt-1.5 flex cursor-pointer flex-col items-center justify-center rounded-md border border-dashed border-champagne/60 bg-ivory/70 px-4 py-7 text-center transition-colors hover:border-champagne hover:bg-champagne/5"
               >
-                <Upload className="h-6 w-6 text-champagne-deep" />
-                <p className="mt-2 text-sm font-medium text-obsidian">
+                <span className="flex h-11 w-11 items-center justify-center rounded-full border border-champagne/50 bg-obsidian text-champagne shadow-xs">
+                  <Upload className="h-5 w-5" />
+                </span>
+                <p className="mt-3 text-sm font-medium text-obsidian">
                   {selectedFiles.length > 0
                     ? `${selectedFiles.length} fichier${selectedFiles.length > 1 ? 's' : ''} sélectionné${selectedFiles.length > 1 ? 's' : ''}`
                     : 'Cliquez pour choisir une ou plusieurs photos'}
@@ -436,9 +440,9 @@ export function AdminPortfolioPage() {
               />
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex flex-wrap gap-5">
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-obsidian">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border-light pt-4">
+              <div className="flex flex-wrap gap-3">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border-light bg-ivory/70 px-3.5 py-1.5 text-xs font-medium text-obsidian transition-colors hover:border-champagne/60">
                   <input
                     type="checkbox"
                     checked={isFeatured}
@@ -447,7 +451,7 @@ export function AdminPortfolioPage() {
                   />
                   Afficher sur la page d’accueil
                 </label>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-obsidian">
+                <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-border-light bg-ivory/70 px-3.5 py-1.5 text-xs font-medium text-obsidian transition-colors hover:border-champagne/60">
                   <input
                     type="checkbox"
                     checked={isPublished}
