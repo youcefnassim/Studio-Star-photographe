@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Award, Camera, ShieldCheck, Users } from 'lucide-react';
+import photostarLogo from '@/assets/brand/photostar-logo.jpg';
 import { ROUTES } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
-import { PUBLIC_STUDIO_IMAGE } from '@/features/public/data/publicEditorialContent';
 import { useI18n } from '@/hooks/useI18n';
 
 export function AboutPage() {
@@ -26,11 +26,11 @@ export function AboutPage() {
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
         <div className="grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-sm border border-border-light bg-white p-2 shadow-editorial">
+            <div className="overflow-hidden rounded-sm border border-champagne/35 bg-black p-6 shadow-editorial sm:p-10">
               <img
-                src={PUBLIC_STUDIO_IMAGE}
+                src={photostarLogo}
                 alt={t.brand.name}
-                className="aspect-[4/3] w-full rounded-xs object-cover"
+                className="aspect-[4/3] w-full rounded-xs object-contain"
               />
             </div>
           </div>
