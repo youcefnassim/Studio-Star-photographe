@@ -223,7 +223,6 @@ export function AdminClientsPage() {
             <Label htmlFor="client-couple-title">Nom du dossier couple *</Label>
             <Input
               id="client-couple-title"
-              placeholder="Amine & Sarah"
               className="mt-1.5"
               {...register('couple_title')}
             />
@@ -235,7 +234,6 @@ export function AdminClientsPage() {
               <Label htmlFor="client-primary">Contact principal *</Label>
               <Input
                 id="client-primary"
-                placeholder="Sarah Benali"
                 className="mt-1.5"
                 {...register('primary_contact_name')}
               />
@@ -246,7 +244,6 @@ export function AdminClientsPage() {
               <Label htmlFor="client-partner">Partenaire</Label>
               <Input
                 id="client-partner"
-                placeholder="Amine Mansouri"
                 className="mt-1.5"
                 {...register('partner_name')}
               />
@@ -281,7 +278,6 @@ export function AdminClientsPage() {
               <Label htmlFor="client-city">Ville</Label>
               <Input
                 id="client-city"
-                placeholder="Alger"
                 className="mt-1.5"
                 {...register('city')}
               />
@@ -292,7 +288,6 @@ export function AdminClientsPage() {
             <Label htmlFor="client-notes">Notes internes CRM (privées studio)</Label>
             <Textarea
               id="client-notes"
-              placeholder="Préférences du couple, remarques contractuelles..."
               className="mt-1.5"
               {...register('internal_notes')}
             />
