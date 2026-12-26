@@ -236,7 +236,7 @@ export function AdminLayout() {
       )}
 
       <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-y-auto">
-        <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border-light bg-white/95 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border-light bg-white/95 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
           <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
             <button
               type="button"
