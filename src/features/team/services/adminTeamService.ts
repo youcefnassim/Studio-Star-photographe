@@ -102,18 +102,44 @@ export async function revokeTeamInvitation(invitationId: string): Promise<void> 
 
 export async function updateStudioMember(params: {
   memberId: string;
+  profileId?: string;
+  fullName?: string;
+  phone?: string | null;
   role: StudioRole;
   specialty: string | null;
   isActive: boolean;
+  isSelf?: boolean;
 }): Promise<void> {
   const supabase = requireSupabaseClient();
+
+  if (params.profileId && params.fullName !== undefined) {
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({
+        full_name: params.fullName.trim(),
+        phone: params.phone?.trim() || null,
+      })
+      .eq('id', params.profileId);
+
+    if (profileError && params.isSelf) {
+      throw normalizeServiceError(
+        profileError,
+        'Impossible de mettre à jour vos informations de profil.',
+      );
+    }
+  }
+
+  const updatePayload = params.isSelf
+    ? { specialty: params.specialty }
+    : {
+        role: params.role,
+        specialty: params.specialty,
+        is_active: params.isActive,
+      };
+
   const { error } = await supabase
     .from('studio_members')
-    .update({
-      role: params.role,
-      specialty: params.specialty,
-      is_active: params.isActive,
-    })
+    .update(updatePayload)
     .eq('id', params.memberId);
 
   if (error) {

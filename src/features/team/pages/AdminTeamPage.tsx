@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Activity, Send, UserCog, UserPlus, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
@@ -11,7 +11,8 @@ import {
   CardTitle,
 } from '@/components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
-import { Input, Label, Select } from '@/components/ui/FormControls';
+import { Input, Label } from '@/components/ui/FormControls';
+import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import {
   fetchAdminTeamMembers,
@@ -36,7 +37,7 @@ const ASSIGNABLE_ROLES: StudioRole[] = [
 ];
 
 export function AdminTeamPage() {
-  const { user, studioRole } = useAuth();
+  const { user, studioRole, refreshAccountContext } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
@@ -48,6 +49,8 @@ export function AdminTeamPage() {
 
   const [editingMember, setEditingMember] =
     useState<TeamMemberWithProfile | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editPhone, setEditPhone] = useState('');
   const [editRole, setEditRole] = useState<StudioRole>('photographer');
   const [editSpecialty, setEditSpecialty] = useState('');
   const [editActive, setEditActive] = useState(true);
@@ -96,10 +99,13 @@ export function AdminTeamPage() {
 
   const updateMutation = useMutation({
     mutationFn: updateStudioMember,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['admin-team-members'] });
+    onSuccess: async (_data, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['admin-team-members'] });
+      if (variables.isSelf) {
+        await refreshAccountContext();
+      }
       setEditingMember(null);
-      notify({ tone: 'success', title: 'Membre mis à jour' });
+      notify({ tone: 'success', title: 'Informations mises à jour' });
     },
     onError: (err) => {
       notify({
@@ -120,14 +126,22 @@ export function AdminTeamPage() {
 
   const openEdit = (member: TeamMemberWithProfile) => {
     setEditingMember(member);
+    setEditFullName(member.profile?.full_name ?? '');
+    setEditPhone(member.profile?.phone ?? '');
     setEditRole(member.role);
     setEditSpecialty(member.specialty ?? '');
     setEditActive(member.is_active);
   };
 
-  const allowedRoleChoices: StudioRole[] = isOwner
-    ? ['owner', ...ASSIGNABLE_ROLES]
-    : ASSIGNABLE_ROLES;
+  const roleOptions = useMemo<LuxurySelectOption<StudioRole>[]>(() => {
+    const choices: StudioRole[] = isOwner
+      ? ['owner', ...ASSIGNABLE_ROLES]
+      : ASSIGNABLE_ROLES;
+    return choices.map((r) => ({
+      value: r,
+      label: STUDIO_ROLE_LABELS[r],
+    }));
+  }, [isOwner]);
 
   return (
     <div className="space-y-8">
@@ -180,7 +194,7 @@ export function AdminTeamPage() {
               {membersQuery.data.map((member) => {
                 const isSelf = member.profile_id === user?.id;
                 const isTargetOwner = member.role === 'owner';
-                const canModify = !isSelf && (isOwner || !isTargetOwner);
+                const canModify = isSelf || isOwner || !isTargetOwner;
                 return (
                   <tr key={member.id} className="hover:bg-ivory/40">
                     <td className="px-4 py-3.5">
@@ -190,6 +204,11 @@ export function AdminTeamPage() {
                       <p className="text-xs text-stone-gray">
                         {member.profile?.email}
                       </p>
+                      {member.profile?.phone && (
+                        <p className="text-xs text-stone-gray" dir="ltr">
+                          {member.profile.phone}
+                        </p>
+                      )}
                     </td>
                     <td className="px-4 py-3.5">
                       <Badge tone={isTargetOwner ? 'obsidian' : 'champagne'}>
@@ -221,7 +240,7 @@ export function AdminTeamPage() {
                             leftIcon={<UserCog className="h-3.5 w-3.5" />}
                             onClick={() => openEdit(member)}
                           >
-                            Gérer
+                            Modifier
                           </Button>
                         )}
                       </div>
@@ -316,18 +335,13 @@ export function AdminTeamPage() {
 
           <div>
             <Label htmlFor="team-invite-role">Rôle attribué *</Label>
-            <Select
+            <LuxurySelect
               id="team-invite-role"
               value={inviteRole}
-              onChange={(e) => setInviteRole(e.target.value as StudioRole)}
+              options={roleOptions}
+              onChange={(val) => setInviteRole(val)}
               className="mt-1.5"
-            >
-              {allowedRoleChoices.map((r) => (
-                <option key={r} value={r}>
-                  {STUDIO_ROLE_LABELS[r]}
-                </option>
-              ))}
-            </Select>
+            />
           </div>
 
           <div className="flex justify-end gap-3 border-t border-border-light pt-4">
@@ -346,11 +360,11 @@ export function AdminTeamPage() {
         </form>
       </Modal>
 
-      {/* Modal modification rôle/statut */}
+      {/* Modal modification informations & rôle */}
       <Modal
         open={Boolean(editingMember)}
         onClose={() => setEditingMember(null)}
-        title="Gérer le collaborateur"
+        title="Modifier les informations"
         size="md"
       >
         {editingMember && (
@@ -358,28 +372,40 @@ export function AdminTeamPage() {
             className="space-y-4"
             onSubmit={(e) => {
               e.preventDefault();
+              const editingSelf = editingMember.profile_id === user?.id;
               updateMutation.mutate({
                 memberId: editingMember.id,
+                profileId: editingMember.profile_id,
+                fullName: editFullName,
+                phone: editPhone || null,
                 role: editRole,
                 specialty: editSpecialty.trim() || null,
                 isActive: editActive,
+                isSelf: editingSelf,
               });
             }}
           >
-            <div>
-              <Label htmlFor="edit-member-role">Rôle</Label>
-              <Select
-                id="edit-member-role"
-                value={editRole}
-                onChange={(e) => setEditRole(e.target.value as StudioRole)}
-                className="mt-1.5"
-              >
-                {allowedRoleChoices.map((r) => (
-                  <option key={r} value={r}>
-                    {STUDIO_ROLE_LABELS[r]}
-                  </option>
-                ))}
-              </Select>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="edit-member-name">Nom complet</Label>
+                <Input
+                  id="edit-member-name"
+                  value={editFullName}
+                  onChange={(e) => setEditFullName(e.target.value)}
+                  className="mt-1.5"
+                />
+              </div>
+
+              <div>
+                <Label htmlFor="edit-member-phone">Téléphone</Label>
+                <Input
+                  id="edit-member-phone"
+                  type="tel"
+                  value={editPhone}
+                  onChange={(e) => setEditPhone(e.target.value)}
+                  className="mt-1.5"
+                />
+              </div>
             </div>
 
             <div>
@@ -388,20 +414,34 @@ export function AdminTeamPage() {
                 id="edit-member-spec"
                 value={editSpecialty}
                 onChange={(e) => setEditSpecialty(e.target.value)}
-                placeholder="Ex. Photographe Mariage, Étalonnage 4K"
                 className="mt-1.5"
               />
             </div>
 
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={editActive}
-                onChange={(e) => setEditActive(e.target.checked)}
-                className="accent-champagne"
-              />
-              Membre actif (accès autorisé à la console)
-            </label>
+            {editingMember.profile_id !== user?.id && (
+              <>
+                <div>
+                  <Label htmlFor="edit-member-role">Rôle</Label>
+                  <LuxurySelect
+                    id="edit-member-role"
+                    value={editRole}
+                    options={roleOptions}
+                    onChange={(val) => setEditRole(val)}
+                    className="mt-1.5"
+                  />
+                </div>
+
+                <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={editActive}
+                    onChange={(e) => setEditActive(e.target.checked)}
+                    className="accent-champagne"
+                  />
+                  Membre actif (accès autorisé à la console)
+                </label>
+              </>
+            )}
 
             <div className="flex justify-end gap-3 border-t border-border-light pt-4">
               <Button variant="outline" onClick={() => setEditingMember(null)}>
