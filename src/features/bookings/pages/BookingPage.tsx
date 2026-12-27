@@ -32,6 +32,11 @@ import {
   submitBookingRequest,
   type SubmitBookingResult,
 } from '@/features/bookings/services/bookingService';
+import {
+  ALGERIA_WILAYAS,
+  getCommuneLabel,
+  getWilayaLabel,
+} from '@/data/algeriaLocations';
 import { getLocalizedFallbackPackages } from '@/features/public/data/publicEditorialContent';
 import { usePublicPackages } from '@/features/public/hooks/usePublicPackages';
 import { useI18n } from '@/hooks/useI18n';
@@ -68,6 +73,8 @@ export function BookingPage() {
   const [formLoadedAtMs, setFormLoadedAtMs] = useState<number>(() =>
     Date.now(),
   );
+  const [selectedWilayaCode, setSelectedWilayaCode] = useState<string>('');
+  const [selectedCommune, setSelectedCommune] = useState<string>('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submissionResult, setSubmissionResult] =
     useState<SubmitBookingResult | null>(null);
@@ -128,6 +135,56 @@ export function BookingPage() {
     ],
     [locale, selectablePackages, t.booking.packageCustomOption],
   );
+
+  const wilayaOptions = useMemo<LuxurySelectOption<string>[]>(
+    () =>
+      ALGERIA_WILAYAS.map((wilaya) => ({
+        value: String(wilaya.code),
+        label: getWilayaLabel(wilaya, locale),
+        searchText: `${wilaya.code} ${wilaya.name_fr} ${wilaya.name_ar}`,
+      })),
+    [locale],
+  );
+
+  const activeWilaya = useMemo(
+    () =>
+      ALGERIA_WILAYAS.find((w) => String(w.code) === selectedWilayaCode) ?? null,
+    [selectedWilayaCode],
+  );
+
+  const communeOptions = useMemo<LuxurySelectOption<string>[]>(() => {
+    if (!activeWilaya) return [];
+    const sorted = [...activeWilaya.communes].sort((a, b) =>
+      locale === 'ar'
+        ? a.ar.localeCompare(b.ar, 'ar')
+        : a.fr.localeCompare(b.fr, 'fr'),
+    );
+    return sorted.map((commune) => ({
+      value: commune.fr,
+      label: getCommuneLabel(commune, locale),
+      searchText: `${commune.fr} ${commune.ar}`,
+    }));
+  }, [activeWilaya, locale]);
+
+  const handleWilayaChange = (code: string) => {
+    setSelectedWilayaCode(code);
+    setSelectedCommune('');
+    setValue('venue', '', { shouldValidate: false });
+  };
+
+  const handleCommuneChange = (communeFr: string) => {
+    setSelectedCommune(communeFr);
+    if (!activeWilaya) return;
+    const communeObj = activeWilaya.communes.find((c) => c.fr === communeFr);
+    if (!communeObj) return;
+    const communeLabel = getCommuneLabel(communeObj, locale);
+    const wilayaLabel = getWilayaLabel(activeWilaya, locale);
+    const formatted =
+      locale === 'ar'
+        ? `${communeLabel}، ${wilayaLabel}`
+        : `${communeLabel}, ${wilayaLabel}`;
+    setValue('venue', formatted, { shouldValidate: true });
+  };
   const { data: bookedDates } = useQuery({
     queryKey: ['booked-event-dates'],
     queryFn: fetchBookedEventDates,
@@ -153,6 +210,8 @@ export function BookingPage() {
       });
       setSubmissionResult(result);
       reset();
+      setSelectedWilayaCode('');
+      setSelectedCommune('');
       notify({
         tone: 'success',
         title: t.booking.toastSuccessTitle,
@@ -350,15 +409,52 @@ export function BookingPage() {
 
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
-                        <Label htmlFor="venue">{t.booking.venue}</Label>
-                        <Input
-                          id="venue"
+                        <Label htmlFor="wilaya_select">
+                          {t.booking.wilayaLabel}
+                        </Label>
+                        <LuxurySelect
+                          id="wilaya_select"
+                          value={selectedWilayaCode}
+                          options={wilayaOptions}
+                          placeholder={t.booking.wilayaPlaceholder}
+                          searchable
+                          searchPlaceholder={t.booking.searchLocationPlaceholder}
+                          noResultsLabel={t.booking.noLocationMatch}
+                          onChange={handleWilayaChange}
                           className="mt-1.5"
-                          {...register('venue')}
                         />
-                        <FieldError message={errors.venue?.message} />
+                        <FieldError
+                          message={
+                            !selectedWilayaCode ? errors.venue?.message : undefined
+                          }
+                        />
                       </div>
 
+                      <div>
+                        <Label htmlFor="commune_select">
+                          {t.booking.communeLabel}
+                        </Label>
+                        <LuxurySelect
+                          id="commune_select"
+                          value={selectedCommune}
+                          options={communeOptions}
+                          disabled={!activeWilaya}
+                          placeholder={t.booking.communePlaceholder}
+                          searchable
+                          searchPlaceholder={t.booking.searchLocationPlaceholder}
+                          noResultsLabel={t.booking.noLocationMatch}
+                          onChange={handleCommuneChange}
+                          className="mt-1.5"
+                        />
+                        <FieldError
+                          message={
+                            selectedWilayaCode ? errors.venue?.message : undefined
+                          }
+                        />
+                      </div>
+                    </div>
+
+                    <div className="grid gap-5 sm:grid-cols-2">
                       <div>
                         <Label htmlFor="package_id">
                           {t.booking.packageLabel}
@@ -376,22 +472,22 @@ export function BookingPage() {
                         />
                         <FieldError message={errors.package_id?.message} />
                       </div>
-                    </div>
 
-                    <div>
-                      <Label htmlFor="estimated_budget">
-                        {t.booking.budgetLabel}
-                      </Label>
-                      <Input
-                        id="estimated_budget"
-                        type="number"
-                        dir="ltr"
-                        min="0"
-                        step="5000"
-                        className="mt-1.5"
-                        {...register('estimated_budget')}
-                      />
-                      <FieldError message={errors.estimated_budget?.message} />
+                      <div>
+                        <Label htmlFor="estimated_budget">
+                          {t.booking.budgetLabel}
+                        </Label>
+                        <Input
+                          id="estimated_budget"
+                          type="number"
+                          dir="ltr"
+                          min="0"
+                          step="5000"
+                          className="mt-1.5"
+                          {...register('estimated_budget')}
+                        />
+                        <FieldError message={errors.estimated_budget?.message} />
+                      </div>
                     </div>
 
                     <div>

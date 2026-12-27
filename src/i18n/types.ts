@@ -221,6 +221,12 @@ export interface Translations {
     eventType: string;
     eventDate: string;
     venue: string;
+    wilayaLabel: string;
+    wilayaPlaceholder: string;
+    communeLabel: string;
+    communePlaceholder: string;
+    searchLocationPlaceholder: string;
+    noLocationMatch: string;
     packageLabel: string;
     packageCustomOption: string;
     budgetLabel: string;
