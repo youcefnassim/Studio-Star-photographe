@@ -12,6 +12,7 @@ import {
   FolderKanban,
   ImagePlus,
   Plus,
+  RotateCcw,
 } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { SignedMediaImage } from '@/components/media/SignedMediaImage';
@@ -333,8 +334,13 @@ export function AdminAlbumsPage() {
                           Boolean(album.cover_media_id) && coverUrlsQuery.isLoading
                         }
                       />
-                      <div className="absolute top-3 left-3">
-                        <Badge tone={meta.tone}>{meta.label}</Badge>
+                      <div className="absolute top-3 start-3">
+                        <Badge
+                          tone={meta.tone}
+                          className="bg-white/95 shadow-sm backdrop-blur-xs"
+                        >
+                          {meta.label}
+                        </Badge>
                       </div>
                     </div>
 
@@ -420,6 +426,18 @@ export function AdminAlbumsPage() {
                             }
                           >
                             Dépublier
+                          </Button>
+                        )}
+                        {album.status === 'archived' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                            onClick={() =>
+                              setPublishTarget({ album, nextStatus: 'draft' })
+                            }
+                          >
+                            Restaurer
                           </Button>
                         )}
                         {album.status !== 'archived' && (
