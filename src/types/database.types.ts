@@ -742,6 +742,72 @@ export interface Database {
         };
         Relationships: [];
       };
+      album_selections: {
+        Row: {
+          id: string;
+          album_id: string;
+          client_id: string;
+          submitted_by: string | null;
+          media_ids: string[];
+          client_note: string | null;
+          status: 'submitted' | 'approved';
+          submitted_at: string;
+        };
+        Insert: {
+          id?: string;
+          album_id: string;
+          client_id: string;
+          submitted_by?: string | null;
+          media_ids: string[];
+          client_note?: string | null;
+          status?: 'submitted' | 'approved';
+          submitted_at?: string;
+        };
+        Update: {
+          media_ids?: string[];
+          client_note?: string | null;
+          status?: 'submitted' | 'approved';
+          submitted_at?: string;
+        };
+        Relationships: [];
+      };
+      event_contracts: {
+        Row: {
+          id: string;
+          event_id: string;
+          client_id: string;
+          contract_data: Record<string, unknown>;
+          is_sent_to_client: boolean;
+          client_signed_name: string | null;
+          client_signed_at: string | null;
+          client_signed_by: string | null;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          event_id: string;
+          client_id: string;
+          contract_data: Record<string, unknown>;
+          is_sent_to_client?: boolean;
+          client_signed_name?: string | null;
+          client_signed_at?: string | null;
+          client_signed_by?: string | null;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          contract_data?: Record<string, unknown>;
+          is_sent_to_client?: boolean;
+          client_signed_name?: string | null;
+          client_signed_at?: string | null;
+          client_signed_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: {
@@ -776,6 +842,10 @@ export interface Database {
           total_paid: number;
           remaining_balance: number;
         }>;
+      };
+      get_booked_event_dates: {
+        Args: Record<PropertyKey, never>;
+        Returns: Array<{ event_date: string }>;
       };
     };
     Enums: Record<string, never>;

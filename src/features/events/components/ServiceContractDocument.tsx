@@ -37,8 +37,10 @@ function formatDzdValue(raw: string): string | null {
 
 export function ServiceContractDocument({
   data,
+  clientSignature,
 }: {
   data: ServiceContractData;
+  clientSignature?: { name: string; signedAt: string } | null;
 }) {
   const totalNum = Number(data.totalAmountDzd);
   const depositNum = Number(data.depositAmountDzd);
@@ -339,10 +341,21 @@ export function ServiceContractDocument({
               <p className="font-display text-xs font-bold text-obsidian sm:text-base">
                 Signature du Client
               </p>
-              <div className="mt-2 flex h-20 items-end justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24">
-                <span className="text-[11px] text-stone-gray">
-                  « Lu et approuvé »
-                </span>
+              <div className="mt-2 flex h-20 flex-col items-center justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24">
+                {clientSignature ? (
+                  <>
+                    <span className="font-display text-sm font-semibold italic text-obsidian">
+                      {clientSignature.name}
+                    </span>
+                    <span className="mt-0.5 text-[10px] text-success">
+                      Signé électroniquement · {formatDisplayDate(clientSignature.signedAt)}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-[11px] text-stone-gray">
+                    « Lu et approuvé »
+                  </span>
+                )}
               </div>
             </div>
           </div>

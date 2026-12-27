@@ -34,6 +34,7 @@ import {
   updateAdminAlbum,
   type EnrichedAlbumRow,
 } from '@/features/albums/services/adminAlbumsService';
+import { fetchAdminAlbumSelections } from '@/features/client/services/albumSelectionService';
 import { fetchAdminEvents } from '@/features/events/services/adminEventsService';
 import { useSignedMediaUrls } from '@/features/media/hooks/useSignedMediaUrls';
 import { useAuth } from '@/hooks/useAuth';
@@ -87,6 +88,25 @@ export function AdminAlbumsPage() {
   const coverIds = (albumsQuery.data ?? [])
     .map((a) => a.cover_media_id)
     .filter((id): id is string => Boolean(id));
+
+  const albumIds = useMemo(
+    () => (albumsQuery.data ?? []).map((a) => a.id),
+    [albumsQuery.data],
+  );
+
+  const selectionsQuery = useQuery({
+    queryKey: ['admin-album-selections', albumIds],
+    queryFn: () => fetchAdminAlbumSelections(albumIds),
+    enabled: albumIds.length > 0,
+  });
+
+  const selectionCountByAlbum = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const sel of selectionsQuery.data ?? []) {
+      map.set(sel.album_id, (map.get(sel.album_id) ?? 0) + sel.media_ids.length);
+    }
+    return map;
+  }, [selectionsQuery.data]);
 
   const coverUrlsQuery = useSignedMediaUrls(coverIds, 'thumbnail');
 
@@ -334,6 +354,11 @@ export function AdminAlbumsPage() {
                         <Badge tone="ivory">{album.mediaCount} média(s) prêt(s)</Badge>
                         {album.allow_download && (
                           <Badge tone="ivory">Téléchargement autorisé</Badge>
+                        )}
+                        {(selectionCountByAlbum.get(album.id) ?? 0) > 0 && (
+                          <Badge tone="success">
+                            Sélection client : {selectionCountByAlbum.get(album.id)} photo(s)
+                          </Badge>
                         )}
                       </div>
                     </div>

@@ -115,11 +115,14 @@ html[dir="rtl"] * {
   }
 
   #photostar-printable-contract,
-  #photostar-printable-contract * {
+  #photostar-printable-contract *,
+  #photostar-printable-receipt,
+  #photostar-printable-receipt * {
     visibility: visible;
   }
 
-  #photostar-printable-contract {
+  #photostar-printable-contract,
+  #photostar-printable-receipt {
     position: fixed;
     left: 0;
     top: 0;

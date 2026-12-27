@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   CalendarDays,
+  CheckCircle2,
   CreditCard,
   FileText,
   FolderOpen,
   MapPin,
+  PenLine,
 } from 'lucide-react';
 import { ROUTES, routeBuilders } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
@@ -20,11 +22,24 @@ import {
   CardTitle,
 } from '@/components/ui/Card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
+import { Input, Label } from '@/components/ui/FormControls';
+import { Modal } from '@/components/ui/Modal';
 import { StatCard } from '@/components/ui/StatCard';
 import { fetchClientEventDetail } from '@/features/client/services/clientPortalService';
 import { EventContractModal } from '@/features/events/components/EventContractModal';
+import { ServiceContractDocument } from '@/features/events/components/ServiceContractDocument';
+import {
+  fetchEventContract,
+  signEventContract,
+} from '@/features/events/services/contractService';
+import type { ServiceContractData } from '@/features/events/utils/contractDefaults';
+import {
+  PaymentReceiptModal,
+  type ReceiptPaymentData,
+} from '@/features/payments/components/PaymentReceiptModal';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
+import { useToast } from '@/hooks/useToast';
 import { formatPriceDZD } from '@/utils/format';
 import {
   EVENT_STATUS_META,
@@ -34,14 +49,57 @@ import {
 
 export function ClientEventDetailPage() {
   const { eventId = '' } = useParams<{ eventId: string }>();
-  const { clientMemberships } = useAuth();
+  const { user, profile, clientMemberships } = useAuth();
   const { locale, t } = useI18n();
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
   const [contractOpen, setContractOpen] = useState(false);
+  const [signModalOpen, setSignModalOpen] = useState(false);
+  const [signedName, setSignedName] = useState(profile?.full_name ?? '');
+  const [agreedTerms, setAgreedTerms] = useState(false);
+  const [receiptPayment, setReceiptPayment] =
+    useState<ReceiptPaymentData | null>(null);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client-event-detail', eventId],
     queryFn: () => fetchClientEventDetail(eventId),
     enabled: Boolean(eventId),
+  });
+
+  const contractQuery = useQuery({
+    queryKey: ['client-event-contract', eventId],
+    queryFn: () => fetchEventContract(eventId),
+    enabled: Boolean(eventId),
+  });
+
+  const signMutation = useMutation({
+    mutationFn: () => {
+      if (!contractQuery.data?.id || !user?.id) {
+        throw new Error('Contrat introuvable.');
+      }
+      return signEventContract({
+        contractId: contractQuery.data.id,
+        signedName,
+        signedBy: user.id,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['client-event-contract', eventId],
+      });
+      setSignModalOpen(false);
+      notify({
+        tone: 'success',
+        title: 'Contrat signé électroniquement',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'Erreur',
+      });
+    },
   });
 
   if (isLoading) return <LoadingState rows={4} />;
@@ -196,9 +254,26 @@ export function ClientEventDetailPage() {
                         {pay.reference ? ` · ${pay.reference}` : ''}
                       </p>
                     </div>
-                    <Badge tone={PAYMENT_STATUS_META[pay.status].tone}>
-                      {t.statuses.payment[pay.status]}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      {pay.status === 'paid' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() =>
+                            setReceiptPayment({
+                              ...pay,
+                              clientName: clientMemberships[0]?.coupleTitle ?? '',
+                              eventTitle: event.title,
+                            })
+                          }
+                        >
+                          Reçu PDF
+                        </Button>
+                      )}
+                      <Badge tone={PAYMENT_STATUS_META[pay.status].tone}>
+                        {t.statuses.payment[pay.status]}
+                      </Badge>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -206,6 +281,55 @@ export function ClientEventDetailPage() {
           </CardContent>
         </Card>
       </div>
+
+      {contractQuery.data && (
+        <Card>
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+            <div>
+              <CardTitle className="inline-flex items-center gap-2">
+                <FileText className="h-4 w-4 text-champagne-deep" />
+                Contrat de prestation officiel
+              </CardTitle>
+              <CardDescription>
+                {contractQuery.data.client_signed_at
+                  ? `Signé électroniquement par ${contractQuery.data.client_signed_name} le ${formatDateFr(contractQuery.data.client_signed_at, locale)}`
+                  : 'En attente de votre signature électronique'}
+              </CardDescription>
+            </div>
+            <div className="flex items-center gap-2">
+              {contractQuery.data.client_signed_at ? (
+                <Badge tone="success">
+                  <CheckCircle2 className="me-1 h-3.5 w-3.5" />
+                  Signé
+                </Badge>
+              ) : (
+                <Button
+                  variant="champagne"
+                  size="sm"
+                  leftIcon={<PenLine className="h-3.5 w-3.5" />}
+                  onClick={() => setSignModalOpen(true)}
+                >
+                  Signer le contrat
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            <ServiceContractDocument
+              data={contractQuery.data.contract_data as unknown as ServiceContractData}
+              clientSignature={
+                contractQuery.data.client_signed_at &&
+                contractQuery.data.client_signed_name
+                  ? {
+                      name: contractQuery.data.client_signed_name,
+                      signedAt: contractQuery.data.client_signed_at,
+                    }
+                  : null
+              }
+            />
+          </CardContent>
+        </Card>
+      )}
 
       <EventContractModal
         open={contractOpen}
@@ -221,6 +345,65 @@ export function ClientEventDetailPage() {
           totalAmountDzd: String(financialSummary.agreed_price),
           depositAmountDzd: String(financialSummary.total_paid),
         }}
+      />
+
+      <Modal
+        open={signModalOpen}
+        onClose={() => setSignModalOpen(false)}
+        title="Signer électroniquement le contrat"
+        size="md"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!agreedTerms || signedName.trim().length < 2) return;
+            signMutation.mutate();
+          }}
+        >
+          <div>
+            <Label htmlFor="sign-full-name">Nom complet du signataire *</Label>
+            <Input
+              id="sign-full-name"
+              required
+              value={signedName}
+              onChange={(e) => setSignedName(e.target.value)}
+              className="mt-1.5"
+            />
+          </div>
+          <label className="flex cursor-pointer items-start gap-2.5 text-xs text-obsidian/85">
+            <input
+              type="checkbox"
+              required
+              checked={agreedTerms}
+              onChange={(e) => setAgreedTerms(e.target.checked)}
+              className="mt-0.5 accent-champagne"
+            />
+            <span>
+              « Lu et approuvé » — Je confirme avoir pris connaissance de
+              l’ensemble des conditions du contrat et les accepter.
+            </span>
+          </label>
+          <div className="flex justify-end gap-3 border-t border-border-light pt-4">
+            <Button variant="outline" onClick={() => setSignModalOpen(false)}>
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              variant="champagne"
+              disabled={!agreedTerms || signedName.trim().length < 2}
+              isLoading={signMutation.isPending}
+              leftIcon={<PenLine className="h-3.5 w-3.5" />}
+            >
+              Valider ma signature
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <PaymentReceiptModal
+        payment={receiptPayment}
+        onClose={() => setReceiptPayment(null)}
       />
     </div>
   );

@@ -15,6 +15,8 @@ import {
 import { ROUTES, routeBuilders } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
+import { WhatsAppIcon } from '@/components/ui/SocialIcons';
+import { buildWhatsAppUrl } from '@/utils/whatsapp';
 import {
   Card,
   CardContent,
@@ -217,6 +219,20 @@ export function AdminEventDetailPage() {
         </div>
 
         <div className="flex flex-wrap gap-2.5">
+          {client?.phone && (
+            <a
+              href={buildWhatsAppUrl(
+                client.phone,
+                `Bonjour ${client.couple_title}, c’est Studio Photostar concernant votre événement « ${event.title} » prévu le ${formatDateFr(event.event_date)}.`,
+              )}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="inline-flex items-center gap-1.5 rounded-sm border border-[#25D366]/50 bg-[#25D366]/10 px-3 py-1.5 text-xs font-semibold text-obsidian transition-colors hover:bg-[#25D366]/20"
+            >
+              <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+              WhatsApp
+            </a>
+          )}
           <Button
             variant="outline"
             size="sm"

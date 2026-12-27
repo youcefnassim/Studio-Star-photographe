@@ -19,6 +19,8 @@ import {
   type LuxurySelectOption,
 } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
+import { WhatsAppIcon } from '@/components/ui/SocialIcons';
+import { buildWhatsAppUrl } from '@/utils/whatsapp';
 import {
   convertBookingToEventRpc,
   fetchAdminBookings,
@@ -331,6 +333,18 @@ export function AdminBookingsPage() {
                   >
                     <Phone className="h-3.5 w-3.5" />
                     {selectedBooking.phone}
+                  </a>
+                  <a
+                    href={buildWhatsAppUrl(
+                      selectedBooking.phone,
+                      `Bonjour ${selectedBooking.full_name}, c’est Studio Photostar concernant votre demande pour « ${selectedBooking.event_type} » le ${formatDateFr(selectedBooking.event_date)} (${selectedBooking.venue}).`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#25D366]/45 bg-[#25D366]/10 px-2.5 py-0.5 font-semibold text-obsidian transition-colors hover:bg-[#25D366]/20"
+                  >
+                    <WhatsAppIcon className="h-3.5 w-3.5 text-[#25D366]" />
+                    WhatsApp
                   </a>
                 </div>
               </div>

@@ -1,19 +1,29 @@
 import { useMemo, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { FileText, Printer } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { CheckCircle2, FileText, Printer, Send } from 'lucide-react';
+import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { Input, Label } from '@/components/ui/FormControls';
 import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { ServiceContractDocument } from '@/features/events/components/ServiceContractDocument';
 import {
+  fetchEventContract,
+  publishEventContract,
+} from '@/features/events/services/contractService';
+import {
   createDefaultContractData,
   type ServiceContractData,
 } from '@/features/events/utils/contractDefaults';
 import { fetchAdminEvents } from '@/features/events/services/adminEventsService';
+import { useAuth } from '@/hooks/useAuth';
+import { useToast } from '@/hooks/useToast';
 import { formatDateFr } from '@/utils/statusLabels';
 
 export function AdminContractsPage() {
+  const { user } = useAuth();
+  const { notify } = useToast();
+  const queryClient = useQueryClient();
   const [selectedEventId, setSelectedEventId] = useState<string>('manual');
   const [contract, setContract] = useState<ServiceContractData>(() =>
     createDefaultContractData(),
@@ -22,6 +32,47 @@ export function AdminContractsPage() {
   const eventsQuery = useQuery({
     queryKey: ['admin-events-for-contract'],
     queryFn: () => fetchAdminEvents(),
+  });
+
+  const existingContractQuery = useQuery({
+    queryKey: ['admin-event-contract', selectedEventId],
+    queryFn: () => fetchEventContract(selectedEventId),
+    enabled: selectedEventId !== 'manual',
+  });
+
+  const publishMutation = useMutation({
+    mutationFn: () => {
+      const found = (eventsQuery.data ?? []).find(
+        (ev) => ev.id === selectedEventId,
+      );
+      if (!found) {
+        throw new Error('Sélectionnez un événement existant avant de publier.');
+      }
+      return publishEventContract({
+        eventId: found.id,
+        clientId: found.client_id,
+        contractData: contract,
+        createdBy: user?.id ?? null,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['admin-event-contract', selectedEventId],
+      });
+      notify({
+        tone: 'success',
+        title: 'Contrat publié au couple',
+        description:
+          'Le client peut désormais le consulter et le signer depuis son espace privé.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Publication impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
   });
 
   const eventOptions = useMemo<LuxurySelectOption<string>[]>(() => {
@@ -78,15 +129,47 @@ export function AdminContractsPage() {
           </h1>
         </div>
 
-        <Button
-          variant="champagne"
-          size="sm"
-          leftIcon={<Printer className="h-4 w-4" />}
-          onClick={() => window.print()}
-        >
-          Imprimer / Enregistrer PDF
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {selectedEventId !== 'manual' && (
+            <Button
+              variant="obsidian"
+              size="sm"
+              leftIcon={<Send className="h-4 w-4" />}
+              isLoading={publishMutation.isPending}
+              onClick={() => publishMutation.mutate()}
+            >
+              Publier au client
+            </Button>
+          )}
+          <Button
+            variant="champagne"
+            size="sm"
+            leftIcon={<Printer className="h-4 w-4" />}
+            onClick={() => window.print()}
+          >
+            Imprimer / Enregistrer PDF
+          </Button>
+        </div>
       </div>
+
+      {existingContractQuery.data && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-champagne/40 bg-champagne/10 px-4 py-3 text-xs text-obsidian">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4 text-champagne-deep" />
+            <span>
+              Contrat déjà publié dans l’espace client.
+            </span>
+          </div>
+          {existingContractQuery.data.client_signed_at ? (
+            <Badge tone="success">
+              Signé par {existingContractQuery.data.client_signed_name} le{' '}
+              {formatDateFr(existingContractQuery.data.client_signed_at)}
+            </Badge>
+          ) : (
+            <Badge tone="warning">En attente de signature du couple</Badge>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-6 xl:grid-cols-12">
         {/* Paramètres du contrat */}
@@ -274,7 +357,18 @@ export function AdminContractsPage() {
 
         {/* Aperçu A4 en direct */}
         <div className="min-w-0 xl:col-span-7">
-          <ServiceContractDocument data={contract} />
+          <ServiceContractDocument
+            data={contract}
+            clientSignature={
+              existingContractQuery.data?.client_signed_at &&
+              existingContractQuery.data.client_signed_name
+                ? {
+                    name: existingContractQuery.data.client_signed_name,
+                    signedAt: existingContractQuery.data.client_signed_at,
+                  }
+                : null
+            }
+          />
         </div>
       </div>
     </div>

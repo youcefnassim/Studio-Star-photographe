@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
+import { useQuery } from '@tanstack/react-query';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarHeart, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { CalendarHeart, CheckCircle2, Info, ShieldCheck } from 'lucide-react';
 import { ROUTES } from '@/app/router/routes';
 import { useToast } from '@/hooks/useToast';
 import { Badge } from '@/components/ui/Badge';
@@ -27,6 +28,7 @@ import {
   type BookingFormValues,
 } from '@/features/bookings/schemas/bookingSchema';
 import {
+  fetchBookedEventDates,
   submitBookingRequest,
   type SubmitBookingResult,
 } from '@/features/bookings/services/bookingService';
@@ -81,6 +83,7 @@ export function BookingPage() {
 
   const {
     register,
+    control,
     handleSubmit,
     setValue,
     reset,
@@ -101,6 +104,15 @@ export function BookingPage() {
       website_url: '',
     },
   });
+
+  const watchedEventDate = useWatch({ control, name: 'event_date' });
+  const { data: bookedDates } = useQuery({
+    queryKey: ['booked-event-dates'],
+    queryFn: fetchBookedEventDates,
+    staleTime: 60_000,
+  });
+  const isDateBooked =
+    Boolean(watchedEventDate) && Boolean(bookedDates?.has(watchedEventDate));
 
   useEffect(() => {
     if (
@@ -301,6 +313,16 @@ export function BookingPage() {
                           {...register('event_date')}
                         />
                         <FieldError message={errors.event_date?.message} />
+                        {isDateBooked && (
+                          <p className="mt-1.5 flex items-start gap-1.5 rounded-sm border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-obsidian/85">
+                            <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
+                            <span>
+                              Date déjà très demandée : nous avons déjà un événement
+                              prévu ce jour-là, mais vous pouvez tout de même
+                              soumettre votre demande pour vérification d’équipe.
+                            </span>
+                          </p>
+                        )}
                       </div>
                     </div>
 

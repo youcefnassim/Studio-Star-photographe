@@ -8,6 +8,20 @@ export interface SubmitBookingMeta {
   turnstileToken?: string;
 }
 
+export async function fetchBookedEventDates(): Promise<Set<string>> {
+  const supabase = getSupabaseClient();
+  if (!supabase || !isSupabaseConfigured) {
+    return new Set();
+  }
+  const { data, error } = await supabase.rpc('get_booked_event_dates');
+  if (error || !data) {
+    return new Set();
+  }
+  return new Set(
+    (data as Array<{ event_date: string }>).map((row) => row.event_date),
+  );
+}
+
 export interface SubmitBookingResult {
   bookingId: string;
   status: 'pending';

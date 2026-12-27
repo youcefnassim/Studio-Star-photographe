@@ -1,13 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Heart, Images, Users } from 'lucide-react';
+import { CheckCircle2, Heart, Images, Send, Users } from 'lucide-react';
 import { ROUTES, routeBuilders } from '@/app/router/routes';
 import { PrivateMediaLightbox } from '@/components/gallery/PrivateMediaLightbox';
 import { SignedMediaImage } from '@/components/media/SignedMediaImage';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
+import { Label, Textarea } from '@/components/ui/FormControls';
+import { Modal } from '@/components/ui/Modal';
+import {
+  fetchClientAlbumSelections,
+  submitAlbumSelection,
+} from '@/features/client/services/albumSelectionService';
 import {
   fetchClientFavoritesList,
   toggleFavoriteMedia,
@@ -22,13 +28,23 @@ import { cn } from '@/utils/cn';
 type FavoriteTab = 'all' | 'mine' | 'partner';
 
 export function ClientFavoritesPage() {
-  const { user } = useAuth();
+  const { user, clientMemberships } = useAuth();
   const { t } = useI18n();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
+  const primaryClientId = clientMemberships[0]?.clientId ?? '';
+
   const [tab, setTab] = useState<FavoriteTab>('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [submitOpen, setSubmitOpen] = useState(false);
+  const [selectionNote, setSelectionNote] = useState('');
+
+  const selectionsQuery = useQuery({
+    queryKey: ['client-album-selections', primaryClientId],
+    queryFn: () => fetchClientAlbumSelections(primaryClientId),
+    enabled: Boolean(primaryClientId),
+  });
 
   const favQuery = useQuery({
     queryKey: ['client-favorites', user?.id],
@@ -75,6 +91,47 @@ export function ClientFavoritesPage() {
     [displayedEntries],
   );
 
+  const submitSelectionMutation = useMutation({
+    mutationFn: async () => {
+      if (!primaryClientId || !user?.id) return;
+      const byAlbum = new Map<string, string[]>();
+      for (const entry of displayedEntries) {
+        const list = byAlbum.get(entry.media.album_id) ?? [];
+        list.push(entry.media.id);
+        byAlbum.set(entry.media.album_id, list);
+      }
+      for (const [albumId, mediaIds] of byAlbum.entries()) {
+        await submitAlbumSelection({
+          albumId,
+          clientId: primaryClientId,
+          submittedBy: user.id,
+          mediaIds,
+          clientNote: selectionNote,
+        });
+      }
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({
+        queryKey: ['client-album-selections'],
+      });
+      setSubmitOpen(false);
+      setSelectionNote('');
+      notify({
+        tone: 'success',
+        title: 'Sélection validée pour le studio',
+        description:
+          'Votre sélection de photos favorites a été transmise à votre photographe / monteur.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : 'Erreur',
+      });
+    },
+  });
+
   const thumbUrlsQuery = useSignedMediaUrls(
     displayedEntries.map((e) => e.media.id),
     'thumbnail',
@@ -115,12 +172,34 @@ export function ClientFavoritesPage() {
             {t.client.favoritesSubtitle}
           </p>
         </div>
-        <Link to={ROUTES.CLIENT_ALBUMS}>
-          <Button variant="outline" size="sm" leftIcon={<Images className="h-3.5 w-3.5" />}>
-            {t.client.browseAlbumsBtn}
-          </Button>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {displayedEntries.length > 0 && primaryClientId && (
+            <Button
+              variant="champagne"
+              size="sm"
+              leftIcon={<Send className="h-3.5 w-3.5" />}
+              onClick={() => setSubmitOpen(true)}
+            >
+              Valider ma sélection ({displayedEntries.length})
+            </Button>
+          )}
+          <Link to={ROUTES.CLIENT_ALBUMS}>
+            <Button variant="outline" size="sm" leftIcon={<Images className="h-3.5 w-3.5" />}>
+              {t.client.browseAlbumsBtn}
+            </Button>
+          </Link>
+        </div>
       </div>
+
+      {(selectionsQuery.data ?? []).length > 0 && (
+        <div className="flex items-center gap-2.5 rounded-md border border-success/35 bg-success/10 px-4 py-3 text-xs text-obsidian">
+          <CheckCircle2 className="h-4 w-4 shrink-0 text-success" />
+          <span>
+            Sélection transmise au studio ({selectionsQuery.data!.reduce((acc, s) => acc + s.media_ids.length, 0)}{' '}
+            photo(s) validée(s) pour votre album).
+          </span>
+        </div>
+      )}
 
       {/* Onglets de sélection */}
       <div className="flex flex-wrap gap-2">
@@ -260,6 +339,45 @@ export function ClientFavoritesPage() {
         onClose={() => setLightboxIndex(null)}
         onSelectIndex={setLightboxIndex}
       />
+
+      <Modal
+        open={submitOpen}
+        onClose={() => setSubmitOpen(false)}
+        title="Valider votre sélection pour l’album"
+        description={`${displayedEntries.length} photo(s) sélectionnée(s) seront transmises au studio pour la mise en page / impression.`}
+        size="md"
+      >
+        <form
+          className="space-y-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitSelectionMutation.mutate();
+          }}
+        >
+          <div>
+            <Label htmlFor="selection-note">Remarque pour le studio (optionnel)</Label>
+            <Textarea
+              id="selection-note"
+              value={selectionNote}
+              onChange={(e) => setSelectionNote(e.target.value)}
+              className="mt-1.5"
+            />
+          </div>
+          <div className="flex justify-end gap-3 border-t border-border-light pt-4">
+            <Button variant="outline" onClick={() => setSubmitOpen(false)}>
+              Annuler
+            </Button>
+            <Button
+              type="submit"
+              variant="champagne"
+              isLoading={submitSelectionMutation.isPending}
+              leftIcon={<Send className="h-3.5 w-3.5" />}
+            >
+              Transmettre la sélection
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

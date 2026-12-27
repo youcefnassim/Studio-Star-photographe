@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CalendarDays, Eye, Plus, Search } from 'lucide-react';
+import { CalendarDays, CalendarRange, Eye, List, Plus, Search } from 'lucide-react';
 import { routeBuilders } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -17,6 +17,7 @@ import {
 import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import { fetchAdminClients } from '@/features/clients/services/adminClientsService';
+import { EventsCalendarView } from '@/features/events/components/EventsCalendarView';
 import {
   eventFormSchema,
   type EventFormValues,
@@ -43,6 +44,7 @@ export function AdminEventsPage() {
 
   const [statusFilter, setStatusFilter] = useState<EventStatus | 'all'>('all');
   const [search, setSearch] = useState('');
+  const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [createOpen, setCreateOpen] = useState(false);
 
   const { data: events, isLoading, isError, error, refetch } = useQuery({
@@ -182,12 +184,41 @@ export function AdminEventsPage() {
           />
         </div>
 
-        <div className="sm:w-56">
-          <LuxurySelect
-            value={statusFilter}
-            options={statusFilterOptions}
-            onChange={(val) => setStatusFilter(val)}
-          />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex rounded-sm border border-border-light bg-white p-0.5 shadow-xs">
+            <button
+              type="button"
+              onClick={() => setViewMode('list')}
+              className={`inline-flex items-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                viewMode === 'list'
+                  ? 'bg-obsidian text-champagne'
+                  : 'text-stone-gray hover:text-obsidian'
+              }`}
+            >
+              <List className="h-3.5 w-3.5" />
+              Liste
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('calendar')}
+              className={`inline-flex items-center gap-1.5 rounded-xs px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                viewMode === 'calendar'
+                  ? 'bg-obsidian text-champagne'
+                  : 'text-stone-gray hover:text-obsidian'
+              }`}
+            >
+              <CalendarRange className="h-3.5 w-3.5" />
+              Calendrier
+            </button>
+          </div>
+
+          <div className="sm:w-56">
+            <LuxurySelect
+              value={statusFilter}
+              options={statusFilterOptions}
+              onChange={(val) => setStatusFilter(val)}
+            />
+          </div>
         </div>
       </div>
 
@@ -204,7 +235,11 @@ export function AdminEventsPage() {
         />
       )}
 
-      {!isLoading && !isError && events && events.length === 0 && (
+      {!isLoading && !isError && events && viewMode === 'calendar' && (
+        <EventsCalendarView events={events} />
+      )}
+
+      {!isLoading && !isError && events && viewMode === 'list' && events.length === 0 && (
         <EmptyState
           icon={<CalendarDays className="h-5 w-5" />}
           title="Aucun événement trouvé"
@@ -216,7 +251,7 @@ export function AdminEventsPage() {
         />
       )}
 
-      {!isLoading && !isError && events && events.length > 0 && (
+      {!isLoading && !isError && events && viewMode === 'list' && events.length > 0 && (
         <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
           <table className="w-full min-w-[740px] text-left text-sm">
             <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">

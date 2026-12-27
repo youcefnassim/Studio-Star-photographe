@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, CreditCard, Plus, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2, CreditCard, FileText, Plus, RotateCcw, XCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -18,6 +18,10 @@ import { Modal } from '@/components/ui/Modal';
 import { StatCard } from '@/components/ui/StatCard';
 import { fetchAdminClients } from '@/features/clients/services/adminClientsService';
 import { fetchAdminEvents } from '@/features/events/services/adminEventsService';
+import {
+  PaymentReceiptModal,
+  type ReceiptPaymentData,
+} from '@/features/payments/components/PaymentReceiptModal';
 import {
   manualPaymentSchema,
   type ManualPaymentValues,
@@ -50,6 +54,8 @@ export function AdminPaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | 'all'>('all');
   const [methodFilter, setMethodFilter] = useState<PaymentMethod | 'all'>('all');
   const [createOpen, setCreateOpen] = useState(false);
+  const [receiptPayment, setReceiptPayment] =
+    useState<ReceiptPaymentData | null>(null);
   const [pendingAction, setPendingAction] = useState<{
     payment: EnrichedPaymentRow;
     nextStatus: 'paid' | 'refunded' | 'cancelled';
@@ -359,55 +365,67 @@ export function AdminPaymentsPage() {
                       <Badge tone={meta.tone}>{meta.label}</Badge>
                     </td>
                     <td className="px-4 py-3.5 text-right">
-                      {canWrite && (
-                        <div className="inline-flex items-center gap-1.5">
-                          {pay.status === 'pending' && (
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              leftIcon={<CheckCircle2 className="h-3.5 w-3.5 text-success" />}
-                              onClick={() =>
-                                setPendingAction({
-                                  payment: pay,
-                                  nextStatus: 'paid',
-                                })
-                              }
-                            >
-                              Encaisser
-                            </Button>
-                          )}
-                          {pay.status === 'paid' && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              leftIcon={<RotateCcw className="h-3.5 w-3.5 text-danger" />}
-                              onClick={() =>
-                                setPendingAction({
-                                  payment: pay,
-                                  nextStatus: 'refunded',
-                                })
-                              }
-                            >
-                              Rembourser
-                            </Button>
-                          )}
-                          {(pay.status === 'pending' || pay.status === 'paid') && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              leftIcon={<XCircle className="h-3.5 w-3.5 text-stone-gray" />}
-                              onClick={() =>
-                                setPendingAction({
-                                  payment: pay,
-                                  nextStatus: 'cancelled',
-                                })
-                              }
-                            >
-                              Annuler
-                            </Button>
-                          )}
-                        </div>
-                      )}
+                      <div className="inline-flex items-center gap-1.5">
+                        {pay.status === 'paid' && (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            leftIcon={<FileText className="h-3.5 w-3.5 text-champagne-deep" />}
+                            onClick={() => setReceiptPayment(pay)}
+                          >
+                            Reçu PDF
+                          </Button>
+                        )}
+                        {canWrite && (
+                          <>
+                            {pay.status === 'pending' && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                leftIcon={<CheckCircle2 className="h-3.5 w-3.5 text-success" />}
+                                onClick={() =>
+                                  setPendingAction({
+                                    payment: pay,
+                                    nextStatus: 'paid',
+                                  })
+                                }
+                              >
+                                Encaisser
+                              </Button>
+                            )}
+                            {pay.status === 'paid' && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                leftIcon={<RotateCcw className="h-3.5 w-3.5 text-danger" />}
+                                onClick={() =>
+                                  setPendingAction({
+                                    payment: pay,
+                                    nextStatus: 'refunded',
+                                  })
+                                }
+                              >
+                                Rembourser
+                              </Button>
+                            )}
+                            {(pay.status === 'pending' || pay.status === 'paid') && (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                leftIcon={<XCircle className="h-3.5 w-3.5 text-stone-gray" />}
+                                onClick={() =>
+                                  setPendingAction({
+                                    payment: pay,
+                                    nextStatus: 'cancelled',
+                                  })
+                                }
+                              >
+                                Annuler
+                              </Button>
+                            )}
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -592,6 +610,10 @@ export function AdminPaymentsPage() {
             status: pendingAction.nextStatus,
           });
         }}
+      />
+      <PaymentReceiptModal
+        payment={receiptPayment}
+        onClose={() => setReceiptPayment(null)}
       />
     </div>
   );
