@@ -23,7 +23,7 @@ export function Label({
 }
 
 const baseFieldClass =
-  'w-full rounded-sm border border-border-light bg-white px-3.5 py-2.5 text-sm text-obsidian placeholder:text-stone-gray transition-colors focus:border-champagne focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60';
+  'w-full min-w-0 max-w-full rounded-sm border border-border-light bg-white px-3.5 py-2.5 text-sm text-obsidian placeholder:text-stone-gray transition-colors focus:border-champagne focus:outline-none disabled:cursor-not-allowed disabled:bg-surface-muted disabled:opacity-60';
 
 export const Input = forwardRef<
   HTMLInputElement,

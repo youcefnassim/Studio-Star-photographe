@@ -19,7 +19,7 @@ export function Card({
   return (
     <div
       className={cn(
-        'rounded-md border transition-colors',
+        'min-w-0 max-w-full rounded-md border transition-colors',
         SURFACE_CLASSES[surface],
         className,
       )}

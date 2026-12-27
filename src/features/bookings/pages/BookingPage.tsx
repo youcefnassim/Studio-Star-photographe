@@ -319,7 +319,7 @@ export function BookingPage() {
                     </div>
 
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="full_name">{t.booking.fullName}</Label>
                         <Input
                           id="full_name"
@@ -329,7 +329,7 @@ export function BookingPage() {
                         <FieldError message={errors.full_name?.message} />
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="partner_name">
                           {t.booking.partnerName}
                         </Label>
@@ -343,7 +343,7 @@ export function BookingPage() {
                     </div>
 
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="email">{t.booking.email}</Label>
                         <Input
                           id="email"
@@ -355,7 +355,7 @@ export function BookingPage() {
                         <FieldError message={errors.email?.message} />
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="phone">{t.booking.phone}</Label>
                         <Input
                           id="phone"
@@ -369,7 +369,7 @@ export function BookingPage() {
                     </div>
 
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="event_type">{t.booking.eventType}</Label>
                         <LuxurySelect
                           id="event_type"
@@ -385,7 +385,7 @@ export function BookingPage() {
                         <FieldError message={errors.event_type?.message} />
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="event_date">{t.booking.eventDate}</Label>
                         <Input
                           id="event_date"
@@ -408,7 +408,7 @@ export function BookingPage() {
                     </div>
 
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="wilaya_select">
                           {t.booking.wilayaLabel}
                         </Label>
@@ -430,7 +430,7 @@ export function BookingPage() {
                         />
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="commune_select">
                           {t.booking.communeLabel}
                         </Label>
@@ -455,7 +455,7 @@ export function BookingPage() {
                     </div>
 
                     <div className="grid gap-5 sm:grid-cols-2">
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="package_id">
                           {t.booking.packageLabel}
                         </Label>
@@ -473,7 +473,7 @@ export function BookingPage() {
                         <FieldError message={errors.package_id?.message} />
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <Label htmlFor="estimated_budget">
                           {t.booking.budgetLabel}
                         </Label>
@@ -515,6 +515,7 @@ export function BookingPage() {
                         type="submit"
                         variant="champagne"
                         size="lg"
+                        className="w-full sm:w-auto"
                         isLoading={isSubmitting}
                         leftIcon={<CalendarHeart className="h-4 w-4" />}
                       >
