@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isSupabaseConfigured } from '@/lib/env';
-import { getSupabaseClient } from '@/lib/supabase/client';
+import { getSupabaseClient, requireSupabaseClient } from '@/lib/supabase/client';
 
 const PREVIEW_STORAGE_KEY = 'studio-photostar-reviews-preview';
 
@@ -11,6 +11,10 @@ export interface PublicReview {
   rating: number;
   quote: string;
   created_at: string;
+}
+
+export interface AdminReviewRow extends PublicReview {
+  is_approved: boolean;
 }
 
 export const reviewSubmissionSchema = z.object({
@@ -120,5 +124,46 @@ export async function submitPublicReview(
   }
 
   return { mode: 'moderated' };
+}
+
+export async function fetchAdminReviews(): Promise<AdminReviewRow[]> {
+  const supabase = requireSupabaseClient();
+  const { data, error } = await supabase
+    .from('testimonials')
+    .select('id, author_name, event_label, rating, quote, is_approved, created_at')
+    .order('is_approved', { ascending: true })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw error;
+  }
+  return (data ?? []) as AdminReviewRow[];
+}
+
+export async function setReviewApproval(
+  reviewId: string,
+  isApproved: boolean,
+): Promise<void> {
+  const supabase = requireSupabaseClient();
+  const { error } = await supabase
+    .from('testimonials')
+    .update({ is_approved: isApproved })
+    .eq('id', reviewId);
+
+  if (error) {
+    throw error;
+  }
+}
+
+export async function deleteAdminReview(reviewId: string): Promise<void> {
+  const supabase = requireSupabaseClient();
+  const { error } = await supabase
+    .from('testimonials')
+    .delete()
+    .eq('id', reviewId);
+
+  if (error) {
+    throw error;
+  }
 }
 

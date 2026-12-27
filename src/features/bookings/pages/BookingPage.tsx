@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
@@ -19,9 +19,9 @@ import {
   FieldError,
   Input,
   Label,
-  Select,
   Textarea,
 } from '@/components/ui/FormControls';
+import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import {
   BOOKING_EVENT_TYPES,
   bookingFormSchema,
@@ -106,6 +106,28 @@ export function BookingPage() {
   });
 
   const watchedEventDate = useWatch({ control, name: 'event_date' });
+  const watchedEventType = useWatch({ control, name: 'event_type' }) ?? defaultEventType;
+  const watchedPackageId = useWatch({ control, name: 'package_id' }) ?? '';
+
+  const eventTypeOptions = useMemo<LuxurySelectOption<string>[]>(
+    () =>
+      BOOKING_EVENT_TYPES.map((type) => ({
+        value: type,
+        label: EVENT_TYPE_LABELS[type][locale],
+      })),
+    [locale],
+  );
+
+  const packageOptions = useMemo<LuxurySelectOption<string>[]>(
+    () => [
+      { value: '', label: t.booking.packageCustomOption },
+      ...selectablePackages.map((pkg) => ({
+        value: pkg.id,
+        label: `${pkg.name} (${formatPriceDZD(pkg.indicative_price, locale)})`,
+      })),
+    ],
+    [locale, selectablePackages, t.booking.packageCustomOption],
+  );
   const { data: bookedDates } = useQuery({
     queryKey: ['booked-event-dates'],
     queryFn: fetchBookedEventDates,
@@ -290,17 +312,17 @@ export function BookingPage() {
                     <div className="grid gap-5 sm:grid-cols-2">
                       <div>
                         <Label htmlFor="event_type">{t.booking.eventType}</Label>
-                        <Select
+                        <LuxurySelect
                           id="event_type"
+                          value={watchedEventType}
+                          options={eventTypeOptions}
+                          onChange={(val) =>
+                            setValue('event_type', val as BookingFormValues['event_type'], {
+                              shouldValidate: true,
+                            })
+                          }
                           className="mt-1.5"
-                          {...register('event_type')}
-                        >
-                          {BOOKING_EVENT_TYPES.map((type) => (
-                            <option key={type} value={type}>
-                              {EVENT_TYPE_LABELS[type][locale]}
-                            </option>
-                          ))}
-                        </Select>
+                        />
                         <FieldError message={errors.event_type?.message} />
                       </div>
 
@@ -341,20 +363,17 @@ export function BookingPage() {
                         <Label htmlFor="package_id">
                           {t.booking.packageLabel}
                         </Label>
-                        <Select
+                        <LuxurySelect
                           id="package_id"
+                          value={watchedPackageId}
+                          options={packageOptions}
+                          onChange={(val) =>
+                            setValue('package_id', val, {
+                              shouldValidate: true,
+                            })
+                          }
                           className="mt-1.5"
-                          {...register('package_id')}
-                        >
-                          <option value="">
-                            {t.booking.packageCustomOption}
-                          </option>
-                          {selectablePackages.map((pkg) => (
-                            <option key={pkg.id} value={pkg.id}>
-                              {pkg.name} ({formatPriceDZD(pkg.indicative_price, locale)})
-                            </option>
-                          ))}
-                        </Select>
+                        />
                         <FieldError message={errors.package_id?.message} />
                       </div>
                     </div>

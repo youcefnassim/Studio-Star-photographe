@@ -1,10 +1,12 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  CheckCircle2,
   Eye,
   EyeOff,
   ImagePlus,
   Images,
+  MessageSquareQuote,
   RotateCcw,
   Star,
   Trash2,
@@ -32,6 +34,11 @@ import {
   upsertSiteMediaSlot,
   type SiteMediaSlotKey,
 } from '@/features/public/services/siteMediaService';
+import {
+  deleteAdminReview,
+  fetchAdminReviews,
+  setReviewApproval,
+} from '@/features/public/services/reviewsService';
 import type { PortfolioCategorySlug } from '@/features/public/types/public.types';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
@@ -73,6 +80,44 @@ export function AdminPortfolioPage() {
   const { data: siteSlots } = useQuery({
     queryKey: ['site-media-slots'],
     queryFn: fetchSiteMediaSlots,
+  });
+
+  const reviewsQuery = useQuery({
+    queryKey: ['admin-public-reviews'],
+    queryFn: fetchAdminReviews,
+  });
+
+  const reviewApprovalMutation = useMutation({
+    mutationFn: ({ id, approved }: { id: string; approved: boolean }) =>
+      setReviewApproval(id, approved),
+    onSuccess: async (_data, vars) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-public-reviews'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-reviews'] }),
+      ]);
+      notify({
+        tone: 'success',
+        title: vars.approved ? 'Avis publié sur le site' : 'Avis masqué',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Erreur de modération',
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
+  });
+
+  const reviewDeleteMutation = useMutation({
+    mutationFn: deleteAdminReview,
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin-public-reviews'] }),
+        queryClient.invalidateQueries({ queryKey: ['public-reviews'] }),
+      ]);
+      notify({ tone: 'info', title: 'Avis supprimé' });
+    },
   });
 
   const invalidatePortfolio = async () => {
@@ -582,6 +627,91 @@ export function AdminPortfolioPage() {
           ))}
         </div>
       )}
+
+      {/* Modération des avis clients */}
+      <Card>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <MessageSquareQuote className="h-5 w-5 text-champagne-deep" />
+            Avis clients (Modération)
+          </CardTitle>
+          <Badge tone="champagne">
+            {(reviewsQuery.data ?? []).filter((r) => !r.is_approved).length} en attente
+          </Badge>
+        </CardHeader>
+        <CardContent>
+          {(reviewsQuery.data ?? []).length === 0 ? (
+            <EmptyState
+              title="Aucun avis soumis"
+              description="Les avis envoyés par les visiteurs sur l’accueil apparaîtront ici pour validation."
+            />
+          ) : (
+            <div className="divide-y divide-border-light">
+              {(reviewsQuery.data ?? []).map((rev) => (
+                <div
+                  key={rev.id}
+                  className="flex flex-col justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
+                >
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-semibold text-obsidian">
+                        {rev.author_name}
+                      </p>
+                      {rev.event_label && (
+                        <span className="text-xs text-stone-gray">
+                          · {rev.event_label}
+                        </span>
+                      )}
+                      <Badge tone={rev.is_approved ? 'success' : 'warning'}>
+                        {rev.is_approved ? 'Publié' : 'En attente'}
+                      </Badge>
+                      <span className="text-xs text-champagne-deep">
+                        {'★'.repeat(rev.rating)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs leading-relaxed text-obsidian/80">
+                      « {rev.quote} »
+                    </p>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={rev.is_approved ? 'outline' : 'champagne'}
+                      leftIcon={
+                        rev.is_approved ? (
+                          <EyeOff className="h-3.5 w-3.5" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )
+                      }
+                      onClick={() =>
+                        reviewApprovalMutation.mutate({
+                          id: rev.id,
+                          approved: !rev.is_approved,
+                        })
+                      }
+                    >
+                      {rev.is_approved ? 'Masquer' : 'Publier'}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="text-danger hover:bg-danger/10"
+                      onClick={() => reviewDeleteMutation.mutate(rev.id)}
+                      title="Supprimer l’avis"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       <ConfirmDialog
         open={Boolean(itemToDelete)}
