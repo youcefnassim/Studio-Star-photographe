@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Search, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, Lock, Search, ShieldCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
 import { Input } from '@/components/ui/FormControls';
 import { requireSupabaseClient } from '@/lib/supabase/client';
@@ -9,6 +10,12 @@ import { normalizeServiceError } from '@/services/supabaseService';
 
 export function AdminAuditLogsPage() {
   const [search, setSearch] = useState('');
+  const [showAllCodes, setShowAllCodes] = useState(false);
+  const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
+
+  const toggleRowReveal = (id: string) => {
+    setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   const { data: logs, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-audit-logs'],
@@ -50,14 +57,32 @@ export function AdminAuditLogsPage() {
         </h1>
       </div>
 
-      <div className="relative max-w-sm">
-        <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
-        <Input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Filtrer par action ou table..."
-          className="pl-9"
-        />
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="relative max-w-sm flex-1">
+          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Filtrer par action ou table..."
+            className="pl-9"
+          />
+        </div>
+
+        <Button
+          type="button"
+          variant={showAllCodes ? 'champagne' : 'outline'}
+          size="sm"
+          leftIcon={
+            showAllCodes ? (
+              <EyeOff className="h-3.5 w-3.5" />
+            ) : (
+              <Eye className="h-3.5 w-3.5" />
+            )
+          }
+          onClick={() => setShowAllCodes((prev) => !prev)}
+        >
+          {showAllCodes ? 'Masquer tous les codes' : 'Afficher tous les codes'}
+        </Button>
       </div>
 
       {isLoading && <LoadingState rows={6} />}
@@ -93,23 +118,64 @@ export function AdminAuditLogsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-border-light">
-              {filtered.map((log) => (
-                <tr key={log.id} className="hover:bg-ivory/40">
-                  <td className="px-4 py-3 whitespace-nowrap text-stone-gray">
-                    {new Date(log.created_at).toLocaleString('fr-FR')}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone="ivory">{log.action}</Badge>
-                  </td>
-                  <td className="px-4 py-3 text-obsidian">
-                    {log.entity_type}
-                    {log.entity_id ? ` · ${log.entity_id.slice(0, 8)}…` : ''}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-stone-gray">
-                    {log.metadata ? JSON.stringify(log.metadata) : '—'}
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((log) => {
+                const isRevealed = showAllCodes || Boolean(revealedIds[log.id]);
+                const hasMetadata = Boolean(
+                  log.metadata && Object.keys(log.metadata).length > 0,
+                );
+
+                return (
+                  <tr key={log.id} className="hover:bg-ivory/40">
+                    <td className="px-4 py-3 whitespace-nowrap text-stone-gray">
+                      {new Date(log.created_at).toLocaleString('fr-FR')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge tone="ivory">{log.action}</Badge>
+                    </td>
+                    <td className="px-4 py-3 text-obsidian">
+                      <span>{log.entity_type}</span>
+                      {log.entity_id && (
+                        <span className="ms-1.5 text-stone-gray">
+                          · {isRevealed ? `${log.entity_id.slice(0, 8)}…` : '••••••••'}
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3">
+                      {!hasMetadata ? (
+                        <span className="text-stone-gray">—</span>
+                      ) : (
+                        <div className="flex items-center justify-between gap-2">
+                          {isRevealed ? (
+                            <span className="font-mono text-[11px] break-all text-obsidian/80">
+                              {JSON.stringify(log.metadata)}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1.5 rounded-full border border-border-light bg-ivory/70 px-2.5 py-0.5 text-[11px] text-stone-gray">
+                              <Lock className="h-3 w-3 text-champagne-deep" />
+                              Code masqué
+                            </span>
+                          )}
+                          {!showAllCodes && (
+                            <button
+                              type="button"
+                              onClick={() => toggleRowReveal(log.id)}
+                              aria-label={isRevealed ? 'Masquer le code' : 'Afficher le code'}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-sm border border-border-light bg-white px-2 py-1 text-[11px] font-medium text-obsidian transition-colors hover:border-champagne hover:text-champagne-deep cursor-pointer"
+                            >
+                              {isRevealed ? (
+                                <EyeOff className="h-3 w-3" />
+                              ) : (
+                                <Eye className="h-3 w-3" />
+                              )}
+                              <span>{isRevealed ? 'Masquer' : 'Voir'}</span>
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
