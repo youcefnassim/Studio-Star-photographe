@@ -56,10 +56,35 @@ Deno.serve(async (req: Request) => {
       );
     }
 
+const ALLOWED_NOTIFICATION_TYPES = new Set([
+  'invitation_received',
+  'album_published',
+  'new_photos',
+  'video_available',
+  'payment_recorded',
+  'event_updated',
+]);
+
     const payload = (await req.json()) as SendNotificationPayload;
-    if (!payload.recipientId || !payload.title?.trim() || !payload.body?.trim()) {
+    const rawActionUrl = payload.actionUrl?.trim() || null;
+    if (rawActionUrl && !/^\/(?!\/)[^\s]*$/.test(rawActionUrl)) {
       return jsonResponse(
-        { error: 'recipientId, title et body sont requis.' },
+        { error: 'URL d’action invalide.' },
+        400,
+        corsHeaders,
+      );
+    }
+
+    if (
+      !payload.recipientId ||
+      !ALLOWED_NOTIFICATION_TYPES.has(payload.type) ||
+      !payload.title?.trim() ||
+      payload.title.trim().length > 160 ||
+      !payload.body?.trim() ||
+      payload.body.trim().length > 2000
+    ) {
+      return jsonResponse(
+        { error: 'Paramètres de notification invalides.' },
         400,
         corsHeaders,
       );

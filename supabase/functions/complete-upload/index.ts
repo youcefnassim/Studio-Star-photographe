@@ -141,10 +141,17 @@ Deno.serve(async (req: Request) => {
         (a, b) => a.partNumber - b.partNumber,
       );
       const xmlParts = sortedParts
-        .map(
-          (p) =>
-            `<Part><PartNumber>${p.partNumber}</PartNumber><ETag>${p.etag.replace(/"/g, '')}</ETag></Part>`,
-        )
+        .map((p) => {
+          const partNum = Number(p.partNumber);
+          if (!Number.isInteger(partNum) || partNum < 1 || partNum > 10000) {
+            throw new Error('Numéro de partie multipart invalide.');
+          }
+          const cleanEtag = String(p.etag ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
+          if (!cleanEtag) {
+            throw new Error('ETag multipart invalide.');
+          }
+          return `<Part><PartNumber>${partNum}</PartNumber><ETag>${cleanEtag}</ETag></Part>`;
+        })
         .join('');
       const xmlPayload = `<CompleteMultipartUpload>${xmlParts}</CompleteMultipartUpload>`;
 
@@ -167,7 +174,7 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Vérification HEAD que l'objet original existe bien sur R2
+    // Vérification HEAD que l'objet original existe bien sur R2 et respecte la taille maximale
     const headRes = await signedR2Fetch({
       config: r2Config,
       method: 'HEAD',
@@ -181,6 +188,26 @@ Deno.serve(async (req: Request) => {
         .eq('id', media.id);
       return jsonResponse(
         { error: 'Fichier introuvable sur le stockage R2 après transfert.' },
+        400,
+        corsHeaders,
+      );
+    }
+
+    const actualBytes = Number(headRes.headers.get('content-length') ?? '0');
+    const maxAllowedBytes =
+      media.media_type === 'photo' ? 50 * 1024 * 1024 : 5 * 1024 * 1024 * 1024;
+    if (Number.isFinite(actualBytes) && actualBytes > maxAllowedBytes) {
+      await signedR2Fetch({
+        config: r2Config,
+        method: 'DELETE',
+        objectKey: media.storage_key_original,
+      });
+      await admin
+        .from('media')
+        .update({ processing_status: 'failed', is_archived: true })
+        .eq('id', media.id);
+      return jsonResponse(
+        { error: 'Le fichier envoyé dépasse la taille maximale autorisée.' },
         400,
         corsHeaders,
       );

@@ -1,4 +1,5 @@
 import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { sha256Hex } from '../_shared/crypto.ts';
 import {
   renderStudioEmailHtml,
   sendResendEmail,
@@ -81,13 +82,19 @@ Deno.serve(async (req: Request) => {
     const venue = body.venue?.trim() ?? '';
     const message = body.message?.trim() ?? '';
 
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (
       fullName.length < 2 ||
-      !email.includes('@') ||
+      fullName.length > 120 ||
+      email.length > 254 ||
+      !EMAIL_REGEX.test(email) ||
       phone.length < 8 ||
+      phone.length > 40 ||
       eventType.length < 2 ||
+      eventType.length > 100 ||
       !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) ||
       venue.length < 2 ||
+      venue.length > 200 ||
       message.length > 2000
     ) {
       return jsonResponse(
@@ -99,17 +106,35 @@ Deno.serve(async (req: Request) => {
 
     const admin = createSupabaseAdminClient();
 
-    // 4. Limitation anti-spam : maximum 3 demandes par email sur les 24 dernières heures
+    // 4. Limitation anti-spam : maximum 3 demandes/email/24h et 10 demandes/IP hachée/24h
     const sinceIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { count: recentCount, error: countError } = await admin
-      .from('bookings')
-      .select('id', { count: 'exact', head: true })
-      .eq('email', email)
-      .gte('created_at', sinceIso);
+    const rawIp =
+      req.headers.get('cf-connecting-ip') ||
+      req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+      null;
+    const ipHash = rawIp ? await sha256Hex(rawIp) : null;
+
+    const [{ count: recentCount, error: countError }, ipLimitRes] =
+      await Promise.all([
+        admin
+          .from('bookings')
+          .select('id', { count: 'exact', head: true })
+          .eq('email', email)
+          .gte('created_at', sinceIso),
+        ipHash
+          ? admin
+              .from('audit_logs')
+              .select('id', { count: 'exact', head: true })
+              .eq('action', 'booking.created_public')
+              .eq('ip_address', ipHash)
+              .gte('created_at', sinceIso)
+          : Promise.resolve({ count: 0, error: null }),
+      ]);
 
     if (countError) throw countError;
+    if (ipLimitRes.error) throw ipLimitRes.error;
 
-    if ((recentCount ?? 0) >= 3) {
+    if ((recentCount ?? 0) >= 3 || (ipLimitRes.count ?? 0) >= 10) {
       return jsonResponse(
         {
           error:
@@ -177,6 +202,7 @@ Deno.serve(async (req: Request) => {
       action: 'booking.created_public',
       entity_type: 'bookings',
       entity_id: booking.id,
+      ip_address: ipHash,
       metadata: {
         event_type: eventType,
         event_date: eventDate,

@@ -170,9 +170,14 @@ Deno.serve(async (req: Request) => {
 
       const fullName = body.full_name?.trim() ?? '';
       const password = body.password ?? '';
-      if (fullName.length < 2 || password.length < 10) {
+      if (
+        fullName.length < 2 ||
+        fullName.length > 120 ||
+        password.length < 10 ||
+        password.length > 128
+      ) {
         return jsonResponse(
-          { error: 'Nom complet et mot de passe robuste (10+ caractères) requis.' },
+          { error: 'Nom complet (2-120 car.) et mot de passe robuste (10-128 caractères) requis.' },
           400,
           corsHeaders,
         );

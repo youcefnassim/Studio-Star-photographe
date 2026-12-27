@@ -140,7 +140,7 @@ export function ClientNotificationsPage() {
               </div>
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {item.action_url && item.action_url.startsWith('/') && (
+                {item.action_url && /^\/(?!\/)/.test(item.action_url) && (
                   <Link to={item.action_url}>
                     <Button variant="champagne" size="sm">
                       {t.common.open}

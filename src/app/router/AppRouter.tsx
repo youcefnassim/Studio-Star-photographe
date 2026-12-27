@@ -341,6 +341,10 @@ export function AppRouter() {
                     path={ROUTES.ADMIN_EVENT_DETAIL}
                     element={<AdminEventDetailPage />}
                   />
+                </Route>
+                <Route
+                  element={<RequireStudioMember permission="events:write" />}
+                >
                   <Route
                     path={ROUTES.ADMIN_CONTRACTS}
                     element={<AdminContractsPage />}

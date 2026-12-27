@@ -70,6 +70,9 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Accès studio requis.' }, 403, corsHeaders);
     }
 
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
     const body = (await req.json()) as CreateUploadPayload;
     const albumId = body.albumId?.trim() ?? '';
     const eventId = body.eventId?.trim() ?? '';
@@ -77,7 +80,13 @@ Deno.serve(async (req: Request) => {
     const mimeType = body.mimeType?.trim().toLowerCase() ?? '';
     const fileSize = Number(body.fileSize ?? 0);
 
-    if (!albumId || !eventId || !filename || !Number.isFinite(fileSize) || fileSize <= 0) {
+    if (
+      !UUID_REGEX.test(albumId) ||
+      !UUID_REGEX.test(eventId) ||
+      !filename ||
+      !Number.isFinite(fileSize) ||
+      fileSize <= 0
+    ) {
       return jsonResponse({ error: 'Métadonnées de fichier invalides.' }, 400, corsHeaders);
     }
 

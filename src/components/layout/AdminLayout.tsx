@@ -70,7 +70,7 @@ export function AdminLayout() {
       label: t.adminNav.contracts,
       to: ROUTES.ADMIN_CONTRACTS,
       icon: FileText,
-      permission: 'events:read_assigned',
+      permission: 'events:write',
     },
     {
       label: t.adminNav.albums,

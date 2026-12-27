@@ -1,16 +1,24 @@
 export function buildCorsHeaders(requestOrigin: string | null): HeadersInit {
-  const configuredOrigin = Deno.env.get('APP_ORIGIN')?.replace(/\/+$/, '');
-  const isLocalDev =
-    requestOrigin !== null &&
-    (requestOrigin.startsWith('http://localhost:') ||
-      requestOrigin.startsWith('http://127.0.0.1:'));
+  const configuredOrigins = (Deno.env.get('APP_ORIGIN') ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
 
-  const allowedOrigin =
-    configuredOrigin && requestOrigin === configuredOrigin
-      ? configuredOrigin
-      : isLocalDev
-        ? requestOrigin
-        : configuredOrigin || '*';
+  const normalizedRequestOrigin = requestOrigin?.replace(/\/+$/, '') ?? null;
+  const isLocalDev =
+    normalizedRequestOrigin !== null &&
+    (normalizedRequestOrigin.startsWith('http://localhost:') ||
+      normalizedRequestOrigin.startsWith('http://127.0.0.1:'));
+
+  const isAllowedConfiguredOrigin =
+    normalizedRequestOrigin !== null &&
+    configuredOrigins.includes(normalizedRequestOrigin);
+
+  const allowedOrigin = isAllowedConfiguredOrigin
+    ? normalizedRequestOrigin!
+    : isLocalDev
+      ? normalizedRequestOrigin!
+      : configuredOrigins[0] || '*';
 
   return {
     'Access-Control-Allow-Origin': allowedOrigin,

@@ -1,4 +1,17 @@
 # Configuration Apache / Nginx cPanel (Octenium Enterprise) pour SPA React/Vite
+Options -Indexes
+
+# Bloquer tout accès HTTP aux fichiers cachés (.env, .git, .htaccess, etc.)
+<FilesMatch "^\.">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
@@ -16,11 +29,12 @@
 </IfModule>
 
 <IfModule mod_headers.c>
-  # Sécurité de base
+  # Sécurité HTTP stricte
   Header always set X-Content-Type-Options "nosniff"
   Header always set X-Frame-Options "SAMEORIGIN"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set X-Permitted-Cross-Domain-Policies "none"
 
   # Ne jamais mettre index.html en cache longue durée pour garantir les mises à jour
   <FilesMatch "^index\.html$">
