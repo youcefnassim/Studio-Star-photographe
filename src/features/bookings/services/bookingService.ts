@@ -87,6 +87,17 @@ export async function submitBookingRequest(
   );
 
   if (error) {
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const body = (await ctx.json()) as { error?: string };
+        if (body?.error) {
+          throw new ServiceError(body.error);
+        }
+      } catch (inner) {
+        if (inner instanceof ServiceError) throw inner;
+      }
+    }
     throw normalizeServiceError(
       error,
       "Impossible d'enregistrer votre demande pour le moment. Veuillez réessayer.",
