@@ -218,7 +218,7 @@ export const ar: Translations = {
     packageLabel: 'الباقة المطلوبة',
     packageCustomOption: 'باقة مخصّصة / يُحدّد لاحقاً مع الاستوديو',
     budgetLabel: 'الميزانية التقديرية بالدينار الجزائري (اختياري)',
-    messageLabel: 'قصتكم وتوقعاتكم والتفاصيل المهمة *',
+    messageLabel: 'قصتكم وتوقعاتكم والتفاصيل المهمة (اختياري)',
     messagePlaceholder:
       'اذكروا البرنامج المتوقع وعدد الضيوف التقريبي وأولوياتكم في الصور والفيديو...',
     turnstileActive: 'حماية Cloudflare Turnstile ضد الرسائل المزعجة مفعّلة',

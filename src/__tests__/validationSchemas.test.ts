@@ -54,10 +54,10 @@ describe('Validation Zod — Réservation publique', () => {
     expect(parsed.success).toBe(false);
   });
 
-  it('rejette un message trop court ou un budget négatif', () => {
+  it('autorise un message court/vide et rejette un budget négatif', () => {
     expect(
-      bookingFormSchema.safeParse({ ...validBooking, message: 'Bonjour' }).success,
-    ).toBe(false);
+      bookingFormSchema.safeParse({ ...validBooking, message: '' }).success,
+    ).toBe(true);
     expect(
       bookingFormSchema.safeParse({ ...validBooking, estimated_budget: '-500' })
         .success,

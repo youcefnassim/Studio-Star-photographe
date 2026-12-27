@@ -54,8 +54,9 @@ export const bookingFormSchema = z.object({
   message: z
     .string()
     .trim()
-    .min(15, 'Merci de décrire brièvement votre projet (15 caractères minimum).')
-    .max(2000, 'Votre message ne doit pas dépasser 2000 caractères.'),
+    .max(2000, 'Votre message ne doit pas dépasser 2000 caractères.')
+    .optional()
+    .or(z.literal('')),
   // Champ honeypot anti-spam (doit rester vide)
   website_url: z.string().max(0).optional().or(z.literal('')),
 });

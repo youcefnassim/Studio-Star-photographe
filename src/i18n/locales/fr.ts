@@ -225,7 +225,7 @@ export const fr: Translations = {
     packageLabel: 'Formule souhaitée',
     packageCustomOption: 'Prestation sur mesure / À définir ensemble',
     budgetLabel: 'Budget indicatif en DA (facultatif)',
-    messageLabel: 'Votre histoire, attentes & détails importants *',
+    messageLabel: 'Votre histoire, attentes & détails importants (facultatif)',
     messagePlaceholder:
       'Décrivez le déroulé envisagé, le nombre approximatif d’invités, vos priorités photo/vidéo...',
     turnstileActive: 'Vérification anti-spam Cloudflare Turnstile activée',

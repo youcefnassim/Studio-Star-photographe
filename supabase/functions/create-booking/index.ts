@@ -88,7 +88,7 @@ Deno.serve(async (req: Request) => {
       eventType.length < 2 ||
       !/^\d{4}-\d{2}-\d{2}$/.test(eventDate) ||
       venue.length < 2 ||
-      message.length < 15
+      message.length > 2000
     ) {
       return jsonResponse(
         { error: 'Certains champs obligatoires sont invalides ou incomplets.' },
@@ -149,7 +149,7 @@ Deno.serve(async (req: Request) => {
           typeof body.estimated_budget === 'number' && body.estimated_budget >= 0
             ? body.estimated_budget
             : null,
-        message,
+        message: message || null,
         status: 'pending',
       })
       .select('id, status')

@@ -222,7 +222,7 @@ export const en: Translations = {
     packageLabel: 'Preferred package',
     packageCustomOption: 'Bespoke package / To be defined together',
     budgetLabel: 'Indicative budget in DZD (optional)',
-    messageLabel: 'Your story, expectations & key details *',
+    messageLabel: 'Your story, expectations & key details (optional)',
     messagePlaceholder:
       'Share your timeline, approximate guest count, and photo/video priorities...',
     turnstileActive: 'Cloudflare Turnstile anti-spam verification enabled',
