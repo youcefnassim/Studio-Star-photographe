@@ -394,9 +394,18 @@ export function AdminAlbumsPage() {
                             variant="champagne"
                             size="sm"
                             leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                            onClick={() =>
-                              setPublishTarget({ album, nextStatus: 'published' })
-                            }
+                            onClick={() => {
+                              if (album.mediaCount === 0) {
+                                notify({
+                                  tone: 'error',
+                                  title: 'Album vide',
+                                  description:
+                                    'Ajoutez d’abord au moins une photo ou vidéo via « Médias » avant de publier cet album.',
+                                });
+                                return;
+                              }
+                              setPublishTarget({ album, nextStatus: 'published' });
+                            }}
                           >
                             Publier
                           </Button>

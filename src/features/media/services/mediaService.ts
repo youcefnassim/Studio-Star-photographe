@@ -1,5 +1,9 @@
 import { requireSupabaseClient } from '@/lib/supabase/client';
-import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
+import {
+  normalizeEdgeFunctionError,
+  normalizeServiceError,
+  ServiceError,
+} from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { MediaType } from '@/types/domain.types';
 
@@ -55,7 +59,7 @@ export async function fetchSignedMediaUrlBatch(params: {
     });
 
     if (error) {
-      throw normalizeServiceError(
+      throw await normalizeEdgeFunctionError(
         error,
         'Impossible de générer les accès temporaires aux médias.',
       );
@@ -83,7 +87,7 @@ export async function fetchSingleSignedMediaUrl(params: {
   );
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       "Impossible d'obtenir l'accès temporaire à ce média.",
     );
@@ -146,7 +150,7 @@ export async function deleteMediaPermanently(mediaId: string): Promise<void> {
   });
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       'Impossible de supprimer ce média sur Cloudflare R2.',
     );

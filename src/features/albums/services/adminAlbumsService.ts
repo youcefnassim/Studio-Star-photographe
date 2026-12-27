@@ -1,5 +1,9 @@
 import { requireSupabaseClient } from '@/lib/supabase/client';
-import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
+import {
+  normalizeEdgeFunctionError,
+  normalizeServiceError,
+  ServiceError,
+} from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { AlbumStatus } from '@/types/domain.types';
 
@@ -140,7 +144,7 @@ export async function publishOrTransitionAlbum(params: {
   });
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       "Impossible de modifier le statut de publication de l'album.",
     );

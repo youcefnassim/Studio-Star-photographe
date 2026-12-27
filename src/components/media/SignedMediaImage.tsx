@@ -1,4 +1,4 @@
-import { Film, ImageOff } from 'lucide-react';
+import { Film, Images } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import type { MediaType } from '@/types/domain.types';
 
@@ -41,7 +41,7 @@ export function SignedMediaImage({
     return (
       <div
         className={cn(
-          'flex h-full w-full flex-col items-center justify-center gap-1.5 bg-obsidian/90 text-beige/70',
+          'flex h-full w-full flex-col items-center justify-center gap-1.5 bg-obsidian/90 text-beige/60',
           className,
         )}
       >
@@ -53,7 +53,7 @@ export function SignedMediaImage({
             </span>
           </>
         ) : (
-          <ImageOff className="h-5 w-5 text-stone-gray" />
+          <Images className="h-6 w-6 text-champagne/45" />
         )}
       </div>
     );

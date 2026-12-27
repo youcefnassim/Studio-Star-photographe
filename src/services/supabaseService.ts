@@ -39,3 +39,29 @@ export function normalizeServiceError(
   return new ServiceError(fallbackMessage);
 }
 
+/**
+ * Extrait le vrai message d'erreur JSON renvoyé par une Supabase Edge Function
+ * au lieu du générique "Edge Function returned a non-2xx status code".
+ */
+export async function normalizeEdgeFunctionError(
+  error: unknown,
+  fallbackMessage = 'Une erreur technique est survenue.',
+): Promise<ServiceError> {
+  if (typeof error === 'object' && error !== null && 'context' in error) {
+    const ctx = (error as { context?: Response }).context;
+    if (ctx && typeof ctx.json === 'function') {
+      try {
+        const body = (await ctx.json()) as { error?: string; message?: string };
+        const serverMsg = body?.error || body?.message;
+        if (serverMsg && typeof serverMsg === 'string') {
+          return new ServiceError(serverMsg);
+        }
+      } catch {
+        // Réponse non JSON ou déjà consommée : fallback ci-dessous
+      }
+    }
+  }
+
+  return normalizeServiceError(error, fallbackMessage);
+}
+

@@ -1,5 +1,9 @@
 import { requireSupabaseClient } from '@/lib/supabase/client';
-import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
+import {
+  normalizeEdgeFunctionError,
+  normalizeServiceError,
+  ServiceError,
+} from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { ClientUserRelationship } from '@/types/domain.types';
 
@@ -277,7 +281,7 @@ export async function sendClientPartnerInvitation(params: {
   });
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       "Impossible d'envoyer l'invitation partenaire.",
     );
