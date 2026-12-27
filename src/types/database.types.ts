@@ -603,6 +603,45 @@ export interface Database {
         Update: Record<string, never>;
         Relationships: [];
       };
+      site_theme: {
+        Row: {
+          id: boolean;
+          preset_key: string;
+          obsidian_color: string;
+          charcoal_color: string;
+          champagne_color: string;
+          ivory_color: string;
+          beige_color: string;
+          stone_gray_color: string;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: boolean;
+          preset_key?: string;
+          obsidian_color?: string;
+          charcoal_color?: string;
+          champagne_color?: string;
+          ivory_color?: string;
+          beige_color?: string;
+          stone_gray_color?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          id?: boolean;
+          preset_key?: string;
+          obsidian_color?: string;
+          charcoal_color?: string;
+          champagne_color?: string;
+          ivory_color?: string;
+          beige_color?: string;
+          stone_gray_color?: string;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       studio_settings: {
         Row: {
           id: boolean;

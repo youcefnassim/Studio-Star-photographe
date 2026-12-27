@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Settings } from 'lucide-react';
+import { AdminThemeCustomizer } from '@/features/admin/components/AdminThemeCustomizer';
 import { Button } from '@/components/ui/Button';
 import {
   Card,
@@ -235,6 +236,8 @@ export function AdminSettingsPage() {
           </form>
         </CardContent>
       </Card>
+
+      <AdminThemeCustomizer />
     </div>
   );
 }

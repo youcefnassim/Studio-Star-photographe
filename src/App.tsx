@@ -4,6 +4,7 @@ import { AppRouter } from '@/app/router/AppRouter';
 import { ErrorBoundary } from '@/components/ui/ErrorBoundary';
 import { PwaInstallBanner } from '@/components/ui/PwaInstallBanner';
 import { AuthProvider } from '@/features/auth/AuthProvider';
+import { SiteThemeProvider } from '@/features/theme/SiteThemeProvider';
 import { I18nProvider } from '@/i18n/I18nProvider';
 
 export function App() {
@@ -11,12 +12,14 @@ export function App() {
     <ErrorBoundary>
       <I18nProvider>
         <QueryProvider>
-          <ToastProvider>
-            <AuthProvider>
-              <AppRouter />
-              <PwaInstallBanner />
-            </AuthProvider>
-          </ToastProvider>
+          <SiteThemeProvider>
+            <ToastProvider>
+              <AuthProvider>
+                <AppRouter />
+                <PwaInstallBanner />
+              </AuthProvider>
+            </ToastProvider>
+          </SiteThemeProvider>
         </QueryProvider>
       </I18nProvider>
     </ErrorBoundary>
