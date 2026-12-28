@@ -168,11 +168,12 @@ export async function updateAdminEvent(input: {
 export async function fetchEventDetail(
   eventId: string,
   role: StudioRole | null,
+  customPermissions?: readonly string[] | null,
 ): Promise<EventDetailData> {
   const supabase = requireSupabaseClient();
 
-  const canPayments = hasStudioPermission(role, 'payments:read');
-  const canAudit = hasStudioPermission(role, 'audit_logs:read');
+  const canPayments = hasStudioPermission(role, 'payments:read', customPermissions);
+  const canAudit = hasStudioPermission(role, 'audit_logs:read', customPermissions);
 
   const [eventRes, assignmentsRes, albumsRes, paymentsRes, summaryRes, auditRes] =
     await Promise.all([

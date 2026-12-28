@@ -7,6 +7,7 @@ import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 
 interface SendNotificationPayload {
   recipientId: string;
@@ -43,12 +44,12 @@ Deno.serve(async (req: Request) => {
 
     const { data: member } = await admin
       .from('studio_members')
-      .select('role, is_active')
+      .select('role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
 
-    if (!member || !['owner', 'admin', 'manager'].includes(member.role)) {
+    if (!memberHasPermission(member, 'clients:write')) {
       return jsonResponse(
         { error: 'Autorisation insuffisante pour notifier un utilisateur.' },
         403,

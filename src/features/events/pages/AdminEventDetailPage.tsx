@@ -60,13 +60,13 @@ import {
 
 export function AdminEventDetailPage() {
   const { eventId = '' } = useParams<{ eventId: string }>();
-  const { user, studioRole } = useAuth();
+  const { user, studioRole, studioPermissions } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const canWrite = hasStudioPermission(studioRole, 'events:write');
-  const canPayments = hasStudioPermission(studioRole, 'payments:read');
-  const canClients = hasStudioPermission(studioRole, 'clients:read');
+  const canWrite = hasStudioPermission(studioRole, 'events:write', studioPermissions);
+  const canPayments = hasStudioPermission(studioRole, 'payments:read', studioPermissions);
+  const canClients = hasStudioPermission(studioRole, 'clients:read', studioPermissions);
 
   const [editOpen, setEditOpen] = useState(false);
   const [contractOpen, setContractOpen] = useState(false);
@@ -75,8 +75,8 @@ export function AdminEventDetailPage() {
   const [assignmentRole, setAssignmentRole] = useState('Photographe principal');
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-event-detail', eventId, studioRole],
-    queryFn: () => fetchEventDetail(eventId, studioRole),
+    queryKey: ['admin-event-detail', eventId, studioRole, studioPermissions],
+    queryFn: () => fetchEventDetail(eventId, studioRole, studioPermissions),
     enabled: Boolean(eventId),
   });
 

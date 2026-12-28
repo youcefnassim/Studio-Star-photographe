@@ -56,11 +56,11 @@ const albumSchema = z.object({
 type AlbumFormValues = z.infer<typeof albumSchema>;
 
 export function AdminAlbumsPage() {
-  const { studioRole } = useAuth();
+  const { studioRole, studioPermissions } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const canPublish = hasStudioPermission(studioRole, 'albums:publish');
+  const canPublish = hasStudioPermission(studioRole, 'albums:publish', studioPermissions);
 
   const [eventFilter, setEventFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<AlbumStatus | 'all'>('all');

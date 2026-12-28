@@ -65,11 +65,11 @@ import {
 
 export function AdminClientDetailPage() {
   const { clientId = '' } = useParams<{ clientId: string }>();
-  const { user, studioRole } = useAuth();
+  const { user, studioRole, studioPermissions } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const canWrite = hasStudioPermission(studioRole, 'clients:write');
+  const canWrite = hasStudioPermission(studioRole, 'clients:write', studioPermissions);
   const [editOpen, setEditOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);

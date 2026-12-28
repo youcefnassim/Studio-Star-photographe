@@ -181,6 +181,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profile,
       studioMember,
       studioRole: isStudioUser && studioMember ? studioMember.role : null,
+      studioPermissions:
+        isStudioUser && studioMember ? studioMember.permissions : null,
       clientMemberships: isClientUser ? clientMemberships : [],
       isAccountDeactivated,
       isPasswordRecovery,

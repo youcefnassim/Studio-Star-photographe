@@ -4,6 +4,7 @@ import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 
 interface GetMediaUrlPayload {
   mediaId?: string;
@@ -60,7 +61,7 @@ Deno.serve(async (req: Request) => {
       await Promise.all([
         admin
           .from('studio_members')
-          .select('id, role, is_active')
+          .select('id, role, is_active, permissions')
           .eq('profile_id', actor.id)
           .eq('is_active', true)
           .maybeSingle(),
@@ -89,7 +90,8 @@ Deno.serve(async (req: Request) => {
     if (mediaErr) throw mediaErr;
 
     const assignedEventIds = new Set<string>();
-    if (member && !['owner', 'admin', 'manager'].includes(member.role)) {
+    const hasFullEventRead = memberHasPermission(member, 'events:read_all');
+    if (member && !hasFullEventRead) {
       const { data: assignments } = await admin
         .from('event_assignments')
         .select('event_id')
@@ -120,10 +122,12 @@ Deno.serve(async (req: Request) => {
         is_archived: boolean;
       };
 
-      const isStudioFull =
-        Boolean(member) && ['owner', 'admin', 'manager'].includes(member!.role);
+      const isStudioFull = hasFullEventRead;
       const isStudioAssigned =
-        Boolean(member) && assignedEventIds.has(event.id);
+        (memberHasPermission(member, 'events:read_assigned') ||
+          memberHasPermission(member, 'media:organize') ||
+          memberHasPermission(member, 'media:upload')) &&
+        assignedEventIds.has(event.id);
       const isAuthorizedClient =
         !event.is_archived &&
         activeClientIds.has(event.client_id) &&

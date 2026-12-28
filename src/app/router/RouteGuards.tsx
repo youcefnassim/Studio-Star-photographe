@@ -80,8 +80,14 @@ interface RequireStudioMemberProps {
 }
 
 export function RequireStudioMember({ permission }: RequireStudioMemberProps) {
-  const { isLoading, session, isStudioUser, studioRole, isAccountDeactivated } =
-    useAuth();
+  const {
+    isLoading,
+    session,
+    isStudioUser,
+    studioRole,
+    studioPermissions,
+    isAccountDeactivated,
+  } = useAuth();
   const { t } = useI18n();
   const location = useLocation();
 
@@ -104,7 +110,10 @@ export function RequireStudioMember({ permission }: RequireStudioMemberProps) {
     return <Navigate to={ROUTES.UNAUTHORIZED} replace />;
   }
 
-  if (permission && !hasStudioPermission(studioRole, permission)) {
+  if (
+    permission &&
+    !hasStudioPermission(studioRole, permission, studioPermissions)
+  ) {
     return <Navigate to={ROUTES.UNAUTHORIZED} replace />;
   }
 

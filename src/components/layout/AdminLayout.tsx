@@ -43,7 +43,7 @@ interface AdminNavItem {
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
-  const { profile, studioRole, signOut } = useAuth();
+  const { profile, studioRole, studioPermissions, signOut } = useAuth();
   const { t } = useI18n();
 
   const adminNavItems: AdminNavItem[] = [
@@ -124,7 +124,9 @@ export function AdminLayout() {
   ];
 
   const visibleItems = adminNavItems.filter(
-    (item) => !item.permission || hasStudioPermission(studioRole, item.permission),
+    (item) =>
+      !item.permission ||
+      hasStudioPermission(studioRole, item.permission, studioPermissions),
   );
 
   const sidebarContent = (

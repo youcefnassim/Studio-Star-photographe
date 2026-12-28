@@ -23,11 +23,11 @@ import { requireSupabaseClient } from '@/lib/supabase/client';
 import type { NotificationType } from '@/types/domain.types';
 
 export function AdminNotificationsPage() {
-  const { user, studioRole } = useAuth();
+  const { user, studioRole, studioPermissions } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const canNotify = hasStudioPermission(studioRole, 'clients:write');
+  const canNotify = hasStudioPermission(studioRole, 'clients:write', studioPermissions);
 
   const [composeOpen, setComposeOpen] = useState(false);
   const [recipientId, setRecipientId] = useState('');

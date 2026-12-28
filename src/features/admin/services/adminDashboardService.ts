@@ -27,14 +27,15 @@ export interface AdminDashboardData {
 
 export async function fetchAdminDashboardData(
   role: StudioRole | null,
+  customPermissions?: readonly string[] | null,
 ): Promise<AdminDashboardData> {
   const supabase = requireSupabaseClient();
   const todayIso = new Date().toISOString().slice(0, 10);
 
-  const canClients = hasStudioPermission(role, 'clients:read');
-  const canBookings = hasStudioPermission(role, 'bookings:read');
-  const canPayments = hasStudioPermission(role, 'payments:read');
-  const canAudit = hasStudioPermission(role, 'audit_logs:read');
+  const canClients = hasStudioPermission(role, 'clients:read', customPermissions);
+  const canBookings = hasStudioPermission(role, 'bookings:read', customPermissions);
+  const canPayments = hasStudioPermission(role, 'payments:read', customPermissions);
+  const canAudit = hasStudioPermission(role, 'audit_logs:read', customPermissions);
 
   try {
     const [

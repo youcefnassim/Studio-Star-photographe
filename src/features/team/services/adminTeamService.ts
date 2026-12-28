@@ -1,5 +1,9 @@
 import { requireSupabaseClient } from '@/lib/supabase/client';
-import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
+import {
+  normalizeEdgeFunctionError,
+  normalizeServiceError,
+  ServiceError,
+} from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { StudioRole } from '@/types/domain.types';
 
@@ -66,21 +70,32 @@ export async function fetchTeamInvitations(): Promise<TeamInvitationRow[]> {
 export async function inviteStudioTeamMember(params: {
   email: string;
   role: StudioRole;
-}): Promise<{ invitationId: string; expiresAt: string; emailDelivered: boolean }> {
+  permissions?: string[] | null;
+}): Promise<{
+  invitationId: string;
+  expiresAt: string;
+  emailDelivered: boolean;
+  inviteUrl?: string;
+}> {
   const supabase = requireSupabaseClient();
   const { data, error } = await supabase.functions.invoke<{
     invitationId: string;
     expiresAt: string;
     emailDelivered: boolean;
+    inviteUrl?: string;
   }>('invite-team', {
     body: {
       email: params.email.trim().toLowerCase(),
       role: params.role,
+      permissions: params.permissions ?? null,
     },
   });
 
   if (error) {
-    throw normalizeServiceError(error, "Impossible d'envoyer l'invitation.");
+    throw await normalizeEdgeFunctionError(
+      error,
+      "Impossible d'envoyer l'invitation.",
+    );
   }
   if (!data?.invitationId) {
     throw new ServiceError("Réponse invalide lors de l'invitation équipe.");
@@ -107,6 +122,7 @@ export async function updateStudioMember(params: {
   phone?: string | null;
   role: StudioRole;
   specialty: string | null;
+  permissions?: string[] | null;
   isActive: boolean;
   isSelf?: boolean;
 }): Promise<void> {
@@ -134,6 +150,8 @@ export async function updateStudioMember(params: {
     : {
         role: params.role,
         specialty: params.specialty,
+        permissions:
+          params.role === 'owner' ? null : (params.permissions ?? null),
         is_active: params.isActive,
       };
 

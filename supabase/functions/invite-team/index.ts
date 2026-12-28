@@ -5,6 +5,10 @@ import {
   sendResendEmail,
 } from '../_shared/emailTemplates.ts';
 import {
+  memberHasPermission,
+  sanitizeAssignablePermissions,
+} from '../_shared/permissions.ts';
+import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
@@ -12,6 +16,7 @@ import {
 interface InviteTeamPayload {
   email: string;
   role: 'owner' | 'admin' | 'manager' | 'photographer' | 'editor';
+  permissions?: string[] | null;
 }
 
 Deno.serve(async (req: Request) => {
@@ -34,14 +39,14 @@ Deno.serve(async (req: Request) => {
 
     const { data: actorMember } = await admin
       .from('studio_members')
-      .select('role, is_active')
+      .select('role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
 
-    if (!actorMember || !['owner', 'admin'].includes(actorMember.role)) {
+    if (!memberHasPermission(actorMember, 'team:manage')) {
       return jsonResponse(
-        { error: 'Seuls owner et admin peuvent inviter un membre.' },
+        { error: 'Autorisation insuffisante pour inviter un membre.' },
         403,
         corsHeaders,
       );
@@ -62,13 +67,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (role === 'owner' && actorMember.role !== 'owner') {
+    if (role === 'owner' && actorMember?.role !== 'owner') {
       return jsonResponse(
         { error: 'Seul un owner peut inviter un autre owner.' },
         403,
         corsHeaders,
       );
     }
+
+    const permissions =
+      role === 'owner' ? null : sanitizeAssignablePermissions(body.permissions);
 
     const rawToken = generateSecureToken(32);
     const tokenHash = await sha256Hex(rawToken);
@@ -79,6 +87,7 @@ Deno.serve(async (req: Request) => {
       .insert({
         email,
         role,
+        permissions,
         token_hash: tokenHash,
         status: 'pending',
         invited_by: actor.id,
@@ -89,8 +98,11 @@ Deno.serve(async (req: Request) => {
 
     if (insertError) throw insertError;
 
-    const appOrigin =
-      Deno.env.get('APP_ORIGIN')?.replace(/\/+$/, '') || 'http://localhost:5173';
+    const configuredOrigins = (Deno.env.get('APP_ORIGIN') ?? '')
+      .split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
+    const appOrigin = configuredOrigins[0] || 'http://localhost:5173';
     const inviteUrl = `${appOrigin}/invite/${rawToken}`;
 
     let emailDelivered = false;
@@ -102,7 +114,9 @@ Deno.serve(async (req: Request) => {
           heading: 'Rejoindre l’équipe Studio Photostar',
           paragraphs: [
             `Vous avez été invité(e) à accéder à la console professionnelle avec le rôle : ${role}.`,
-            'Activez votre compte personnel via le bouton ci-dessous.',
+            permissions !== null
+              ? `Accès limité configuré (${permissions.length} autorisation(s)).`
+              : 'Activez votre compte personnel via le bouton ci-dessous.',
           ],
           ctaLabel: 'Accepter l’invitation',
           ctaUrl: inviteUrl,
@@ -110,12 +124,9 @@ Deno.serve(async (req: Request) => {
         }),
       });
 
-      if (!emailResult.delivered) {
-        await admin.from('team_invitations').delete().eq('id', invitation.id);
-        throw new Error(`L'envoi email a échoué : ${emailResult.error}`);
+      if (emailResult.delivered) {
+        emailDelivered = true;
       }
-
-      emailDelivered = true;
     }
 
     await admin.from('audit_logs').insert({
@@ -123,7 +134,7 @@ Deno.serve(async (req: Request) => {
       action: 'team_invitation.created',
       entity_type: 'team_invitations',
       entity_id: invitation.id,
-      metadata: { role, email_delivered: emailDelivered },
+      metadata: { role, permissions, email_delivered: emailDelivered },
     });
 
     return jsonResponse(
@@ -131,6 +142,7 @@ Deno.serve(async (req: Request) => {
         invitationId: invitation.id,
         expiresAt: invitation.expires_at,
         emailDelivered,
+        inviteUrl,
       },
       201,
       corsHeaders,

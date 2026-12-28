@@ -46,11 +46,11 @@ import {
 } from '@/utils/statusLabels';
 
 export function AdminPaymentsPage() {
-  const { user, studioRole } = useAuth();
+  const { user, studioRole, studioPermissions } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const canWrite = hasStudioPermission(studioRole, 'payments:write');
+  const canWrite = hasStudioPermission(studioRole, 'payments:write', studioPermissions);
 
   const [statusFilter, setStatusFilter] = useState<PaymentStatus | 'all'>('all');
   const [methodFilter, setMethodFilter] = useState<PaymentMethod | 'all'>('all');

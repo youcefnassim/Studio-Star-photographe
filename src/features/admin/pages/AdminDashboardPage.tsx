@@ -35,12 +35,12 @@ import {
 } from '@/utils/statusLabels';
 
 export function AdminDashboardPage() {
-  const { studioRole, profile } = useAuth();
+  const { studioRole, studioPermissions, profile } = useAuth();
   const { locale, t } = useI18n();
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-dashboard', studioRole],
-    queryFn: () => fetchAdminDashboardData(studioRole),
+    queryKey: ['admin-dashboard', studioRole, studioPermissions],
+    queryFn: () => fetchAdminDashboardData(studioRole, studioPermissions),
     enabled: Boolean(studioRole),
   });
 
@@ -59,10 +59,10 @@ export function AdminDashboardPage() {
     );
   }
 
-  const canClients = hasStudioPermission(studioRole, 'clients:write');
-  const canBookings = hasStudioPermission(studioRole, 'bookings:read');
-  const canEvents = hasStudioPermission(studioRole, 'events:write');
-  const canMedia = hasStudioPermission(studioRole, 'media:upload');
+  const canClients = hasStudioPermission(studioRole, 'clients:write', studioPermissions);
+  const canBookings = hasStudioPermission(studioRole, 'bookings:read', studioPermissions);
+  const canEvents = hasStudioPermission(studioRole, 'events:write', studioPermissions);
+  const canMedia = hasStudioPermission(studioRole, 'media:upload', studioPermissions);
   const nameSep = locale === 'ar' ? '، ' : ', ';
 
   return (

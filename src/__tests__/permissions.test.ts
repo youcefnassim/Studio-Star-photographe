@@ -88,6 +88,32 @@ describe('RBAC — hasStudioPermission', () => {
     for (const role of ALL_ROLES) {
       expect(STUDIO_ROLE_LABELS[role].length).toBeGreaterThan(2);
     }
+    for (const perm of ALL_PERMISSIONS) {
+      expect(hasStudioPermission('owner', perm, ['clients:read'])).toBe(true);
+    }
+  });
+
+  it('applique les accès limités personnalisés côté membre non-owner', () => {
+    const limited = ['events:read_assigned', 'media:upload'] as const;
+
+    expect(hasStudioPermission('admin', 'events:read_assigned', limited)).toBe(true);
+    expect(hasStudioPermission('admin', 'media:upload', limited)).toBe(true);
+    expect(hasStudioPermission('admin', 'payments:read', limited)).toBe(false);
+    expect(hasStudioPermission('admin', 'clients:write', limited)).toBe(false);
+    expect(hasStudioPermission('admin', 'team:manage', limited)).toBe(false);
+
+    // Même si quelqu'un injecte studio:settings:manage dans customPermissions, c'est toujours bloqué
+    expect(
+      hasStudioPermission('admin', 'studio:settings:manage', [
+        'studio:settings:manage',
+        'team:roles:assign_owner',
+      ]),
+    ).toBe(false);
+    expect(
+      hasStudioPermission('admin', 'team:roles:assign_owner', [
+        'team:roles:assign_owner',
+      ]),
+    ).toBe(false);
   });
 });
 

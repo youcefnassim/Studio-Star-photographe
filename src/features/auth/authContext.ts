@@ -21,6 +21,7 @@ export interface AuthContextValue {
   profile: ProfileRow | null;
   studioMember: StudioMemberRow | null;
   studioRole: StudioRole | null;
+  studioPermissions: readonly string[] | null;
   clientMemberships: ClientMembership[];
   isAccountDeactivated: boolean;
   isPasswordRecovery: boolean;

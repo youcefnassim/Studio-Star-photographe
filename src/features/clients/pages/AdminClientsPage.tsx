@@ -25,11 +25,11 @@ import { hasStudioPermission } from '@/lib/permissions/roles';
 import { formatDateFr } from '@/utils/statusLabels';
 
 export function AdminClientsPage() {
-  const { user, studioRole } = useAuth();
+  const { user, studioRole, studioPermissions } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const canWrite = hasStudioPermission(studioRole, 'clients:write');
+  const canWrite = hasStudioPermission(studioRole, 'clients:write', studioPermissions);
   const [search, setSearch] = useState('');
   const [includeArchived, setIncludeArchived] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);

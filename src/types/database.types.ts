@@ -62,6 +62,7 @@ export interface Database {
           profile_id: string;
           role: StudioRole;
           specialty: string | null;
+          permissions: string[] | null;
           is_active: boolean;
           invited_by: string | null;
           created_at: string;
@@ -72,6 +73,7 @@ export interface Database {
           profile_id: string;
           role: StudioRole;
           specialty?: string | null;
+          permissions?: string[] | null;
           is_active?: boolean;
           invited_by?: string | null;
           created_at?: string;
@@ -80,6 +82,7 @@ export interface Database {
         Update: {
           role?: StudioRole;
           specialty?: string | null;
+          permissions?: string[] | null;
           is_active?: boolean;
           updated_at?: string;
         };
@@ -90,6 +93,7 @@ export interface Database {
           id: string;
           email: string;
           role: StudioRole;
+          permissions: string[] | null;
           token_hash: string;
           status: InvitationStatus;
           invited_by: string;
@@ -102,6 +106,7 @@ export interface Database {
           id?: string;
           email: string;
           role: StudioRole;
+          permissions?: string[] | null;
           token_hash: string;
           status?: InvitationStatus;
           invited_by: string;

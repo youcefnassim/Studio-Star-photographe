@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Activity, Send, UserCog, UserPlus, XCircle } from 'lucide-react';
+import {
+  Activity,
+  Check,
+  Copy,
+  Send,
+  ShieldAlert,
+  UserCog,
+  UserPlus,
+  XCircle,
+} from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import {
@@ -25,16 +34,116 @@ import {
 } from '@/features/team/services/adminTeamService';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
-import { STUDIO_ROLE_LABELS } from '@/lib/permissions/roles';
+import {
+  ASSIGNABLE_TEAM_PERMISSIONS,
+  getDefaultPermissionsForRole,
+  STUDIO_ROLE_LABELS,
+  type StudioPermission,
+} from '@/lib/permissions/roles';
 import type { StudioRole } from '@/types/domain.types';
 import { formatDateFr, INVITATION_STATUS_META } from '@/utils/statusLabels';
 
 const ASSIGNABLE_ROLES: StudioRole[] = [
-  'admin',
-  'manager',
   'photographer',
   'editor',
+  'manager',
+  'admin',
 ];
+
+const PERMISSION_GROUPS = Array.from(
+  new Set(ASSIGNABLE_TEAM_PERMISSIONS.map((p) => p.group)),
+);
+
+function PermissionChecklist({
+  selected,
+  onChange,
+}: {
+  selected: StudioPermission[];
+  onChange: (next: StudioPermission[]) => void;
+}) {
+  const toggle = (perm: StudioPermission) => {
+    if (selected.includes(perm)) {
+      onChange(selected.filter((item) => item !== perm));
+    } else {
+      onChange([...selected, perm]);
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-md border border-border-light bg-ivory/40 p-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.12em] uppercase text-obsidian">
+            <ShieldAlert className="h-3.5 w-3.5 text-champagne-deep" />
+            Accès limités autorisés ({selected.length}/{ASSIGNABLE_TEAM_PERMISSIONS.length})
+          </p>
+          <p className="mt-0.5 text-[11px] text-stone-gray">
+            Cochez uniquement les modules accessibles à ce collaborateur (vérifié côté base de données).
+          </p>
+        </div>
+        <div className="flex items-center gap-2 text-[11px]">
+          <button
+            type="button"
+            onClick={() => onChange(getDefaultPermissionsForRole('photographer'))}
+            className="text-champagne-deep underline underline-offset-2 hover:text-obsidian cursor-pointer"
+          >
+            Minimal
+          </button>
+          <span className="text-border-light">|</span>
+          <button
+            type="button"
+            onClick={() => onChange([])}
+            className="text-stone-gray underline underline-offset-2 hover:text-obsidian cursor-pointer"
+          >
+            Aucun
+          </button>
+        </div>
+      </div>
+
+      <div className="max-h-60 space-y-3 overflow-y-auto pe-1">
+        {PERMISSION_GROUPS.map((group) => (
+          <div key={group} className="space-y-1.5">
+            <p className="text-[10px] font-semibold tracking-[0.14em] uppercase text-champagne-deep">
+              {group}
+            </p>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {ASSIGNABLE_TEAM_PERMISSIONS.filter((p) => p.group === group).map(
+                (perm) => {
+                  const checked = selected.includes(perm.key);
+                  return (
+                    <label
+                      key={perm.key}
+                      className={`flex cursor-pointer items-start gap-2 rounded-sm border px-2.5 py-2 text-xs transition-colors ${
+                        checked
+                          ? 'border-champagne bg-champagne/10 text-obsidian'
+                          : 'border-border-light bg-white text-obsidian/75 hover:border-champagne/50'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => toggle(perm.key)}
+                        className="mt-0.5 accent-champagne"
+                      />
+                      <span className="min-w-0">
+                        <span className="block font-medium leading-tight">
+                          {perm.label}
+                        </span>
+                        <span className="mt-0.5 block text-[10px] leading-snug text-stone-gray">
+                          {perm.description}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                },
+              )}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export function AdminTeamPage() {
   const { user, studioRole, refreshAccountContext } = useAuth();
@@ -46,6 +155,11 @@ export function AdminTeamPage() {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState<StudioRole>('photographer');
+  const [invitePermissions, setInvitePermissions] = useState<StudioPermission[]>(
+    () => getDefaultPermissionsForRole('photographer'),
+  );
+  const [latestInviteUrl, setLatestInviteUrl] = useState<string | null>(null);
+  const [copiedInviteUrl, setCopiedInviteUrl] = useState(false);
 
   const [editingMember, setEditingMember] =
     useState<TeamMemberWithProfile | null>(null);
@@ -53,6 +167,9 @@ export function AdminTeamPage() {
   const [editPhone, setEditPhone] = useState('');
   const [editRole, setEditRole] = useState<StudioRole>('photographer');
   const [editSpecialty, setEditSpecialty] = useState('');
+  const [editPermissions, setEditPermissions] = useState<StudioPermission[]>(
+    () => getDefaultPermissionsForRole('photographer'),
+  );
   const [editActive, setEditActive] = useState(true);
 
   const [activityMember, setActivityMember] =
@@ -80,12 +197,16 @@ export function AdminTeamPage() {
       queryClient.invalidateQueries({ queryKey: ['admin-team-invitations'] });
       setInviteOpen(false);
       setInviteEmail('');
+      setInviteRole('photographer');
+      setInvitePermissions(getDefaultPermissionsForRole('photographer'));
+      setLatestInviteUrl(res.inviteUrl ?? null);
+      setCopiedInviteUrl(false);
       notify({
         tone: 'success',
-        title: 'Invitation envoyée',
+        title: 'Invitation créée avec accès limités',
         description: res.emailDelivered
-          ? 'Email expédié avec succès.'
-          : 'Invitation créée (service email non configuré).',
+          ? 'Email expédié et lien d’activation disponible ci-dessous.'
+          : 'Lien d’invitation prêt à être copié et envoyé à votre collaborateur.',
       });
     },
     onError: (err) => {
@@ -130,8 +251,20 @@ export function AdminTeamPage() {
     setEditPhone(member.profile?.phone ?? '');
     setEditRole(member.role);
     setEditSpecialty(member.specialty ?? '');
+    setEditPermissions(
+      Array.isArray(member.permissions)
+        ? (member.permissions as StudioPermission[])
+        : getDefaultPermissionsForRole(member.role),
+    );
     setEditActive(member.is_active);
   };
+
+  const inviteRoleOptions = useMemo<LuxurySelectOption<StudioRole>[]>(() => {
+    return ASSIGNABLE_ROLES.map((r) => ({
+      value: r,
+      label: STUDIO_ROLE_LABELS[r],
+    }));
+  }, []);
 
   const roleOptions = useMemo<LuxurySelectOption<StudioRole>[]>(() => {
     const choices: StudioRole[] = isOwner
@@ -211,9 +344,18 @@ export function AdminTeamPage() {
                       )}
                     </td>
                     <td className="px-4 py-3.5">
-                      <Badge tone={isTargetOwner ? 'obsidian' : 'champagne'}>
-                        {STUDIO_ROLE_LABELS[member.role]}
-                      </Badge>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge tone={isTargetOwner ? 'obsidian' : 'champagne'}>
+                          {STUDIO_ROLE_LABELS[member.role]}
+                        </Badge>
+                        <span className="text-[11px] text-stone-gray">
+                          {isTargetOwner
+                            ? 'Accès complet (Fondateur)'
+                            : Array.isArray(member.permissions)
+                              ? `Accès limité (${member.permissions.length}/${ASSIGNABLE_TEAM_PERMISSIONS.length})`
+                              : 'Profil standard du rôle'}
+                        </span>
+                      </div>
                     </td>
                     <td className="px-4 py-3.5 text-xs text-obsidian/80">
                       {member.specialty || '—'}
@@ -250,6 +392,48 @@ export function AdminTeamPage() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {/* Lien d'invitation fraîchement créé */}
+      {latestInviteUrl && (
+        <div className="flex flex-col justify-between gap-3 rounded-md border border-champagne/50 bg-champagne/10 p-4 sm:flex-row sm:items-center">
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold tracking-[0.12em] uppercase text-champagne-deep">
+              Lien d’activation prêt à partager
+            </p>
+            <p className="mt-1 truncate font-mono text-xs text-obsidian" dir="ltr">
+              {latestInviteUrl}
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="champagne"
+              leftIcon={
+                copiedInviteUrl ? (
+                  <Check className="h-3.5 w-3.5" />
+                ) : (
+                  <Copy className="h-3.5 w-3.5" />
+                )
+              }
+              onClick={() => {
+                void navigator.clipboard.writeText(latestInviteUrl);
+                setCopiedInviteUrl(true);
+              }}
+            >
+              {copiedInviteUrl ? 'Copié' : 'Copier le lien'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setLatestInviteUrl(null)}
+            >
+              Fermer
+            </Button>
+          </div>
         </div>
       )}
 
@@ -311,38 +495,52 @@ export function AdminTeamPage() {
       <Modal
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
-        title="Inviter un membre dans l’équipe"
-        size="md"
+        title="Inviter un collaborateur (Accès limité)"
+        size="lg"
       >
         <form
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            inviteMutation.mutate({ email: inviteEmail, role: inviteRole });
+            inviteMutation.mutate({
+              email: inviteEmail,
+              role: inviteRole,
+              permissions: invitePermissions,
+            });
           }}
         >
-          <div>
-            <Label htmlFor="team-invite-email">Email professionnel *</Label>
-            <Input
-              id="team-invite-email"
-              type="email"
-              required
-              value={inviteEmail}
-              onChange={(e) => setInviteEmail(e.target.value)}
-              className="mt-1.5"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <Label htmlFor="team-invite-email">Email professionnel *</Label>
+              <Input
+                id="team-invite-email"
+                type="email"
+                required
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                className="mt-1.5"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="team-invite-role">Profil de base *</Label>
+              <LuxurySelect
+                id="team-invite-role"
+                value={inviteRole}
+                options={inviteRoleOptions}
+                onChange={(val) => {
+                  setInviteRole(val);
+                  setInvitePermissions(getDefaultPermissionsForRole(val));
+                }}
+                className="mt-1.5"
+              />
+            </div>
           </div>
 
-          <div>
-            <Label htmlFor="team-invite-role">Rôle attribué *</Label>
-            <LuxurySelect
-              id="team-invite-role"
-              value={inviteRole}
-              options={roleOptions}
-              onChange={(val) => setInviteRole(val)}
-              className="mt-1.5"
-            />
-          </div>
+          <PermissionChecklist
+            selected={invitePermissions}
+            onChange={setInvitePermissions}
+          />
 
           <div className="flex justify-end gap-3 border-t border-border-light pt-4">
             <Button variant="outline" onClick={() => setInviteOpen(false)}>
@@ -364,8 +562,8 @@ export function AdminTeamPage() {
       <Modal
         open={Boolean(editingMember)}
         onClose={() => setEditingMember(null)}
-        title="Modifier les informations"
-        size="md"
+        title="Modifier les informations & accès"
+        size="lg"
       >
         {editingMember && (
           <form
@@ -380,6 +578,7 @@ export function AdminTeamPage() {
                 phone: editPhone || null,
                 role: editRole,
                 specialty: editSpecialty.trim() || null,
+                permissions: editRole === 'owner' ? null : editPermissions,
                 isActive: editActive,
                 isSelf: editingSelf,
               });
@@ -426,10 +625,22 @@ export function AdminTeamPage() {
                     id="edit-member-role"
                     value={editRole}
                     options={roleOptions}
-                    onChange={(val) => setEditRole(val)}
+                    onChange={(val) => {
+                      setEditRole(val);
+                      if (val !== 'owner') {
+                        setEditPermissions(getDefaultPermissionsForRole(val));
+                      }
+                    }}
                     className="mt-1.5"
                   />
                 </div>
+
+                {editRole !== 'owner' && (
+                  <PermissionChecklist
+                    selected={editPermissions}
+                    onChange={setEditPermissions}
+                  />
+                )}
 
                 <label className="inline-flex cursor-pointer items-center gap-2 text-sm">
                   <input

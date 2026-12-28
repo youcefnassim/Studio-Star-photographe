@@ -231,25 +231,27 @@ Deno.serve(async (req: Request) => {
 async function linkUserToInvitation(
   admin: ReturnType<typeof createSupabaseAdminClient>,
   kind: 'client' | 'team',
-  inv: Record<string, string>,
+  inv: Record<string, unknown>,
   userId: string,
 ) {
   if (kind === 'client') {
     const { error: linkError } = await admin.from('client_users').upsert(
       {
-        client_id: inv.client_id,
+        client_id: String(inv.client_id),
         profile_id: userId,
-        relationship: inv.relationship || 'partner',
+        relationship: String(inv.relationship || 'partner'),
         is_active: true,
       },
       { onConflict: 'client_id,profile_id' },
     );
     if (linkError) throw linkError;
   } else {
+    const customPerms = Array.isArray(inv.permissions) ? inv.permissions : null;
     const { error: memberError } = await admin.from('studio_members').upsert(
       {
         profile_id: userId,
-        role: inv.role,
+        role: String(inv.role),
+        permissions: String(inv.role) === 'owner' ? null : customPerms,
         is_active: true,
         invited_by: inv.invited_by ?? null,
       },

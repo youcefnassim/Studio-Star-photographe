@@ -35,12 +35,12 @@ import { formatPriceDZD } from '@/utils/format';
 import { EVENT_STATUS_META, formatDateFr } from '@/utils/statusLabels';
 
 export function AdminEventsPage() {
-  const { studioRole } = useAuth();
+  const { studioRole, studioPermissions } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const canWrite = hasStudioPermission(studioRole, 'events:write');
-  const canPayments = hasStudioPermission(studioRole, 'payments:read');
+  const canWrite = hasStudioPermission(studioRole, 'events:write', studioPermissions);
+  const canPayments = hasStudioPermission(studioRole, 'payments:read', studioPermissions);
 
   const [statusFilter, setStatusFilter] = useState<EventStatus | 'all'>('all');
   const [search, setSearch] = useState('');

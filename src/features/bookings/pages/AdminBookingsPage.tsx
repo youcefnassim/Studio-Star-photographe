@@ -48,7 +48,7 @@ const STATUS_DOT: Record<BookingStatus | 'all', string> = {
 };
 
 export function AdminBookingsPage() {
-  const { studioRole } = useAuth();
+  const { studioRole, studioPermissions } = useAuth();
   const { locale, t } = useI18n();
   const { notify } = useToast();
   const navigate = useNavigate();
@@ -71,7 +71,7 @@ export function AdminBookingsPage() {
     { value: 'cancelled', label: t.statuses.booking.cancelled, dotClassName: STATUS_DOT.cancelled },
   ];
 
-  const canWrite = hasStudioPermission(studioRole, 'bookings:write');
+  const canWrite = hasStudioPermission(studioRole, 'bookings:write', studioPermissions);
 
   const [statusFilter, setStatusFilter] = useState<BookingStatus | 'all'>('all');
   const [search, setSearch] = useState('');

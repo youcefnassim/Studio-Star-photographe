@@ -8,6 +8,7 @@ import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 
 const ALLOWED_PHOTO_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -61,13 +62,13 @@ Deno.serve(async (req: Request) => {
 
     const { data: member } = await admin
       .from('studio_members')
-      .select('id, role, is_active')
+      .select('id, role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
 
-    if (!member) {
-      return jsonResponse({ error: 'Accès studio requis.' }, 403, corsHeaders);
+    if (!member || !memberHasPermission(member, 'media:upload')) {
+      return jsonResponse({ error: 'Autorisation media:upload requise.' }, 403, corsHeaders);
     }
 
 const UUID_REGEX =
@@ -101,8 +102,8 @@ const UUID_REGEX =
       return jsonResponse({ error: 'Album introuvable ou archivé.' }, 404, corsHeaders);
     }
 
-    // Si photographe ou monteur, vérifier l'assignation à cet événement
-    if (!['owner', 'admin', 'manager'].includes(member.role)) {
+    // Si le membre n'a pas events:read_all, vérifier l'assignation à cet événement
+    if (!memberHasPermission(member, 'events:read_all')) {
       const { data: assignment } = await admin
         .from('event_assignments')
         .select('id')

@@ -4,6 +4,7 @@ import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 
 interface CompleteUploadPayload {
   action?: 'complete' | 'abort' | 'delete';
@@ -32,13 +33,13 @@ Deno.serve(async (req: Request) => {
 
     const { data: member } = await admin
       .from('studio_members')
-      .select('id, role, is_active')
+      .select('id, role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
 
-    if (!member) {
-      return jsonResponse({ error: 'Accès studio requis.' }, 403, corsHeaders);
+    if (!member || !memberHasPermission(member, 'media:upload')) {
+      return jsonResponse({ error: 'Autorisation media:upload requise.' }, 403, corsHeaders);
     }
 
     const body = (await req.json()) as CompleteUploadPayload;
@@ -58,7 +59,7 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Média introuvable.' }, 404, corsHeaders);
     }
 
-    if (!['owner', 'admin', 'manager'].includes(member.role)) {
+    if (!memberHasPermission(member, 'events:read_all')) {
       const { data: assignment } = await admin
         .from('event_assignments')
         .select('id')
@@ -97,9 +98,9 @@ Deno.serve(async (req: Request) => {
 
     // SUPPRESSION CONTRÔLÉE (owner/admin uniquement)
     if (action === 'delete') {
-      if (!['owner', 'admin'].includes(member.role)) {
+      if (!memberHasPermission(member, 'events:write')) {
         return jsonResponse(
-          { error: 'Seuls owner et admin peuvent supprimer définitivement un média R2.' },
+          { error: 'Autorisation insuffisante pour supprimer définitivement un média R2.' },
           403,
           corsHeaders,
         );
