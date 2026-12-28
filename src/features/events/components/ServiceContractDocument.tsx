@@ -55,31 +55,33 @@ export function ServiceContractDocument({
     <article
       id="photostar-printable-contract"
       dir="ltr"
-      className="relative mx-auto w-full max-w-[820px] overflow-hidden rounded-sm border border-border-light bg-[#FDFBF7] p-4 text-obsidian shadow-editorial sm:p-10 print:max-w-none print:rounded-none print:border-0 print:bg-white print:p-8 print:shadow-none"
+      className="relative mx-auto w-full max-w-[820px] overflow-x-hidden rounded-sm border border-border-light bg-[#FDFBF7] p-4 text-obsidian shadow-editorial sm:p-10 print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-2 print:shadow-none"
     >
-      {/* Filigrane discret */}
+      {/* Filigrane logo Studio Photostar en arrière-plan */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden opacity-[0.04]"
+        className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center overflow-hidden print:fixed print:inset-0"
       >
-        <span className="font-display text-5xl font-bold tracking-[0.2em] uppercase text-obsidian select-none sm:text-[140px]">
-          PHOTOSTAR
-        </span>
+        <img
+          src={photostarLogo}
+          alt=""
+          className="h-72 w-72 rounded-full object-cover opacity-[0.09] mix-blend-multiply select-none sm:h-[420px] sm:w-[420px] print:h-[400px] print:w-[400px] print:opacity-[0.08]"
+        />
       </div>
 
-      <div className="relative z-10 space-y-5 text-xs leading-relaxed sm:text-[14px]">
+      <div className="relative z-10 space-y-5 text-xs leading-relaxed sm:text-[14px] print:space-y-2.5 print:text-[11.5px] print:leading-[1.42]">
         {/* En-tête officiel */}
-        <header className="border-b border-champagne/40 pb-5">
-          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:items-start sm:gap-4">
-            <div className="min-w-0 text-center sm:text-left">
-              <h1 className="font-display text-lg font-bold tracking-wide uppercase text-obsidian sm:text-[26px]">
+        <header className="border-b border-champagne/40 pb-5 print:break-inside-avoid print:pb-3">
+          <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:items-start sm:gap-4 print:flex-row print:items-start">
+            <div className="min-w-0 text-center sm:text-left print:text-left">
+              <h1 className="font-display text-lg font-bold tracking-wide uppercase text-obsidian sm:text-[26px] print:text-[20px]">
                 CONTRAT DE PRESTATION DE SERVICE AUDIOVISUEL
               </h1>
-              <p className="mt-1 font-display text-base font-medium tracking-wide text-champagne-deep sm:text-xl">
+              <p className="mt-1 font-display text-base font-medium tracking-wide text-champagne-deep sm:text-xl print:mt-0.5 print:text-[15px]">
                 Photographie, Vidéographie et Drone
               </p>
             </div>
-            <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-champagne/50 bg-black p-1">
+            <div className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-champagne/50 bg-black p-1 print:h-14 print:w-20">
               <img
                 src={photostarLogo}
                 alt="Photo Star"
@@ -88,7 +90,7 @@ export function ServiceContractDocument({
             </div>
           </div>
 
-          <div className="mt-4 grid gap-3 rounded-sm border border-border-light bg-white/80 p-3.5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 rounded-sm border border-border-light bg-white/80 p-3.5 sm:grid-cols-2 print:mt-2.5 print:grid-cols-2 print:p-2.5">
             <div>
               <p className="text-xs font-semibold tracking-[0.12em] uppercase text-stone-gray">
                 Le Prestataire
@@ -122,8 +124,8 @@ export function ServiceContractDocument({
         </header>
 
         {/* Corps du contrat */}
-        <section className="space-y-3">
-          <h2 className="font-display text-base font-bold tracking-[0.08em] uppercase text-obsidian">
+        <section className="space-y-3 print:break-inside-avoid print:space-y-2">
+          <h2 className="font-display text-base font-bold tracking-[0.08em] uppercase text-obsidian print:text-sm">
             Il a été convenu et arrêté ce qui suit
           </h2>
           <p>
@@ -133,7 +135,7 @@ export function ServiceContractDocument({
             ci-après (photographie, vidéographie, prises de vue aériennes).
           </p>
 
-          <div className="grid gap-2 rounded-sm border border-border-light bg-white/60 p-3.5 sm:grid-cols-2">
+          <div className="grid gap-2 rounded-sm border border-border-light bg-white/60 p-3.5 sm:grid-cols-2 print:grid-cols-2 print:p-2.5">
             <p>
               <strong className="uppercase text-[11px] tracking-wider text-stone-gray">
                 Nature de l’événement :{' '}
@@ -171,12 +173,12 @@ export function ServiceContractDocument({
         </section>
 
         {/* Livrables */}
-        <section className="space-y-2">
-          <h3 className="font-display text-base font-bold text-obsidian">
+        <section className="space-y-2 print:break-inside-avoid print:space-y-1">
+          <h3 className="font-display text-base font-bold text-obsidian print:text-sm">
             Engagements &amp; Livrables
           </h3>
           <p>Le Prestataire s’engage à livrer au Client les éléments suivants :</p>
-          <ul className="list-disc space-y-1.5 ps-5">
+          <ul className="list-disc space-y-1.5 ps-5 print:space-y-0.5">
             <li>
               <strong>Photographie :</strong>{' '}
               <span className="font-semibold">
@@ -212,8 +214,8 @@ export function ServiceContractDocument({
         </section>
 
         {/* Conditions Drone */}
-        <section className="space-y-1.5">
-          <h3 className="font-display text-base font-bold text-obsidian">
+        <section className="space-y-1.5 print:break-inside-avoid print:space-y-1">
+          <h3 className="font-display text-base font-bold text-obsidian print:text-sm">
             Conditions Spécifiques aux Prises de Vue par Drone
           </h3>
           <p>
@@ -227,11 +229,11 @@ export function ServiceContractDocument({
         </section>
 
         {/* Conditions Financières */}
-        <section className="space-y-1.5">
-          <h3 className="font-display text-base font-bold text-obsidian">
+        <section className="space-y-1.5 print:break-inside-avoid print:space-y-1">
+          <h3 className="font-display text-base font-bold text-obsidian print:text-sm">
             Conditions Financières
           </h3>
-          <ul className="list-disc space-y-1 ps-5">
+          <ul className="list-disc space-y-1 ps-5 print:space-y-0.5">
             <li>
               <strong>Montant total de la prestation :</strong>{' '}
               <span className="font-semibold">
@@ -278,8 +280,8 @@ export function ServiceContractDocument({
         </section>
 
         {/* Annulation & Force Majeure */}
-        <section className="space-y-1.5">
-          <h3 className="font-display text-base font-bold text-obsidian">
+        <section className="space-y-1.5 print:break-inside-avoid print:space-y-1">
+          <h3 className="font-display text-base font-bold text-obsidian print:text-sm">
             Annulation et Force Majeure
           </h3>
           <p>
@@ -299,8 +301,8 @@ export function ServiceContractDocument({
         </section>
 
         {/* Droits d'auteur & Droit à l'image */}
-        <section className="space-y-1.5">
-          <h3 className="font-display text-base font-bold text-obsidian">
+        <section className="space-y-1.5 print:break-inside-avoid print:space-y-1">
+          <h3 className="font-display text-base font-bold text-obsidian print:text-sm">
             Droits d’Auteur et Droit à l’Image
           </h3>
           <p>
@@ -317,7 +319,7 @@ export function ServiceContractDocument({
         </section>
 
         {/* Signatures */}
-        <footer className="border-t border-champagne/40 pt-5">
+        <footer className="border-t border-champagne/40 pt-5 print:break-inside-avoid print:pt-3">
           <p className="font-medium text-obsidian">
             Fait à Maghnia, le{' '}
             <span className="font-semibold">
@@ -326,22 +328,22 @@ export function ServiceContractDocument({
             (en deux exemplaires originaux).
           </p>
 
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-8">
+          <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-8 print:mt-3 print:gap-6">
             <div className="flex flex-col justify-between">
-              <p className="font-display text-xs font-bold text-obsidian sm:text-base">
+              <p className="font-display text-xs font-bold text-obsidian sm:text-base print:text-sm">
                 Signature du Prestataire
               </p>
-              <div className="mt-2 flex h-20 items-center justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24">
+              <div className="mt-2 flex h-20 items-center justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24 print:mt-1.5 print:h-16">
                 <span className="font-display text-[11px] tracking-[0.14em] uppercase text-champagne-deep sm:text-sm sm:tracking-[0.18em]">
                   PHOTOSTAR · MAGHNIA
                 </span>
               </div>
             </div>
             <div className="flex flex-col justify-between">
-              <p className="font-display text-xs font-bold text-obsidian sm:text-base">
+              <p className="font-display text-xs font-bold text-obsidian sm:text-base print:text-sm">
                 Signature du Client
               </p>
-              <div className="mt-2 flex h-20 flex-col items-center justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24">
+              <div className="mt-2 flex h-20 flex-col items-center justify-center rounded-sm border border-dashed border-border-light bg-white/70 p-2 text-center sm:h-24 print:mt-1.5 print:h-16">
                 {clientSignature ? (
                   <>
                     <span className="font-display text-sm font-semibold italic text-obsidian">

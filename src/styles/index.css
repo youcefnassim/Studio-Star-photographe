@@ -109,30 +109,67 @@ html[dir="rtl"] * {
   display: none;
 }
 
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
 @media print {
-  body * {
-    visibility: hidden;
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
   }
 
-  #photostar-printable-contract,
-  #photostar-printable-contract *,
-  #photostar-printable-receipt,
-  #photostar-printable-receipt * {
-    visibility: visible;
+  /* Lorsqu'une modale imprimable (contrat ou reçu) est ouverte, masquer #root entièrement */
+  body:has([role="dialog"] :is(#photostar-printable-contract, #photostar-printable-receipt)) #root {
+    display: none !important;
+  }
+
+  body > *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)) {
+    display: none !important;
+  }
+
+  #root *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)):not(#photostar-printable-contract):not(#photostar-printable-contract *):not(#photostar-printable-receipt):not(#photostar-printable-receipt *),
+  [role="dialog"] *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)):not(#photostar-printable-contract):not(#photostar-printable-contract *):not(#photostar-printable-receipt):not(#photostar-printable-receipt *) {
+    display: none !important;
+  }
+
+  #root:has(#photostar-printable-contract, #photostar-printable-receipt),
+  #root *:has(#photostar-printable-contract, #photostar-printable-receipt),
+  [role="dialog"]:has(#photostar-printable-contract, #photostar-printable-receipt),
+  [role="dialog"] *:has(#photostar-printable-contract, #photostar-printable-receipt) {
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
   }
 
   #photostar-printable-contract,
   #photostar-printable-receipt {
-    position: fixed;
-    left: 0;
-    top: 0;
-    width: 100%;
-    max-width: none;
-    margin: 0;
-    padding: 20px;
-    background: #ffffff;
-    box-shadow: none;
-    border: none;
+    position: relative !important;
+    display: block !important;
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
 
