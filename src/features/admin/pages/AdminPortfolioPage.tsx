@@ -12,6 +12,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
+import { AdminThemeCustomizer } from '@/features/admin/components/AdminThemeCustomizer';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
@@ -712,6 +713,9 @@ export function AdminPortfolioPage() {
           )}
         </CardContent>
       </Card>
+
+      {/* Couleurs & Apparence du site vitrine (accessible owner & admin) */}
+      <AdminThemeCustomizer />
 
       <ConfirmDialog
         open={Boolean(itemToDelete)}

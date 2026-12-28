@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Eye, Plus, Search, Users } from 'lucide-react';
+import { Download, Eye, Plus, Search, Users } from 'lucide-react';
+import { downloadCsvFile } from '@/utils/csvExport';
 import { routeBuilders } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -85,16 +86,52 @@ export function AdminClientsPage() {
           </h1>
         </div>
 
-        {canWrite && (
-          <Button
-            variant="champagne"
-            size="sm"
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Nouveau dossier couple
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {clients && clients.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="h-4 w-4" />}
+              onClick={() =>
+                downloadCsvFile({
+                  filename: `clients-studiophotostar-${new Date().toISOString().slice(0, 10)}.csv`,
+                  headers: [
+                    'Couple',
+                    'Contact principal',
+                    'Partenaire',
+                    'Email',
+                    'Téléphone',
+                    'Ville / Wilaya',
+                    'Archivé',
+                    'Créé le',
+                  ],
+                  rows: clients.map((c) => [
+                    c.couple_title,
+                    c.primary_contact_name,
+                    c.partner_name ?? '',
+                    c.email,
+                    c.phone ?? '',
+                    c.city ?? '',
+                    c.is_archived ? 'Oui' : 'Non',
+                    formatDateFr(c.created_at),
+                  ]),
+                })
+              }
+            >
+              Exporter CSV
+            </Button>
+          )}
+          {canWrite && (
+            <Button
+              variant="champagne"
+              size="sm"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Nouveau dossier couple
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

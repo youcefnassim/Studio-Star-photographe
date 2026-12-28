@@ -12,3 +12,4 @@ REVOKE EXECUTE ON FUNCTION public.protect_media_storage_keys() FROM PUBLIC, anon
 REVOKE EXECUTE ON FUNCTION public.protect_notification_columns() FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.protect_profile_columns() FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.protect_studio_member_escalation() FROM PUBLIC, anon, authenticated;
+

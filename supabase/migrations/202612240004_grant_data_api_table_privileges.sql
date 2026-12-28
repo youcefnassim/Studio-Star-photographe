@@ -43,3 +43,4 @@ GRANT SELECT ON public.audit_logs TO authenticated;
 
 -- Paramètres studio (lecture équipe, écriture owner)
 GRANT SELECT, INSERT, UPDATE ON public.studio_settings TO authenticated;
+

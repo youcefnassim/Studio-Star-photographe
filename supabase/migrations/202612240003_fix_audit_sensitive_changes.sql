@@ -47,3 +47,4 @@ END;
 $$;
 
 REVOKE EXECUTE ON FUNCTION public.audit_sensitive_changes() FROM PUBLIC, anon, authenticated;
+

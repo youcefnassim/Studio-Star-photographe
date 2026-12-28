@@ -4,11 +4,13 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowRightCircle,
   CalendarCheck2,
+  Download,
   Eye,
   Mail,
   Phone,
   Search,
 } from 'lucide-react';
+import { downloadCsvFile } from '@/utils/csvExport';
 import { routeBuilders } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -160,13 +162,55 @@ export function AdminBookingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="border-b border-border-light pb-5">
-        <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
-          Demandes Publiques
-        </p>
-        <h1 className="mt-1 font-display text-3xl font-medium text-obsidian">
-          Réservations
-        </h1>
+      <div className="flex flex-col justify-between gap-4 border-b border-border-light pb-5 sm:flex-row sm:items-end">
+        <div>
+          <p className="text-xs font-semibold tracking-[0.2em] uppercase text-champagne-deep">
+            Demandes Publiques
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-medium text-obsidian">
+            Réservations
+          </h1>
+        </div>
+        {bookings && bookings.length > 0 && (
+          <Button
+            variant="outline"
+            size="sm"
+            leftIcon={<Download className="h-4 w-4" />}
+            onClick={() =>
+              downloadCsvFile({
+                filename: `reservations-studiophotostar-${new Date().toISOString().slice(0, 10)}.csv`,
+                headers: [
+                  'Nom complet',
+                  'Partenaire',
+                  'Email',
+                  'Téléphone',
+                  'Type événement',
+                  'Date souhaitée',
+                  'Lieu / Wilaya',
+                  'Budget estimé (DZD)',
+                  'Statut',
+                  'Reçue le',
+                  'Message',
+                ],
+                rows: bookings.map((b) => [
+                  b.full_name,
+                  b.partner_name ?? '',
+                  b.email,
+                  b.phone,
+                  b.event_type,
+                  formatDateFr(b.event_date),
+                  b.venue,
+                  b.estimated_budget ?? '',
+                  BOOKING_STATUS_META[b.status]?.label ?? b.status,
+                  formatDateFr(b.created_at),
+                  b.message ?? '',
+                ]),
+              })
+            }
+          >
+            Exporter CSV
+          </Button>
+        )}
       </div>
 
       {/* Filtres */}

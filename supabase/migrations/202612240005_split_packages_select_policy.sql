@@ -17,3 +17,4 @@ CREATE POLICY packages_select_studio_all
   ON public.packages FOR SELECT
   TO authenticated
   USING (public.is_studio_role('owner', 'admin', 'manager'));
+

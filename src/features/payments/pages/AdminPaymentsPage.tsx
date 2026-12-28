@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { CheckCircle2, CreditCard, FileText, Plus, RotateCcw, XCircle } from 'lucide-react';
+import { CheckCircle2, CreditCard, Download, FileText, Plus, RotateCcw, XCircle } from 'lucide-react';
+import { downloadCsvFile } from '@/utils/csvExport';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -250,16 +251,50 @@ export function AdminPaymentsPage() {
             Paiements
           </h1>
         </div>
-        {canWrite && (
-          <Button
-            variant="champagne"
-            size="sm"
-            leftIcon={<Plus className="h-4 w-4" />}
-            onClick={() => setCreateOpen(true)}
-          >
-            Enregistrer un paiement
-          </Button>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {payments && payments.length > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<Download className="h-4 w-4" />}
+              onClick={() =>
+                downloadCsvFile({
+                  filename: `paiements-studiophotostar-${new Date().toISOString().slice(0, 10)}.csv`,
+                  headers: [
+                    'Date',
+                    'Client / Couple',
+                    'Événement',
+                    'Montant (DZD)',
+                    'Méthode',
+                    'Référence',
+                    'Statut',
+                  ],
+                  rows: payments.map((p) => [
+                    formatDateFr(p.payment_date),
+                    p.clientName,
+                    p.eventTitle,
+                    p.amount,
+                    PAYMENT_METHOD_LABELS[p.method] ?? p.method,
+                    p.reference ?? '',
+                    PAYMENT_STATUS_META[p.status]?.label ?? p.status,
+                  ]),
+                })
+              }
+            >
+              Exporter CSV
+            </Button>
+          )}
+          {canWrite && (
+            <Button
+              variant="champagne"
+              size="sm"
+              leftIcon={<Plus className="h-4 w-4" />}
+              onClick={() => setCreateOpen(true)}
+            >
+              Enregistrer un paiement
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
