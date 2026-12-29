@@ -13,7 +13,37 @@ import { memberHasPermission } from '../_shared/permissions.ts';
 interface InviteClientPayload {
   clientId: string;
   email: string;
+  phone?: string | null;
   relationship?: 'primary' | 'partner' | 'family';
+}
+
+function buildWhatsAppInviteUrl(
+  rawPhone: string | null | undefined,
+  coupleTitle: string,
+  email: string,
+  inviteUrl: string,
+): string | null {
+  const trimmed = rawPhone?.trim() ?? '';
+  if (!trimmed) return null;
+  const digits = trimmed.replace(/[^\d+]/g, '');
+  let normalized = digits.replace(/^\+/, '');
+  if (normalized.startsWith('00')) {
+    normalized = normalized.slice(2);
+  } else if (normalized.startsWith('0') && normalized.length >= 9) {
+    normalized = `213${normalized.slice(1)}`;
+  }
+  if (normalized.length < 8) return null;
+
+  const message = [
+    `Bonjour ${coupleTitle} ✨`,
+    `Studio Photostar vous invite à activer votre espace couple privé (photos, vidéos, contrat & paiements).`,
+    ``,
+    `Lien d'activation : ${inviteUrl}`,
+    ``,
+    `(Invitation nominative valable 7 jours pour l'adresse : ${email})`,
+  ].join('\n');
+
+  return `https://wa.me/${normalized}?text=${encodeURIComponent(message)}`;
 }
 
 Deno.serve(async (req: Request) => {
@@ -65,7 +95,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: client } = await admin
       .from('clients')
-      .select('id, couple_title, is_archived')
+      .select('id, couple_title, phone, is_archived')
       .eq('id', clientId)
       .maybeSingle();
 
@@ -97,12 +127,32 @@ Deno.serve(async (req: Request) => {
 
     if (insertError) throw insertError;
 
+    const requestOrigin =
+      req.headers.get('Origin')?.trim().replace(/\/+$/, '') ?? '';
+    const configuredOrigins = (Deno.env.get('APP_ORIGIN') ?? '')
+      .split(',')
+      .map((o) => o.trim().replace(/\/+$/, ''))
+      .filter(Boolean);
     const appOrigin =
-      Deno.env.get('APP_ORIGIN')?.replace(/\/+$/, '') || 'http://localhost:5173';
+      requestOrigin && configuredOrigins.includes(requestOrigin)
+        ? requestOrigin
+        : requestOrigin.startsWith('http://localhost:') ||
+            requestOrigin.startsWith('http://127.0.0.1:')
+          ? requestOrigin
+          : configuredOrigins[0] || requestOrigin || 'http://localhost:5173';
     const inviteUrl = `${appOrigin}/invite/${rawToken}`;
 
-    // Envoi email via Resend avec vérification obligatoire de la confirmation API
+    const targetPhone = body.phone?.trim() || client.phone?.trim() || null;
+    const whatsappUrl = buildWhatsAppInviteUrl(
+      targetPhone,
+      client.couple_title,
+      email,
+      inviteUrl,
+    );
+
+    // Envoi email via Resend sans supprimer l'invitation si l'API email n'est pas configurée
     let emailDelivered = false;
+    let emailError: string | null = null;
     if (Deno.env.get('RESEND_API_KEY')?.trim()) {
       const emailResult = await sendResendEmail({
         to: [email],
@@ -119,12 +169,13 @@ Deno.serve(async (req: Request) => {
         }),
       });
 
-      if (!emailResult.delivered) {
-        await admin.from('client_invitations').delete().eq('id', invitation.id);
-        throw new Error(`L'envoi email a échoué : ${emailResult.error}`);
+      if (emailResult.delivered) {
+        emailDelivered = true;
+      } else {
+        emailError = emailResult.error ?? 'Échec envoi email Resend.';
       }
-
-      emailDelivered = true;
+    } else {
+      emailError = 'RESEND_API_KEY non configurée.';
     }
 
     await admin.from('audit_logs').insert({
@@ -136,6 +187,7 @@ Deno.serve(async (req: Request) => {
         client_id: client.id,
         relationship,
         email_delivered: emailDelivered,
+        has_whatsapp_link: Boolean(whatsappUrl),
       },
     });
 
@@ -144,6 +196,10 @@ Deno.serve(async (req: Request) => {
         invitationId: invitation.id,
         expiresAt: invitation.expires_at,
         emailDelivered,
+        emailError,
+        inviteUrl,
+        whatsappUrl,
+        targetPhone,
       },
       201,
       corsHeaders,

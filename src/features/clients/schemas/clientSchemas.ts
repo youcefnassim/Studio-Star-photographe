@@ -18,6 +18,7 @@ export const clientFormSchema = z.object({
 
 export const invitePartnerSchema = z.object({
   email: emailSchema,
+  phone: phoneSchema.optional().or(z.literal('')),
   relationship: z.enum(['primary', 'partner', 'family']),
 });
 

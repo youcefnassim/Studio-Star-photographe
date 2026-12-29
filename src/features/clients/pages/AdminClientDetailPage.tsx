@@ -7,6 +7,9 @@ import {
   Archive,
   ArrowLeft,
   CalendarDays,
+  Check,
+  CheckCircle2,
+  Copy,
   CreditCard,
   FolderKanban,
   MailPlus,
@@ -35,6 +38,7 @@ import {
   Textarea,
 } from '@/components/ui/FormControls';
 import { Modal } from '@/components/ui/Modal';
+import { WhatsAppIcon } from '@/components/ui/SocialIcons';
 import {
   clientFormSchema,
   invitePartnerSchema,
@@ -48,6 +52,7 @@ import {
   setClientArchived,
   toggleClientUserAccess,
   updateAdminClient,
+  type SendClientInvitationResult,
 } from '@/features/clients/services/adminClientsService';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
@@ -62,6 +67,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_META,
 } from '@/utils/statusLabels';
+import { buildWhatsAppUrl } from '@/utils/whatsapp';
 
 export function AdminClientDetailPage() {
   const { clientId = '' } = useParams<{ clientId: string }>();
@@ -73,6 +79,11 @@ export function AdminClientDetailPage() {
   const [editOpen, setEditOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
+  const [latestInvite, setLatestInvite] = useState<
+    (SendClientInvitationResult & { email: string; coupleTitle: string }) | null
+  >(null);
+  const [whatsappManualPhone, setWhatsappManualPhone] = useState('');
+  const [copiedInviteUrl, setCopiedInviteUrl] = useState(false);
 
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['admin-client-detail', clientId],
@@ -86,8 +97,20 @@ export function AdminClientDetailPage() {
 
   const inviteForm = useForm<InvitePartnerFormValues>({
     resolver: zodResolver(invitePartnerSchema),
-    defaultValues: { email: '', relationship: 'partner' },
+    defaultValues: { email: '', phone: '', relationship: 'partner' },
   });
+
+  useEffect(() => {
+    if (data && inviteOpen && !latestInvite) {
+      const noMembersYet =
+        data.members.length === 0 && data.invitations.length === 0;
+      inviteForm.reset({
+        email: noMembersYet ? data.client.email : '',
+        phone: data.client.phone ?? '',
+        relationship: noMembersYet ? 'primary' : 'partner',
+      });
+    }
+  }, [data, inviteOpen, latestInvite, inviteForm]);
 
   useEffect(() => {
     if (data && editOpen) {
@@ -134,18 +157,32 @@ export function AdminClientDetailPage() {
       sendClientPartnerInvitation({
         clientId,
         email: values.email,
+        phone: values.phone,
         relationship: values.relationship,
       }),
-    onSuccess: (res) => {
+    onSuccess: (res, values) => {
       queryClient.invalidateQueries({ queryKey: ['admin-client-detail', clientId] });
-      inviteForm.reset({ email: '', relationship: 'partner' });
-      setInviteOpen(false);
+      const coupleTitle = data?.client.couple_title ?? 'Client';
+      setLatestInvite({
+        ...res,
+        email: values.email.trim().toLowerCase(),
+        coupleTitle,
+      });
+      setWhatsappManualPhone(res.targetPhone ?? values.phone ?? '');
+      setCopiedInviteUrl(false);
+
+      if (res.whatsappUrl) {
+        window.open(res.whatsappUrl, '_blank', 'noopener,noreferrer');
+      }
+
       notify({
-        tone: 'success',
-        title: 'Invitation créée',
+        tone: res.emailDelivered ? 'success' : 'info',
+        title: res.emailDelivered
+          ? 'Invitation envoyée par email + prête sur WhatsApp'
+          : 'Lien WhatsApp prêt & invitation enregistrée',
         description: res.emailDelivered
-          ? 'Email d’invitation expédié avec succès.'
-          : 'Invitation enregistrée (API email non configurée dans les secrets).',
+          ? 'L’email a été envoyé. Cliquez sur WhatsApp si la fenêtre ne s’est pas ouverte.'
+          : 'Envoyez le lien via WhatsApp ci-dessous (email non délivré : vérifiez Resend).',
       });
     },
     onError: (err) => {
@@ -254,7 +291,10 @@ export function AdminClientDetailPage() {
               variant="champagne"
               size="sm"
               leftIcon={<MailPlus className="h-4 w-4" />}
-              onClick={() => setInviteOpen(true)}
+              onClick={() => {
+                setLatestInvite(null);
+                setInviteOpen(true);
+              }}
             >
               Inviter un partenaire
             </Button>
@@ -596,58 +636,223 @@ export function AdminClientDetailPage() {
         </form>
       </Modal>
 
-      {/* Modal invitation partenaire */}
+      {/* Modal invitation partenaire (Email + WhatsApp) */}
       <Modal
         open={inviteOpen}
-        onClose={() => setInviteOpen(false)}
-        title="Inviter un partenaire sur ce dossier"
-        description="Envoie un lien sécurisé à usage unique lié exclusivement à cette adresse email."
+        onClose={() => {
+          setInviteOpen(false);
+          setLatestInvite(null);
+        }}
+        title="Inviter un client / partenaire (Email + WhatsApp)"
+        description="Envoie le lien d'accès privé par Email et prépare l'envoi direct sur WhatsApp."
         size="md"
       >
-        <form
-          onSubmit={inviteForm.handleSubmit((vals) => inviteMutation.mutate(vals))}
-          className="space-y-4"
-          noValidate
-        >
-          <div>
-            <Label htmlFor="invite-partner-email">Email du destinataire *</Label>
-            <Input
-              id="invite-partner-email"
-              type="email"
-              placeholder="partenaire@exemple.com"
-              className="mt-1.5"
-              {...inviteForm.register('email')}
-            />
-            <FieldError message={inviteForm.formState.errors.email?.message} />
-          </div>
+        {latestInvite ? (
+          <div className="space-y-4">
+            <div className="rounded-md border border-champagne/45 bg-champagne/10 p-4 space-y-3">
+              <div className="flex items-start gap-2.5">
+                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-obsidian">
+                    Invitation créée pour {latestInvite.email}
+                  </p>
+                  <p className="mt-0.5 text-xs text-stone-gray">
+                    Les deux canaux (Email + WhatsApp) utilisent le lien nominatif sécurisé valable 7 jours.
+                  </p>
+                </div>
+              </div>
 
-          <div>
-            <Label htmlFor="invite-relationship">Lien avec le dossier</Label>
-            <Select
-              id="invite-relationship"
-              className="mt-1.5"
-              {...inviteForm.register('relationship')}
-            >
-              <option value="primary">Contact principal</option>
-              <option value="partner">Partenaire / Conjoint(e)</option>
-              <option value="family">Famille autorisée</option>
-            </Select>
-          </div>
+              {/* Canal 1 : Email */}
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border-light bg-white px-3 py-2.5 text-xs">
+                <div>
+                  <p className="font-semibold text-obsidian">
+                    1. Lien sur Email ({latestInvite.email})
+                  </p>
+                  {!latestInvite.emailDelivered && latestInvite.emailError && (
+                    <p className="mt-0.5 text-[11px] text-warning">
+                      {latestInvite.emailError}
+                    </p>
+                  )}
+                </div>
+                <Badge tone={latestInvite.emailDelivered ? 'success' : 'warning'}>
+                  {latestInvite.emailDelivered ? 'Email envoyé' : 'Email non délivré'}
+                </Badge>
+              </div>
 
-          <div className="flex justify-end gap-3 border-t border-border-light pt-4">
-            <Button variant="outline" onClick={() => setInviteOpen(false)}>
-              Annuler
-            </Button>
-            <Button
-              type="submit"
-              variant="champagne"
-              isLoading={inviteMutation.isPending}
-              leftIcon={<Send className="h-3.5 w-3.5" />}
-            >
-              Envoyer l’invitation
-            </Button>
+              {/* Canal 2 : WhatsApp */}
+              <div className="space-y-2.5 rounded-sm border border-border-light bg-white p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-obsidian">
+                    2. Lien sur WhatsApp
+                  </p>
+                  {latestInvite.targetPhone && (
+                    <Badge tone="ivory">{latestInvite.targetPhone}</Badge>
+                  )}
+                </div>
+
+                <div>
+                  <Label htmlFor="wa-send-phone" className="text-[11px]">
+                    Numéro WhatsApp du client
+                  </Label>
+                  <Input
+                    id="wa-send-phone"
+                    type="tel"
+                    placeholder="+213 770 352 605"
+                    value={whatsappManualPhone}
+                    onChange={(e) => setWhatsappManualPhone(e.target.value)}
+                    className="mt-1"
+                  />
+                </div>
+
+                {(() => {
+                  const message = [
+                    `Bonjour ${latestInvite.coupleTitle} ✨`,
+                    `Studio Photostar vous invite à activer votre espace couple privé (photos, vidéos, contrat & paiements).`,
+                    ``,
+                    `Lien d'activation : ${latestInvite.inviteUrl}`,
+                    ``,
+                    `(Invitation nominative valable 7 jours pour l'adresse : ${latestInvite.email})`,
+                  ].join('\n');
+                  const cleanDigits = whatsappManualPhone.replace(/[^\d]/g, '');
+                  const waHref =
+                    cleanDigits.length >= 8
+                      ? buildWhatsAppUrl(whatsappManualPhone, message)
+                      : latestInvite.whatsappUrl;
+
+                  return waHref ? (
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-2 rounded-sm bg-[#25D366] px-4 py-2.5 text-xs font-semibold tracking-[0.08em] uppercase text-white transition-opacity hover:opacity-90"
+                    >
+                      <WhatsAppIcon className="h-4 w-4 text-white" />
+                      Envoyer le lien sur WhatsApp
+                    </a>
+                  ) : (
+                    <p className="text-xs text-warning">
+                      Saisissez un numéro WhatsApp valide (ex. 0770352605) pour générer le bouton d&apos;envoi.
+                    </p>
+                  );
+                })()}
+              </div>
+
+              {/* Copier le lien brut */}
+              <div className="space-y-1.5">
+                <p className="text-[11px] font-medium uppercase tracking-wider text-stone-gray">
+                  Lien d&apos;invitation direct
+                </p>
+                <div className="flex items-center gap-2">
+                  <Input
+                    readOnly
+                    value={latestInvite.inviteUrl}
+                    className="text-xs font-mono"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    leftIcon={
+                      copiedInviteUrl ? (
+                        <Check className="h-3.5 w-3.5 text-success" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )
+                    }
+                    onClick={() => {
+                      void navigator.clipboard.writeText(latestInvite.inviteUrl);
+                      setCopiedInviteUrl(true);
+                    }}
+                  >
+                    {copiedInviteUrl ? 'Copié' : 'Copier'}
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 border-t border-border-light pt-3">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setLatestInvite(null)}
+              >
+                Inviter un autre partenaire
+              </Button>
+              <Button
+                type="button"
+                variant="champagne"
+                onClick={() => {
+                  setInviteOpen(false);
+                  setLatestInvite(null);
+                }}
+              >
+                Terminer
+              </Button>
+            </div>
           </div>
-        </form>
+        ) : (
+          <form
+            onSubmit={inviteForm.handleSubmit((vals) =>
+              inviteMutation.mutate(vals),
+            )}
+            className="space-y-4"
+            noValidate
+          >
+            <div>
+              <Label htmlFor="invite-partner-email">Email du destinataire *</Label>
+              <Input
+                id="invite-partner-email"
+                type="email"
+                placeholder="partenaire@exemple.com"
+                className="mt-1.5"
+                {...inviteForm.register('email')}
+              />
+              <FieldError message={inviteForm.formState.errors.email?.message} />
+            </div>
+
+            <div>
+              <Label htmlFor="invite-partner-phone">
+                Numéro WhatsApp (pour le 2e lien)
+              </Label>
+              <Input
+                id="invite-partner-phone"
+                type="tel"
+                placeholder="+213 770 352 605"
+                className="mt-1.5"
+                {...inviteForm.register('phone')}
+              />
+              <FieldError message={inviteForm.formState.errors.phone?.message} />
+            </div>
+
+            <div>
+              <Label htmlFor="invite-relationship">Lien avec le dossier</Label>
+              <Select
+                id="invite-relationship"
+                className="mt-1.5"
+                {...inviteForm.register('relationship')}
+              >
+                <option value="primary">Contact principal</option>
+                <option value="partner">Partenaire / Conjoint(e)</option>
+                <option value="family">Famille autorisée</option>
+              </Select>
+            </div>
+
+            <div className="flex justify-end gap-3 border-t border-border-light pt-4">
+              <Button variant="outline" onClick={() => setInviteOpen(false)}>
+                Annuler
+              </Button>
+              <Button
+                type="submit"
+                variant="champagne"
+                isLoading={inviteMutation.isPending}
+                leftIcon={<Send className="h-3.5 w-3.5" />}
+              >
+                Envoyer (Email + WhatsApp)
+              </Button>
+            </div>
+          </form>
+        )}
       </Modal>
 
       <ConfirmDialog

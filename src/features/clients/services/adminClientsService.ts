@@ -262,23 +262,34 @@ export async function fetchClientDossierDetail(
   };
 }
 
+export interface SendClientInvitationResult {
+  invitationId: string;
+  expiresAt: string;
+  emailDelivered: boolean;
+  emailError: string | null;
+  inviteUrl: string;
+  whatsappUrl: string | null;
+  targetPhone: string | null;
+}
+
 export async function sendClientPartnerInvitation(params: {
   clientId: string;
   email: string;
+  phone?: string;
   relationship: ClientUserRelationship;
-}): Promise<{ invitationId: string; expiresAt: string; emailDelivered: boolean }> {
+}): Promise<SendClientInvitationResult> {
   const supabase = requireSupabaseClient();
-  const { data, error } = await supabase.functions.invoke<{
-    invitationId: string;
-    expiresAt: string;
-    emailDelivered: boolean;
-  }>('invite-client', {
-    body: {
-      clientId: params.clientId,
-      email: params.email.trim().toLowerCase(),
-      relationship: params.relationship,
+  const { data, error } = await supabase.functions.invoke<SendClientInvitationResult>(
+    'invite-client',
+    {
+      body: {
+        clientId: params.clientId,
+        email: params.email.trim().toLowerCase(),
+        phone: params.phone?.trim() || null,
+        relationship: params.relationship,
+      },
     },
-  });
+  );
 
   if (error) {
     throw await normalizeEdgeFunctionError(
