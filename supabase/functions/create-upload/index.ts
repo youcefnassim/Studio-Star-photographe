@@ -1,4 +1,5 @@
 import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 import {
   createPresignedR2Url,
   getR2Config,
@@ -8,7 +9,7 @@ import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
-import { memberHasPermission } from '../_shared/permissions.ts';
+import { isValidUuid } from '../_shared/validation.ts';
 
 const ALLOWED_PHOTO_MIME: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -53,37 +54,49 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Méthode non autorisée.' }, 405, corsHeaders);
   }
 
+  let body: CreateUploadPayload;
   try {
-    const admin = createSupabaseAdminClient();
+    body = (await req.json()) as CreateUploadPayload;
+  } catch {
+    return jsonResponse({ error: 'Requête JSON invalide.' }, 400, corsHeaders);
+  }
+
+  let admin: ReturnType<typeof createSupabaseAdminClient> | null = null;
+  let createdMediaId: string | null = null;
+  let createdOriginalKey: string | null = null;
+  let createdUploadId: string | null = null;
+  let r2ConfigRef: ReturnType<typeof getR2Config> | null = null;
+
+  try {
+    admin = createSupabaseAdminClient();
     const actor = await getAuthenticatedUser(req, admin);
     if (!actor) {
       return jsonResponse({ error: 'Authentification requise.' }, 401, corsHeaders);
     }
 
-    const { data: member } = await admin
+    const { data: member, error: memberErr } = await admin
       .from('studio_members')
       .select('id, role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
 
+    if (memberErr) throw memberErr;
+
     if (!member || !memberHasPermission(member, 'media:upload')) {
       return jsonResponse({ error: 'Autorisation media:upload requise.' }, 403, corsHeaders);
     }
 
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-    const body = (await req.json()) as CreateUploadPayload;
-    const albumId = body.albumId?.trim() ?? '';
-    const eventId = body.eventId?.trim() ?? '';
-    const filename = body.filename?.trim() ?? '';
-    const mimeType = body.mimeType?.trim().toLowerCase() ?? '';
+    const albumId = typeof body.albumId === 'string' ? body.albumId.trim() : '';
+    const eventId = typeof body.eventId === 'string' ? body.eventId.trim() : '';
+    const filename = typeof body.filename === 'string' ? body.filename.trim() : '';
+    const mimeType =
+      typeof body.mimeType === 'string' ? body.mimeType.trim().toLowerCase() : '';
     const fileSize = Number(body.fileSize ?? 0);
 
     if (
-      !UUID_REGEX.test(albumId) ||
-      !UUID_REGEX.test(eventId) ||
+      !isValidUuid(albumId) ||
+      !isValidUuid(eventId) ||
       !filename ||
       !Number.isFinite(fileSize) ||
       fileSize <= 0
@@ -91,25 +104,34 @@ const UUID_REGEX =
       return jsonResponse({ error: 'Métadonnées de fichier invalides.' }, 400, corsHeaders);
     }
 
-    // Vérifier la cohérence album <-> événement
-    const { data: album } = await admin
+    // M15 : Vérifier aussi events.is_archived
+    const { data: album, error: albumErr } = await admin
       .from('albums')
-      .select('id, event_id, status')
+      .select('id, event_id, status, events!inner(id, is_archived)')
       .eq('id', albumId)
       .maybeSingle();
 
-    if (!album || album.event_id !== eventId || album.status === 'archived') {
-      return jsonResponse({ error: 'Album introuvable ou archivé.' }, 404, corsHeaders);
+    if (albumErr) throw albumErr;
+
+    const eventMeta = album?.events as { id: string; is_archived: boolean } | null;
+    if (
+      !album ||
+      album.event_id !== eventId ||
+      album.status === 'archived' ||
+      eventMeta?.is_archived
+    ) {
+      return jsonResponse({ error: 'Album ou événement introuvable ou archivé.' }, 404, corsHeaders);
     }
 
-    // Si le membre n'a pas events:read_all, vérifier l'assignation à cet événement
     if (!memberHasPermission(member, 'events:read_all')) {
-      const { data: assignment } = await admin
+      const { data: assignment, error: assignErr } = await admin
         .from('event_assignments')
         .select('id')
         .eq('event_id', eventId)
         .eq('member_id', member.id)
         .maybeSingle();
+
+      if (assignErr) throw assignErr;
 
       if (!assignment) {
         return jsonResponse(
@@ -120,7 +142,6 @@ const UUID_REGEX =
       }
     }
 
-    // Validation stricte MIME et taille côté serveur
     const photoExt = ALLOWED_PHOTO_MIME[mimeType];
     const videoExt = ALLOWED_VIDEO_MIME[mimeType];
     if (!photoExt && !videoExt) {
@@ -141,16 +162,40 @@ const UUID_REGEX =
       );
     }
 
+    const width =
+      typeof body.width === 'number' && Number.isFinite(body.width) && body.width > 0
+        ? Math.round(body.width)
+        : null;
+    const height =
+      typeof body.height === 'number' && Number.isFinite(body.height) && body.height > 0
+        ? Math.round(body.height)
+        : null;
+    const durationSeconds =
+      typeof body.durationSeconds === 'number' &&
+      Number.isFinite(body.durationSeconds) &&
+      body.durationSeconds >= 0
+        ? Math.round(body.durationSeconds)
+        : null;
+
+    // Calculer sort_order incrémental (M14)
+    const { data: lastMedia } = await admin
+      .from('media')
+      .select('sort_order')
+      .eq('album_id', albumId)
+      .order('sort_order', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const nextSortOrder = (lastMedia?.sort_order ?? -1) + 1;
+
     const ext = photoExt ?? videoExt;
     const mediaId = crypto.randomUUID();
-
-    // Clés R2 générées exclusivement côté serveur
     const basePrefix = `events/${eventId}/albums/${albumId}/${mediaId}`;
     const originalKey = `${basePrefix}/original.${ext}`;
     const previewKey = body.hasPreviewBlob ? `${basePrefix}/preview.webp` : null;
     const thumbKey = body.hasThumbnailBlob ? `${basePrefix}/thumb.webp` : null;
 
     const r2Config = getR2Config();
+    r2ConfigRef = r2Config;
     const isMultipart = fileSize > MULTIPART_THRESHOLD;
 
     const { error: insertError } = await admin.from('media').insert({
@@ -161,23 +206,24 @@ const UUID_REGEX =
       original_filename: filename.slice(0, 240),
       mime_type: mimeType,
       file_size: Math.round(fileSize),
-      width: body.width && body.width > 0 ? Math.round(body.width) : null,
-      height: body.height && body.height > 0 ? Math.round(body.height) : null,
-      duration_seconds:
-        body.durationSeconds !== undefined && body.durationSeconds >= 0
-          ? Math.round(body.durationSeconds)
-          : null,
+      width,
+      height,
+      duration_seconds: durationSeconds,
       storage_provider: 'cloudflare_r2',
       storage_key_original: originalKey,
       storage_key_preview: previewKey,
       storage_key_thumbnail: thumbKey,
       processing_status: 'uploading',
+      sort_order: nextSortOrder,
       uploaded_by: actor.id,
     });
 
     if (insertError) throw insertError;
+    createdMediaId = mediaId;
+    createdOriginalKey = originalKey;
 
-    const expiresSeconds = 1800; // 30 min pour upload
+    // M15 : TTL max R2 (3600s / 1h) pour uploads volumineux
+    const expiresSeconds = 3600;
     const expiresAt = new Date(Date.now() + expiresSeconds * 1000).toISOString();
 
     const [previewUploadUrl, thumbnailUploadUrl] = await Promise.all([
@@ -224,7 +270,6 @@ const UUID_REGEX =
       );
     }
 
-    // Mode multipart R2 pour gros fichiers (> 25 Mo)
     const initRes = await signedR2Fetch({
       config: r2Config,
       method: 'POST',
@@ -235,7 +280,6 @@ const UUID_REGEX =
 
     if (!initRes.ok) {
       const text = await initRes.text();
-      await admin.from('media').delete().eq('id', mediaId);
       throw new Error(`Échec initialisation multipart R2 (${initRes.status}) : ${text}`);
     }
 
@@ -243,9 +287,9 @@ const UUID_REGEX =
     const uploadIdMatch = xmlText.match(/<UploadId>([^<]+)<\/UploadId>/);
     const uploadId = uploadIdMatch?.[1];
     if (!uploadId) {
-      await admin.from('media').delete().eq('id', mediaId);
       throw new Error('UploadId multipart introuvable dans la réponse R2.');
     }
+    createdUploadId = uploadId;
 
     const totalParts = Math.ceil(fileSize / PART_SIZE_BYTES);
     const partUrls = await Promise.all(
@@ -280,9 +324,31 @@ const UUID_REGEX =
       corsHeaders,
     );
   } catch (err) {
+    // M15 : Nettoyage DB + multipart R2 en cas d'échec après insertion
+    if (createdUploadId && createdOriginalKey && r2ConfigRef) {
+      try {
+        await signedR2Fetch({
+          config: r2ConfigRef,
+          method: 'DELETE',
+          objectKey: createdOriginalKey,
+          queryParams: { uploadId: createdUploadId },
+        });
+      } catch (abortErr) {
+        console.error('Failed to abort multipart after error:', abortErr);
+      }
+    }
+    if (createdMediaId && admin) {
+      try {
+        await admin.from('media').delete().eq('id', createdMediaId);
+      } catch (delErr) {
+        console.error('Failed to clean orphan media row:', delErr);
+      }
+    }
+    console.error('create-upload error:', err);
     const message =
-      err instanceof Error ? err.message : 'Erreur interne du serveur.';
+      err instanceof Error && err.message.startsWith('Configuration R2')
+        ? err.message
+        : 'Erreur interne lors de l’initialisation de l’upload.';
     return jsonResponse({ error: message }, 500, corsHeaders);
   }
 });
-

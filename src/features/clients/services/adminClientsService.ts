@@ -93,11 +93,19 @@ export async function createAdminClient(input: {
   }
 
   if (input.internal_notes?.trim()) {
-    await supabase.from('client_internal_notes').upsert({
-      client_id: client.id,
-      notes: input.internal_notes.trim(),
-      updated_by: input.createdBy,
-    });
+    const { error: notesError } = await supabase
+      .from('client_internal_notes')
+      .upsert({
+        client_id: client.id,
+        notes: input.internal_notes.trim(),
+        updated_by: input.createdBy,
+      });
+    if (notesError) {
+      throw normalizeServiceError(
+        notesError,
+        'Client créé mais impossible d’enregistrer les notes internes.',
+      );
+    }
   }
 
   return client;
@@ -209,6 +217,21 @@ export async function fetchClientDossierDetail(
 
   if (clientRes.error) {
     throw normalizeServiceError(clientRes.error, 'Dossier client introuvable.');
+  }
+  if (notesRes.error) {
+    throw normalizeServiceError(notesRes.error, 'Impossible de charger les notes internes.');
+  }
+  if (linksRes.error) {
+    throw normalizeServiceError(linksRes.error, 'Impossible de charger les comptes associés.');
+  }
+  if (invitationsRes.error) {
+    throw normalizeServiceError(invitationsRes.error, 'Impossible de charger les invitations.');
+  }
+  if (eventsRes.error) {
+    throw normalizeServiceError(eventsRes.error, 'Impossible de charger les événements.');
+  }
+  if (paymentsRes.error) {
+    throw normalizeServiceError(paymentsRes.error, 'Impossible de charger les paiements.');
   }
 
   const links = linksRes.data ?? [];

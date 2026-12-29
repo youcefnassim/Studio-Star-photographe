@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -34,10 +34,24 @@ export function AdminClientsPage() {
   const [includeArchived, setIncludeArchived] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
 
-  const { data: clients, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-clients', search, includeArchived],
-    queryFn: () => fetchAdminClients({ search, includeArchived }),
+  const { data: allClients, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['admin-clients', includeArchived],
+    queryFn: () => fetchAdminClients({ includeArchived }),
   });
+
+  const clients = useMemo(() => {
+    const rows = allClients ?? [];
+    const q = search.trim().toLowerCase();
+    if (!q) return rows;
+    return rows.filter(
+      (c) =>
+        c.couple_title.toLowerCase().includes(q) ||
+        c.primary_contact_name.toLowerCase().includes(q) ||
+        (c.partner_name ?? '').toLowerCase().includes(q) ||
+        c.email.toLowerCase().includes(q) ||
+        (c.city ?? '').toLowerCase().includes(q),
+    );
+  }, [allClients, search]);
 
   const {
     register,
@@ -136,12 +150,12 @@ export function AdminClientsPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-sm">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
+          <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher couple, nom, email, ville..."
-            className="pl-9"
+            className="ps-9"
           />
         </div>
 
@@ -186,7 +200,7 @@ export function AdminClientsPage() {
 
       {!isLoading && !isError && clients && clients.length > 0 && (
         <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
               <tr>
                 <th className="px-4 py-3.5">Dossier Couple</th>
@@ -194,7 +208,7 @@ export function AdminClientsPage() {
                 <th className="px-4 py-3.5">Ville</th>
                 <th className="px-4 py-3.5">Créé le</th>
                 <th className="px-4 py-3.5">Statut</th>
-                <th className="px-4 py-3.5 text-right">Dossier</th>
+                <th className="px-4 py-3.5 text-end">Dossier</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-light">
@@ -210,9 +224,9 @@ export function AdminClientsPage() {
                     </p>
                   </td>
                   <td className="px-4 py-3.5 text-xs">
-                    <p className="text-obsidian">{client.email}</p>
+                    <p className="text-obsidian" dir="ltr">{client.email}</p>
                     {client.phone && (
-                      <p className="text-stone-gray">{client.phone}</p>
+                      <p className="text-stone-gray" dir="ltr">{client.phone}</p>
                     )}
                   </td>
                   <td className="px-4 py-3.5 text-xs text-obsidian/80">
@@ -318,6 +332,7 @@ export function AdminClientsPage() {
                 className="mt-1.5"
                 {...register('city')}
               />
+              <FieldError message={errors.city?.message} />
             </div>
           </div>
 
@@ -328,6 +343,7 @@ export function AdminClientsPage() {
               className="mt-1.5"
               {...register('internal_notes')}
             />
+            <FieldError message={errors.internal_notes?.message} />
           </div>
 
           <div className="flex justify-end gap-3 border-t border-border-light pt-4">

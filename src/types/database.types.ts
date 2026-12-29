@@ -885,7 +885,24 @@ export interface Database {
           agreed_price: number;
           total_paid: number;
           remaining_balance: number;
+          overpaid_amount: number;
         }>;
+      };
+      get_admin_dashboard_kpis: {
+        Args: { p_today?: string };
+        Returns: Array<{
+          bookings_count: number;
+          pending_bookings_count: number;
+          upcoming_events_count: number;
+          completed_events_count: number;
+          published_albums_count: number;
+          collected_revenue: number;
+          remaining_balance: number;
+        }>;
+      };
+      reorder_album_media: {
+        Args: { p_album_id: string; p_media_ids: string[] };
+        Returns: undefined;
       };
       get_booked_event_dates: {
         Args: Record<PropertyKey, never>;

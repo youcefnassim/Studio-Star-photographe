@@ -1,10 +1,11 @@
 import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 import { createPresignedR2Url, getR2Config } from '../_shared/r2Signer.ts';
 import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
-import { memberHasPermission } from '../_shared/permissions.ts';
+import { isValidUuid } from '../_shared/validation.ts';
 
 interface GetMediaUrlPayload {
   mediaId?: string;
@@ -24,6 +25,13 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Méthode non autorisée.' }, 405, corsHeaders);
   }
 
+  let body: GetMediaUrlPayload;
+  try {
+    body = (await req.json()) as GetMediaUrlPayload;
+  } catch {
+    return jsonResponse({ error: 'Requête JSON invalide.' }, 400, corsHeaders);
+  }
+
   try {
     const admin = createSupabaseAdminClient();
     const actor = await getAuthenticatedUser(req, admin);
@@ -31,32 +39,53 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Authentification requise.' }, 401, corsHeaders);
     }
 
-    const { data: profile } = await admin
+    const { data: profile, error: profileErr } = await admin
       .from('profiles')
       .select('id, is_active')
       .eq('id', actor.id)
       .maybeSingle();
 
+    if (profileErr) throw profileErr;
+
     if (!profile || !profile.is_active) {
       return jsonResponse({ error: 'Compte désactivé.' }, 403, corsHeaders);
     }
 
-    const body = (await req.json()) as GetMediaUrlPayload;
-    const requestedIds = Array.from(
+    const rawIds = Array.from(
       new Set([
         ...(body.mediaId ? [body.mediaId] : []),
         ...(Array.isArray(body.mediaIds) ? body.mediaIds : []),
       ]),
-    ).slice(0, 60);
+    );
 
-    if (requestedIds.length === 0) {
+    if (rawIds.length === 0) {
       return jsonResponse({ error: 'Aucun identifiant média fourni.' }, 400, corsHeaders);
     }
 
+    if (rawIds.length > 60) {
+      return jsonResponse(
+        { error: 'Maximum 60 médias par requête.' },
+        400,
+        corsHeaders,
+      );
+    }
+
+    const invalidIds = rawIds.filter((id) => !isValidUuid(id));
+    if (invalidIds.length > 0) {
+      return jsonResponse(
+        { error: 'Identifiant(s) média UUID invalide(s).' },
+        400,
+        corsHeaders,
+      );
+    }
+
+    const requestedIds = rawIds.map((id) => id.trim());
     const variant = body.variant ?? 'preview';
+    if (!['thumbnail', 'preview', 'original'].includes(variant)) {
+      return jsonResponse({ error: 'Variante média invalide.' }, 400, corsHeaders);
+    }
     const isDownload = Boolean(body.download);
 
-    // Charger le contexte studio ou client
     const [{ data: member }, { data: clientLinks }, { data: settings }] =
       await Promise.all([
         admin
@@ -107,7 +136,6 @@ Deno.serve(async (req: Request) => {
 
     const r2Config = getR2Config();
     const expiresAt = new Date(Date.now() + ttlSeconds * 1000).toISOString();
-
     const urls: Record<string, string> = {};
 
     for (const item of mediaList ?? []) {
@@ -140,11 +168,14 @@ Deno.serve(async (req: Request) => {
       }
 
       if (isDownload && !isStudioFull && !isStudioAssigned && !album.allow_download) {
-        return jsonResponse(
-          { error: 'Le téléchargement n’est pas autorisé pour cet album.' },
-          403,
-          corsHeaders,
-        );
+        if (body.mediaId && body.mediaId === item.id) {
+          return jsonResponse(
+            { error: 'Le téléchargement n’est pas autorisé pour cet album.' },
+            403,
+            corsHeaders,
+          );
+        }
+        continue;
       }
 
       const selectedKey =
@@ -156,8 +187,14 @@ Deno.serve(async (req: Request) => {
 
       const queryParams: Record<string, string> = {};
       if (isDownload) {
-        const safeName = item.original_filename.replace(/["\r\n]/g, '_');
-        queryParams['response-content-disposition'] = `attachment; filename="${safeName}"`;
+        const asciiSafe = item.original_filename
+          .replace(/["\\;\r\n]/g, '_')
+          .replace(/[^\x20-\x7E]/g, '_');
+        const utf8Encoded = encodeURIComponent(
+          item.original_filename.replace(/[/\\\r\n]/g, '_'),
+        );
+        queryParams['response-content-disposition'] =
+          `attachment; filename="${asciiSafe}"; filename*=UTF-8''${utf8Encoded}`;
       }
 
       urls[item.id] = await createPresignedR2Url({
@@ -188,9 +225,11 @@ Deno.serve(async (req: Request) => {
       corsHeaders,
     );
   } catch (err) {
+    console.error('get-media-url error:', err);
     const message =
-      err instanceof Error ? err.message : 'Erreur interne du serveur.';
+      err instanceof Error && err.message.startsWith('Configuration R2')
+        ? err.message
+        : 'Erreur interne du serveur.';
     return jsonResponse({ error: message }, 500, corsHeaders);
   }
 });
-

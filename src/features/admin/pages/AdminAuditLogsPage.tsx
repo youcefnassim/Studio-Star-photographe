@@ -8,8 +8,11 @@ import { Input } from '@/components/ui/FormControls';
 import { requireSupabaseClient } from '@/lib/supabase/client';
 import { normalizeServiceError } from '@/services/supabaseService';
 
+const PAGE_SIZE = 50;
+
 export function AdminAuditLogsPage() {
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [showAllCodes, setShowAllCodes] = useState(false);
   const [revealedIds, setRevealedIds] = useState<Record<string, boolean>>({});
 
@@ -17,15 +20,25 @@ export function AdminAuditLogsPage() {
     setRevealedIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const { data: logs, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-audit-logs'],
+  const trimmedSearch = search.trim();
+
+  const { data: result, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['admin-audit-logs', trimmedSearch, limit],
     queryFn: async () => {
       const supabase = requireSupabaseClient();
-      const { data, error: fetchError } = await supabase
+      let query = supabase
         .from('audit_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(100);
+        .select('*', { count: 'exact' })
+        .order('created_at', { ascending: false });
+
+      if (trimmedSearch) {
+        const escaped = trimmedSearch.replace(/[%_,]/g, '');
+        query = query.or(
+          `action.ilike.%${escaped}%,entity_type.ilike.%${escaped}%,entity_id.ilike.%${escaped}%`,
+        );
+      }
+
+      const { data, count, error: fetchError } = await query.range(0, limit - 1);
 
       if (fetchError) {
         throw normalizeServiceError(
@@ -33,18 +46,12 @@ export function AdminAuditLogsPage() {
           "Impossible de consulter les journaux d'audit.",
         );
       }
-      return data ?? [];
+      return { rows: data ?? [], total: count ?? (data?.length ?? 0) };
     },
   });
 
-  const q = search.trim().toLowerCase();
-  const filtered = (logs ?? []).filter(
-    (log) =>
-      !q ||
-      log.action.toLowerCase().includes(q) ||
-      log.entity_type.toLowerCase().includes(q) ||
-      (log.entity_id ?? '').toLowerCase().includes(q),
-  );
+  const filtered = result?.rows ?? [];
+  const totalCount = result?.total ?? 0;
 
   return (
     <div className="space-y-6">
@@ -59,12 +66,15 @@ export function AdminAuditLogsPage() {
 
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="relative max-w-sm flex-1">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
+          <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
           <Input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setLimit(PAGE_SIZE);
+            }}
             placeholder="Filtrer par action ou table..."
-            className="pl-9"
+            className="ps-9"
           />
         </div>
 
@@ -107,16 +117,17 @@ export function AdminAuditLogsPage() {
       )}
 
       {!isLoading && !isError && filtered.length > 0 && (
-        <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
-          <table className="w-full min-w-[740px] text-left text-xs">
-            <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
-              <tr>
-                <th className="px-4 py-3">Date &amp; Heure</th>
-                <th className="px-4 py-3">Action</th>
-                <th className="px-4 py-3">Entité</th>
-                <th className="px-4 py-3">Métadonnées</th>
-              </tr>
-            </thead>
+        <div className="space-y-3">
+          <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
+            <table className="w-full min-w-[740px] text-start text-xs">
+              <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
+                <tr>
+                  <th className="px-4 py-3 text-start">Date &amp; Heure</th>
+                  <th className="px-4 py-3 text-start">Action</th>
+                  <th className="px-4 py-3 text-start">Entité</th>
+                  <th className="px-4 py-3 text-start">Métadonnées</th>
+                </tr>
+              </thead>
             <tbody className="divide-y divide-border-light">
               {filtered.map((log) => {
                 const isRevealed = showAllCodes || Boolean(revealedIds[log.id]);
@@ -178,6 +189,22 @@ export function AdminAuditLogsPage() {
               })}
             </tbody>
           </table>
+          </div>
+          {totalCount > filtered.length && (
+            <div className="flex items-center justify-between text-xs text-stone-gray">
+              <span>
+                {filtered.length} sur {totalCount} entrées affichées
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setLimit((prev) => prev + PAGE_SIZE)}
+              >
+                Charger plus
+              </Button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -47,11 +47,12 @@ export function ClientLayout() {
     queryFn: async () => {
       const supabase = getSupabaseClient();
       if (!supabase || !user?.id) return 0;
-      const { count } = await supabase
+      const { count, error } = await supabase
         .from('notifications')
         .select('id', { count: 'exact', head: true })
         .eq('recipient_id', user.id)
         .eq('is_read', false);
+      if (error) throw error;
       return count ?? 0;
     },
     enabled: Boolean(user?.id),
@@ -80,7 +81,7 @@ export function ClientLayout() {
             <Button
               variant="outline"
               size="sm"
-              leftIcon={<LogOut className="h-3.5 w-3.5" />}
+              leftIcon={<LogOut className="h-3.5 w-3.5 rtl:rotate-180" />}
               onClick={() => void signOut()}
             >
               {t.common.signOut}
@@ -137,7 +138,7 @@ export function ClientLayout() {
               <Button
                 variant="ghost"
                 size="sm"
-                leftIcon={<LogOut className="h-3.5 w-3.5" />}
+                leftIcon={<LogOut className="h-3.5 w-3.5 rtl:rotate-180" />}
                 onClick={() => void signOut()}
               >
                 {t.common.signOut}
@@ -151,15 +152,22 @@ export function ClientLayout() {
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-2 rounded-sm border px-3 py-2.5 text-xs font-medium',
+                      'flex items-center justify-between gap-2 rounded-sm border px-3 py-2.5 text-xs font-medium',
                       isActive
                         ? 'border-champagne bg-champagne/10 text-obsidian'
                         : 'border-border-light text-obsidian/75',
                     )
                   }
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{label}</span>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span className="truncate">{label}</span>
+                  </span>
+                  {to === ROUTES.CLIENT_NOTIFICATIONS && unreadCount > 0 && (
+                    <span className="inline-flex h-4 min-w-4 shrink-0 items-center justify-center rounded-full bg-champagne px-1 text-[10px] font-bold text-obsidian">
+                      {unreadCount}
+                    </span>
+                  )}
                 </NavLink>
               ))}
             </div>

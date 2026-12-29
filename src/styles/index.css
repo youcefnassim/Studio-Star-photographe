@@ -64,20 +64,16 @@
   }
 }
 
-/* Support typographique Arabe (RTL) — préserve les ligatures cursives */
+/* Support typographique Arabe (RTL) — préserve les ligatures cursives et les îlots LTR */
 html[dir="rtl"] {
   font-family: var(--font-arabic-sans);
 }
 
-html[dir="rtl"] h1,
-html[dir="rtl"] h2,
-html[dir="rtl"] h3,
-html[dir="rtl"] .font-display,
-html[dir="rtl"] .font-heading {
+html[dir="rtl"] :is(h1, h2, h3, .font-display, .font-heading):not([dir="ltr"], [dir="ltr"] *) {
   font-family: var(--font-arabic-display);
 }
 
-html[dir="rtl"] * {
+html[dir="rtl"] *:not([dir="ltr"], [dir="ltr"] *) {
   letter-spacing: normal !important;
 }
 
@@ -128,12 +124,13 @@ html[dir="rtl"] * {
     display: none !important;
   }
 
-  body > *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)) {
+  /* C6 : ne masquer le reste de la page QUE si un document imprimable est présent */
+  body:has(#photostar-printable-contract, #photostar-printable-receipt) > *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)) {
     display: none !important;
   }
 
-  #root *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)):not(#photostar-printable-contract):not(#photostar-printable-contract *):not(#photostar-printable-receipt):not(#photostar-printable-receipt *),
-  [role="dialog"] *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)):not(#photostar-printable-contract):not(#photostar-printable-contract *):not(#photostar-printable-receipt):not(#photostar-printable-receipt *) {
+  body:has(#photostar-printable-contract, #photostar-printable-receipt) #root *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)):not(#photostar-printable-contract):not(#photostar-printable-contract *):not(#photostar-printable-receipt):not(#photostar-printable-receipt *),
+  [role="dialog"]:has(#photostar-printable-contract, #photostar-printable-receipt) *:not(:has(#photostar-printable-contract, #photostar-printable-receipt)):not(#photostar-printable-contract):not(#photostar-printable-contract *):not(#photostar-printable-receipt):not(#photostar-printable-receipt *) {
     display: none !important;
   }
 

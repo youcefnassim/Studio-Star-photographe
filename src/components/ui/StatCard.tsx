@@ -26,7 +26,7 @@ export function StatCard({
   return (
     <div
       className={cn(
-        'rounded-md border bg-white p-3.5 shadow-editorial sm:p-5',
+        'min-w-0 rounded-md border bg-white p-3.5 shadow-editorial sm:p-5',
         ACCENT_BORDER[accent],
       )}
     >
@@ -40,7 +40,7 @@ export function StatCard({
           </span>
         )}
       </div>
-      <p className="mt-2.5 font-display text-2xl font-semibold text-obsidian sm:mt-3 sm:text-3xl">
+      <p className="mt-2.5 break-words font-display text-2xl font-semibold text-obsidian sm:mt-3 sm:text-3xl">
         {value}
       </p>
       {hint && <p className="mt-1 text-[11px] text-stone-gray sm:text-xs">{hint}</p>}

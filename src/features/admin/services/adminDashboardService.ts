@@ -3,6 +3,7 @@ import { requireSupabaseClient } from '@/lib/supabase/client';
 import { normalizeServiceError } from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { StudioRole } from '@/types/domain.types';
+import { getLocalIsoDate } from '@/utils/format';
 
 type BookingRow = Database['public']['Tables']['bookings']['Row'];
 type EventRow = Database['public']['Tables']['events']['Row'];
@@ -30,22 +31,15 @@ export async function fetchAdminDashboardData(
   customPermissions?: readonly string[] | null,
 ): Promise<AdminDashboardData> {
   const supabase = requireSupabaseClient();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getLocalIsoDate();
 
   const canClients = hasStudioPermission(role, 'clients:read', customPermissions);
   const canBookings = hasStudioPermission(role, 'bookings:read', customPermissions);
   const canPayments = hasStudioPermission(role, 'payments:read', customPermissions);
-  const canAudit = hasStudioPermission(role, 'audit_logs:read', customPermissions);
 
   try {
-    const [
-      clientsRes,
-      bookingsRes,
-      eventsRes,
-      albumsRes,
-      paymentsRes,
-      auditRes,
-    ] = await Promise.all([
+    const [kpisRes, clientsRes, bookingsRes, eventsRes] = await Promise.all([
+      supabase.rpc('get_admin_dashboard_kpis', { p_today: todayIso }),
       canClients
         ? supabase
             .from('clients')
@@ -57,73 +51,39 @@ export async function fetchAdminDashboardData(
             .from('bookings')
             .select('*')
             .order('created_at', { ascending: false })
+            .limit(5)
         : Promise.resolve({ data: null, error: null }),
       supabase
         .from('events')
         .select('*')
         .eq('is_archived', false)
-        .order('event_date', { ascending: true }),
-      supabase
-        .from('albums')
-        .select('id, status')
-        .eq('status', 'published'),
-      canPayments
-        ? supabase.from('payments').select('event_id, amount, status')
-        : Promise.resolve({ data: null, error: null }),
-      canAudit
-        ? supabase
-            .from('audit_logs')
-            .select('*')
-            .order('created_at', { ascending: false })
-            .limit(8)
-        : Promise.resolve({ data: null, error: null }),
+        .gte('event_date', todayIso)
+        .not('status', 'in', '(cancelled,completed)')
+        .order('event_date', { ascending: true })
+        .limit(5),
     ]);
 
+    if (kpisRes.error) throw kpisRes.error;
     if (clientsRes.error) throw clientsRes.error;
     if (bookingsRes.error) throw bookingsRes.error;
     if (eventsRes.error) throw eventsRes.error;
-    if (albumsRes.error) throw albumsRes.error;
-    if (paymentsRes.error) throw paymentsRes.error;
-    if (auditRes.error) throw auditRes.error;
 
-    const allEvents = eventsRes.data ?? [];
-    const upcomingEvents = allEvents.filter(
-      (ev) => ev.event_date >= todayIso && ev.status !== 'cancelled' && ev.status !== 'completed',
-    );
-    const completedEvents = allEvents.filter((ev) => ev.status === 'completed');
-
-    const allBookings = bookingsRes.data ?? [];
-    const pendingBookings = allBookings.filter((b) => b.status === 'pending');
-
-    let collectedRevenue: number | null = null;
-    let remainingBalance: number | null = null;
-
-    if (canPayments && paymentsRes.data) {
-      const paidByEvent = new Map<string, number>();
-      let totalPaid = 0;
-
-      for (const p of paymentsRes.data) {
-        if (p.status === 'paid') {
-          const amt = Number(p.amount) || 0;
-          totalPaid += amt;
-          paidByEvent.set(p.event_id, (paidByEvent.get(p.event_id) ?? 0) + amt);
-        }
-      }
-
-      collectedRevenue = totalPaid;
-      remainingBalance = allEvents
-        .filter((ev) => ev.status !== 'cancelled')
-        .reduce((acc, ev) => {
-          const paidForEvent = paidByEvent.get(ev.id) ?? 0;
-          return acc + Math.max(0, Number(ev.agreed_price) - paidForEvent);
-        }, 0);
-    }
+    const kpi = kpisRes.data?.[0];
+    const pendingBookingsCount = canBookings
+      ? Number(kpi?.pending_bookings_count ?? 0)
+      : null;
+    const collectedRevenue = canPayments
+      ? Number(kpi?.collected_revenue ?? 0)
+      : null;
+    const remainingBalance = canPayments
+      ? Number(kpi?.remaining_balance ?? 0)
+      : null;
 
     const alerts: AdminDashboardData['alerts'] = [];
-    if (pendingBookings.length > 0) {
+    if (pendingBookingsCount !== null && pendingBookingsCount > 0) {
       alerts.push({
         id: 'pending-bookings',
-        title: `${pendingBookings.length} réservation(s) en attente`,
+        title: `${pendingBookingsCount} réservation(s) en attente`,
         detail: 'Des demandes attendent un premier contact ou une qualification.',
         to: '/admin/bookings',
       });
@@ -140,17 +100,17 @@ export async function fetchAdminDashboardData(
     return {
       stats: {
         clientsCount: canClients ? (clientsRes.count ?? 0) : null,
-        bookingsCount: canBookings ? allBookings.length : null,
-        pendingBookingsCount: canBookings ? pendingBookings.length : null,
-        upcomingEventsCount: upcomingEvents.length,
-        completedEventsCount: completedEvents.length,
-        publishedAlbumsCount: albumsRes.data?.length ?? 0,
+        bookingsCount: canBookings ? Number(kpi?.bookings_count ?? 0) : null,
+        pendingBookingsCount,
+        upcomingEventsCount: Number(kpi?.upcoming_events_count ?? 0),
+        completedEventsCount: Number(kpi?.completed_events_count ?? 0),
+        publishedAlbumsCount: Number(kpi?.published_albums_count ?? 0),
         collectedRevenue,
         remainingBalance,
       },
-      recentBookings: allBookings.slice(0, 5),
-      upcomingEvents: upcomingEvents.slice(0, 5),
-      recentActivity: auditRes.data ?? [],
+      recentBookings: bookingsRes.data ?? [],
+      upcomingEvents: eventsRes.data ?? [],
+      recentActivity: [],
       alerts,
     };
   } catch (err) {

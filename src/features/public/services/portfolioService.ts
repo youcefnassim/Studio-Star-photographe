@@ -26,12 +26,12 @@ export interface DbPortfolioItem {
 }
 
 const PORTFOLIO_BUCKET = 'public-portfolio';
-const ALLOWED_IMAGE_MIME = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-]);
+const MIME_TO_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+};
 const MAX_PORTFOLIO_FILE_BYTES = 15 * 1024 * 1024; // 15 MB
 
 function mapDbRowToPortfolioItem(
@@ -129,15 +129,20 @@ export async function createPortfolioItem(
 ): Promise<DbPortfolioItem> {
   const supabase = requireSupabaseClient();
 
-  if (!ALLOWED_IMAGE_MIME.has(input.file.type)) {
+  const normalizedMime = input.file.type.trim().toLowerCase();
+  const ext = MIME_TO_EXT[normalizedMime];
+  if (!ext) {
     throw new Error('Format non supporté. Utilisez JPG, PNG, WebP ou AVIF.');
+  }
+
+  if (!Number.isFinite(input.file.size) || input.file.size <= 0) {
+    throw new Error('Le fichier image est vide.');
   }
 
   if (input.file.size > MAX_PORTFOLIO_FILE_BYTES) {
     throw new Error('Image trop volumineuse (maximum 15 Mo).');
   }
 
-  const ext = input.file.name.split('.').pop()?.toLowerCase() || 'jpg';
   const safeBase = input.file.name
     .replace(/\.[^.]+$/, '')
     .replace(/[^a-zA-Z0-9-_]+/g, '-')
@@ -147,7 +152,7 @@ export async function createPortfolioItem(
   const { error: uploadError } = await supabase.storage
     .from(PORTFOLIO_BUCKET)
     .upload(storagePath, input.file, {
-      contentType: input.file.type,
+      contentType: normalizedMime,
       upsert: false,
     });
 
@@ -179,7 +184,12 @@ export async function createPortfolioItem(
 
   if (insertError) {
     // Nettoyage du fichier orphelin en cas d'erreur d'insertion
-    await supabase.storage.from(PORTFOLIO_BUCKET).remove([storagePath]);
+    const { error: rmErr } = await supabase.storage
+      .from(PORTFOLIO_BUCKET)
+      .remove([storagePath]);
+    if (rmErr) {
+      console.warn('Échec nettoyage portfolio storage:', rmErr.message);
+    }
     throw new Error(insertError.message);
   }
 
@@ -232,6 +242,11 @@ export async function deletePortfolioItem(
   }
 
   if (storagePath) {
-    await supabase.storage.from(PORTFOLIO_BUCKET).remove([storagePath]);
+    const { error: rmErr } = await supabase.storage
+      .from(PORTFOLIO_BUCKET)
+      .remove([storagePath]);
+    if (rmErr) {
+      console.warn('Échec suppression fichier portfolio storage:', rmErr.message);
+    }
   }
 }

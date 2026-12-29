@@ -60,6 +60,7 @@ export function AdminPortfolioPage() {
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const [itemToDelete, setItemToDelete] = useState<DbPortfolioItem | null>(null);
+  const [reviewToDeleteId, setReviewToDeleteId] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [busySlot, setBusySlot] = useState<SiteMediaSlotKey | null>(null);
 
@@ -78,7 +79,11 @@ export function AdminPortfolioPage() {
     queryFn: fetchAdminPortfolioItems,
   });
 
-  const { data: siteSlots } = useQuery({
+  const {
+    data: siteSlots,
+    isError: isSiteSlotsError,
+    error: siteSlotsError,
+  } = useQuery({
     queryKey: ['site-media-slots'],
     queryFn: fetchSiteMediaSlots,
   });
@@ -113,11 +118,19 @@ export function AdminPortfolioPage() {
   const reviewDeleteMutation = useMutation({
     mutationFn: deleteAdminReview,
     onSuccess: async () => {
+      setReviewToDeleteId(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['admin-public-reviews'] }),
         queryClient.invalidateQueries({ queryKey: ['public-reviews'] }),
       ]);
       notify({ tone: 'info', title: 'Avis supprimé' });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Suppression impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
     },
   });
 
@@ -227,9 +240,30 @@ export function AdminPortfolioPage() {
       return;
     }
 
+    const allowedTypes = new Set([
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'image/avif',
+    ]);
+    const invalidFile = selectedFiles.find(
+      (f) => f.size <= 0 || f.size > 15 * 1024 * 1024 || !allowedTypes.has(f.type.toLowerCase()),
+    );
+    if (invalidFile) {
+      notify({
+        tone: 'error',
+        title: 'Fichier invalide',
+        description: `« ${invalidFile.name} » doit être une image JPG/PNG/WebP/AVIF non vide de 15 Mo maximum.`,
+      });
+      return;
+    }
+
     setIsUploading(true);
+    const failedFiles: File[] = [];
+    let succeededCount = 0;
     try {
-      const baseSort = (items?.length ?? 0) + 1;
+      const baseSort =
+        Math.max(0, ...(items ?? []).map((it) => it.sort_order)) + 1;
       for (let i = 0; i < selectedFiles.length; i += 1) {
         const file = selectedFiles[i];
         const fallbackTitle = file.name
@@ -245,39 +279,52 @@ export function AdminPortfolioPage() {
               ? fallbackTitle
               : 'Réalisation Studio Photostar';
 
-        await createPortfolioItem({
-          file,
-          category,
-          title: itemTitle,
-          location,
-          isFeatured,
-          isPublished,
-          sortOrder: baseSort + i,
-          createdBy: profile?.id ?? null,
-        });
+        try {
+          await createPortfolioItem({
+            file,
+            category,
+            title: itemTitle,
+            location,
+            isFeatured,
+            isPublished,
+            sortOrder: baseSort + i,
+            createdBy: profile?.id ?? null,
+          });
+          succeededCount += 1;
+        } catch (fileErr) {
+          failedFiles.push(file);
+          notify({
+            tone: 'error',
+            title: `Échec sur « ${file.name} »`,
+            description:
+              fileErr instanceof Error ? fileErr.message : 'Erreur inconnue.',
+          });
+        }
       }
 
-      setSelectedFiles([]);
-      setTitle('');
-      setLocation('');
-      if (fileInputRef.current) {
-        fileInputRef.current.value = '';
+      setSelectedFiles(failedFiles);
+      if (failedFiles.length === 0) {
+        setTitle('');
+        setLocation('');
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
       }
-      await invalidatePortfolio();
-      notify({
-        tone: 'success',
-        title:
-          selectedFiles.length > 1
-            ? `${selectedFiles.length} photos ajoutées au portfolio`
-            : 'Photo ajoutée au portfolio',
-      });
-    } catch (err) {
-      notify({
-        tone: 'error',
-        title: 'Échec de l’importation',
-        description: err instanceof Error ? err.message : undefined,
-      });
+      if (succeededCount > 0) {
+        notify({
+          tone: failedFiles.length > 0 ? 'info' : 'success',
+          title:
+            succeededCount > 1
+              ? `${succeededCount} photos ajoutées au portfolio`
+              : 'Photo ajoutée au portfolio',
+          description:
+            failedFiles.length > 0
+              ? `${failedFiles.length} fichier(s) resté(s) sélectionné(s) pour réessayer.`
+              : undefined,
+        });
+      }
     } finally {
+      await invalidatePortfolio();
       setIsUploading(false);
     }
   };
@@ -335,6 +382,13 @@ export function AdminPortfolioPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          {isSiteSlotsError && (
+            <div className="mb-4 rounded-sm border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
+              {siteSlotsError instanceof Error
+                ? siteSlotsError.message
+                : 'Impossible de charger les photos personnalisées du site.'}
+            </div>
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             {SITE_MEDIA_SLOTS_META.map((slot) => {
               const customRow = siteSlots?.[slot.key] ?? null;
@@ -641,7 +695,16 @@ export function AdminPortfolioPage() {
           </Badge>
         </CardHeader>
         <CardContent>
-          {(reviewsQuery.data ?? []).length === 0 ? (
+          {reviewsQuery.isError ? (
+            <ErrorState
+              description={
+                reviewsQuery.error instanceof Error
+                  ? reviewsQuery.error.message
+                  : 'Impossible de charger les avis clients.'
+              }
+              onRetry={() => void reviewsQuery.refetch()}
+            />
+          ) : (reviewsQuery.data ?? []).length === 0 ? (
             <EmptyState
               title="Aucun avis soumis"
               description="Les avis envoyés par les visiteurs sur l’accueil apparaîtront ici pour validation."
@@ -701,7 +764,7 @@ export function AdminPortfolioPage() {
                       size="sm"
                       variant="ghost"
                       className="text-danger hover:bg-danger/10"
-                      onClick={() => reviewDeleteMutation.mutate(rev.id)}
+                      onClick={() => setReviewToDeleteId(rev.id)}
                       title="Supprimer l’avis"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -729,6 +792,20 @@ export function AdminPortfolioPage() {
         cancelLabel="Annuler"
         tone="danger"
         isLoading={deleteMutation.isPending}
+      />
+
+      <ConfirmDialog
+        open={Boolean(reviewToDeleteId)}
+        onClose={() => setReviewToDeleteId(null)}
+        onConfirm={() => {
+          if (reviewToDeleteId) reviewDeleteMutation.mutate(reviewToDeleteId);
+        }}
+        title="Supprimer cet avis client ?"
+        description="Cette action est définitive et retirera l'avis du site public."
+        confirmLabel="Supprimer"
+        cancelLabel="Annuler"
+        tone="danger"
+        isLoading={reviewDeleteMutation.isPending}
       />
     </div>
   );

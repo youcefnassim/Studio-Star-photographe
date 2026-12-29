@@ -220,6 +220,7 @@ export interface Translations {
     phone: string;
     eventType: string;
     eventDate: string;
+    dateBookedWarning: string;
     venue: string;
     wilayaLabel: string;
     wilayaPlaceholder: string;
@@ -309,6 +310,8 @@ export interface Translations {
     inviteAlreadyHaveAccount: string;
     inviteInvalidTitle: string;
     inviteInvalidDesc: string;
+    inviteAcceptSuccessTitle: string;
+    inviteAcceptSuccessDesc: string;
     inviteAcceptedTitle: string;
     inviteAcceptedDesc: string;
     inviteExpiredTitle: string;
@@ -431,8 +434,15 @@ export interface Translations {
     fullNameLabel: string;
     phoneLabel: string;
     saveProfileBtn: string;
+    profileSavedTitle: string;
     coupleDossierTitle: string;
     coupleDossierDesc: string;
+    receiptPdfBtn: string;
+    contractOfficialTitle: string;
+    contractSignedLabel: string;
+    contractSignedBadge: string;
+    contractPendingSignLabel: string;
+    signContractBtn: string;
     settingsKicker: string;
     settingsTitle: string;
     changePasswordTitle: string;

@@ -2,6 +2,7 @@ import { requireSupabaseClient } from '@/lib/supabase/client';
 import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { ClientUserRelationship } from '@/types/domain.types';
+import { getLocalIsoDate } from '@/utils/format';
 
 export type ClientEventRow = Database['public']['Tables']['events']['Row'];
 export type ClientAlbumRow = Database['public']['Tables']['albums']['Row'];
@@ -107,7 +108,7 @@ export async function fetchClientPublishedAlbums(): Promise<
 
 export async function fetchClientDashboardData(): Promise<ClientDashboardData> {
   const supabase = requireSupabaseClient();
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = getLocalIsoDate();
 
   const [eventsRes, publishedAlbums, notificationsRes, paymentsRes] =
     await Promise.all([
@@ -156,12 +157,15 @@ export async function fetchClientDashboardData(): Promise<ClientDashboardData> {
   const totalPhotos = publishedAlbums.reduce((s, a) => s + a.photoCount, 0);
   const totalVideos = publishedAlbums.reduce((s, a) => s + a.videoCount, 0);
 
+  const activeEventIds = new Set(
+    events.filter((e) => e.status !== 'cancelled').map((e) => e.id),
+  );
   const totalAgreed = events
     .filter((e) => e.status !== 'cancelled')
     .reduce((sum, e) => sum + Number(e.agreed_price), 0);
 
   const totalPaid = (paymentsRes.data ?? [])
-    .filter((p) => p.status === 'paid')
+    .filter((p) => p.status === 'paid' && activeEventIds.has(p.event_id))
     .reduce((sum, p) => sum + Number(p.amount), 0);
 
   return {
@@ -210,6 +214,24 @@ export async function fetchClientEventDetail(eventId: string) {
 
   if (eventRes.error) {
     throw normalizeServiceError(eventRes.error, 'Événement introuvable.');
+  }
+  if (albumsRes.error) {
+    throw normalizeServiceError(
+      albumsRes.error,
+      'Impossible de charger les albums.',
+    );
+  }
+  if (summaryRes.error) {
+    throw normalizeServiceError(
+      summaryRes.error,
+      'Impossible de calculer le résumé financier.',
+    );
+  }
+  if (paymentsRes.error) {
+    throw normalizeServiceError(
+      paymentsRes.error,
+      'Impossible de charger vos paiements.',
+    );
   }
 
   const eventPayments = (paymentsRes.data ?? []).filter(
@@ -286,6 +308,13 @@ export async function fetchClientAlbumDetail(
     .select('*')
     .eq('id', albumRes.data.event_id)
     .maybeSingle();
+
+  if (eventRes.error) {
+    throw normalizeServiceError(
+      eventRes.error,
+      "Impossible de charger l'événement associé.",
+    );
+  }
 
   return {
     album: albumRes.data,
@@ -381,6 +410,25 @@ export async function fetchClientFavoritesList(
     supabase.from('profiles').select('id, full_name, email').in('id', profileIds),
   ]);
 
+  if (mediaRes.error) {
+    throw normalizeServiceError(
+      mediaRes.error,
+      'Impossible de charger les médias favoris.',
+    );
+  }
+  if (albumsRes.error) {
+    throw normalizeServiceError(
+      albumsRes.error,
+      'Impossible de charger les albums favoris.',
+    );
+  }
+  if (profilesRes.error) {
+    throw normalizeServiceError(
+      profilesRes.error,
+      'Impossible de charger les profils du dossier.',
+    );
+  }
+
   const mediaMap = new Map((mediaRes.data ?? []).map((m) => [m.id, m]));
   const albumMap = new Map((albumsRes.data ?? []).map((a) => [a.id, a]));
   const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
@@ -473,6 +521,13 @@ export async function fetchCouplePartners(
           .select('id, full_name, email')
           .in('id', profileIds)
       : { data: [], error: null };
+
+  if (profilesRes.error) {
+    throw normalizeServiceError(
+      profilesRes.error,
+      'Impossible de charger les membres du dossier.',
+    );
+  }
 
   const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
 

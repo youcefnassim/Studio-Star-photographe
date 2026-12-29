@@ -23,11 +23,17 @@ export function LightboxModal({
   const isOpen = activeIndex !== null && activeIndex >= 0 && activeIndex < items.length;
   const currentItem = isOpen ? items[activeIndex] : null;
 
+  const handleClose = () => {
+    setZoomed(false);
+    onClose();
+  };
+
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        setZoomed(false);
         onClose();
       } else if (event.key === 'ArrowRight') {
         setZoomed(false);
@@ -72,7 +78,7 @@ export function LightboxModal({
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
           className="fixed inset-0 z-50 flex flex-col bg-obsidian/96 text-ivory backdrop-blur-md"
-          onClick={onClose}
+          onClick={handleClose}
         >
           {/* Barre supérieure */}
           <div
@@ -100,7 +106,7 @@ export function LightboxModal({
               <button
                 type="button"
                 aria-label={t.common.close}
-                onClick={onClose}
+                onClick={handleClose}
                 className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-dark text-beige/80 transition-colors hover:border-champagne hover:text-champagne"
               >
                 <X className="h-4 w-4" />
@@ -110,7 +116,7 @@ export function LightboxModal({
 
           {/* Zone image */}
           <div
-            className="relative flex flex-1 items-center justify-center overflow-auto p-4 sm:p-8"
+            className="relative flex flex-1 overflow-auto p-4 sm:p-8"
             onClick={(e) => e.stopPropagation()}
           >
             {items.length > 1 && (
@@ -118,7 +124,7 @@ export function LightboxModal({
                 type="button"
                 aria-label={t.common.previous}
                 onClick={goPrev}
-                className="fixed start-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:start-6"
+                className="fixed top-1/2 start-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:start-6"
               >
                 <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
               </button>
@@ -128,12 +134,14 @@ export function LightboxModal({
               key={currentItem.id}
               src={currentItem.imageUrl}
               alt={currentItem.alt}
-              initial={{ opacity: 0.4, scale: 0.98 }}
-              animate={{ opacity: 1, scale: zoomed ? 1.45 : 1 }}
+              initial={{ opacity: 0.4 }}
+              animate={{ opacity: 1 }}
               transition={{ duration: 0.25 }}
               onClick={() => setZoomed((prev) => !prev)}
-              className={`max-h-[75vh] w-auto max-w-full rounded-xs object-contain shadow-dark transition-transform ${
-                zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'
+              className={`m-auto rounded-xs object-contain shadow-dark ${
+                zoomed
+                  ? 'max-h-none w-auto max-w-[160vw] cursor-zoom-out'
+                  : 'max-h-[75vh] w-auto max-w-full cursor-zoom-in'
               }`}
             />
 
@@ -142,7 +150,7 @@ export function LightboxModal({
                 type="button"
                 aria-label={t.common.next}
                 onClick={goNext}
-                className="fixed end-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:end-6"
+                className="fixed top-1/2 end-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory transition-colors hover:border-champagne hover:text-champagne sm:end-6"
               >
                 <ChevronRight className="h-5 w-5 rtl:rotate-180" />
               </button>

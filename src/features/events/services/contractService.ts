@@ -27,21 +27,27 @@ export async function publishEventContract(params: {
   clientId: string;
   contractData: ServiceContractData;
   createdBy?: string | null;
+  resetSignature?: boolean;
 }): Promise<EventContractRow> {
   const supabase = requireSupabaseClient();
+  const payload: Record<string, unknown> = {
+    event_id: params.eventId,
+    client_id: params.clientId,
+    contract_data: params.contractData as unknown as Record<string, unknown>,
+    is_sent_to_client: true,
+    created_by: params.createdBy ?? null,
+    updated_at: new Date().toISOString(),
+  };
+
+  if (params.resetSignature) {
+    payload.client_signed_name = null;
+    payload.client_signed_at = null;
+    payload.client_signed_by = null;
+  }
+
   const { data, error } = await supabase
     .from('event_contracts')
-    .upsert(
-      {
-        event_id: params.eventId,
-        client_id: params.clientId,
-        contract_data: params.contractData as unknown as Record<string, unknown>,
-        is_sent_to_client: true,
-        created_by: params.createdBy ?? null,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'event_id' },
-    )
+    .upsert(payload as never, { onConflict: 'event_id' })
     .select('*')
     .single();
 
@@ -64,7 +70,6 @@ export async function signEventContract(params: {
     .from('event_contracts')
     .update({
       client_signed_name: params.signedName.trim(),
-      client_signed_at: new Date().toISOString(),
       client_signed_by: params.signedBy,
       updated_at: new Date().toISOString(),
     })

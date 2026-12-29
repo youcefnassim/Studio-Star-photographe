@@ -2,10 +2,12 @@ import {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import type { Session } from '@supabase/supabase-js';
+import { queryClient } from '@/app/providers/queryClient';
 import {
   AuthContext,
   type AuthContextValue,
@@ -13,6 +15,7 @@ import {
   type ProfileRow,
   type StudioMemberRow,
 } from '@/features/auth/authContext';
+import { signOutCurrentSession } from '@/features/auth/services/authService';
 import { isSupabaseConfigured } from '@/lib/env';
 import { getSupabaseClient } from '@/lib/supabase/client';
 
@@ -25,88 +28,109 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [clientMemberships, setClientMemberships] = useState<ClientMembership[]>([]);
   const [isPasswordRecovery, setIsPasswordRecovery] = useState(false);
 
-  const loadAccountContext = useCallback(async (userId: string | undefined) => {
-    const supabase = getSupabaseClient();
-    if (!supabase || !userId) {
-      setProfile(null);
-      setStudioMember(null);
-      setClientMemberships([]);
-      setIsLoading(false);
-      return;
-    }
+  const requestIdRef = useRef(0);
+  const loadedUserIdRef = useRef<string | undefined>(undefined);
 
-    setIsLoading(true);
-    setError(null);
+  const loadAccountContext = useCallback(
+    async (userId: string | undefined, opts?: { silent?: boolean }) => {
+      const requestId = ++requestIdRef.current;
+      const supabase = getSupabaseClient();
 
-    try {
-      const [profileRes, memberRes, clientLinksRes] = await Promise.all([
-        supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
-        supabase
-          .from('studio_members')
-          .select('*')
-          .eq('profile_id', userId)
-          .eq('is_active', true)
-          .maybeSingle(),
-        supabase
-          .from('client_users')
-          .select('client_id, relationship, is_active')
-          .eq('profile_id', userId)
-          .eq('is_active', true),
-      ]);
-
-      if (profileRes.error) throw profileRes.error;
-      if (memberRes.error) throw memberRes.error;
-      if (clientLinksRes.error) throw clientLinksRes.error;
-
-      const loadedProfile = profileRes.data ?? null;
-      setProfile(loadedProfile);
-
-      // Si le profil est explicitement désactivé, bloquer tout accès rôle/client
-      if (loadedProfile && !loadedProfile.is_active) {
+      if (!supabase || !userId) {
+        loadedUserIdRef.current = undefined;
+        setProfile(null);
         setStudioMember(null);
         setClientMemberships([]);
+        setError(null);
+        setIsLoading(false);
         return;
       }
 
-      setStudioMember(memberRes.data ?? null);
-
-      const activeLinks = clientLinksRes.data ?? [];
-      if (activeLinks.length > 0) {
-        const clientIds = activeLinks.map((link) => link.client_id);
-        const clientsRes = await supabase
-          .from('clients')
-          .select('id, couple_title')
-          .in('id', clientIds)
-          .eq('is_archived', false);
-
-        if (clientsRes.error) throw clientsRes.error;
-
-        const titleById = new Map(
-          (clientsRes.data ?? []).map((c) => [c.id, c.couple_title]),
-        );
-
-        setClientMemberships(
-          activeLinks
-            .filter((link) => titleById.has(link.client_id))
-            .map((link) => ({
-              clientId: link.client_id,
-              relationship: link.relationship,
-              coupleTitle: titleById.get(link.client_id) ?? 'Dossier Client',
-            })),
-        );
-      } else {
-        setClientMemberships([]);
+      if (!opts?.silent) {
+        setIsLoading(true);
       }
-    } catch (err) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : 'Impossible de charger les autorisations du compte.';
-      setError(message);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+      setError(null);
+
+      try {
+        const [profileRes, memberRes, clientLinksRes] = await Promise.all([
+          supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
+          supabase
+            .from('studio_members')
+            .select('*')
+            .eq('profile_id', userId)
+            .eq('is_active', true)
+            .maybeSingle(),
+          supabase
+            .from('client_users')
+            .select('client_id, relationship, is_active')
+            .eq('profile_id', userId)
+            .eq('is_active', true),
+        ]);
+
+        if (requestId !== requestIdRef.current) return;
+
+        if (profileRes.error) throw profileRes.error;
+        if (memberRes.error) throw memberRes.error;
+        if (clientLinksRes.error) throw clientLinksRes.error;
+
+        const loadedProfile = profileRes.data ?? null;
+        loadedUserIdRef.current = userId;
+        setProfile(loadedProfile);
+
+        if (loadedProfile && !loadedProfile.is_active) {
+          setStudioMember(null);
+          setClientMemberships([]);
+          return;
+        }
+
+        setStudioMember(memberRes.data ?? null);
+
+        const activeLinks = clientLinksRes.data ?? [];
+        if (activeLinks.length > 0) {
+          const clientIds = activeLinks.map((link) => link.client_id);
+          const clientsRes = await supabase
+            .from('clients')
+            .select('id, couple_title')
+            .in('id', clientIds)
+            .eq('is_archived', false);
+
+          if (requestId !== requestIdRef.current) return;
+          if (clientsRes.error) throw clientsRes.error;
+
+          const titleById = new Map(
+            (clientsRes.data ?? []).map((c) => [c.id, c.couple_title]),
+          );
+
+          setClientMemberships(
+            activeLinks
+              .filter((link) => titleById.has(link.client_id))
+              .map((link) => ({
+                clientId: link.client_id,
+                relationship: link.relationship,
+                coupleTitle: titleById.get(link.client_id) ?? 'Dossier Client',
+              })),
+          );
+        } else {
+          setClientMemberships([]);
+        }
+      } catch (err) {
+        if (requestId !== requestIdRef.current) return;
+        const message =
+          err instanceof Error
+            ? err.message
+            : 'Impossible de charger les autorisations du compte.';
+        setProfile(null);
+        setStudioMember(null);
+        setClientMemberships([]);
+        setError(message);
+      } finally {
+        if (requestId === requestIdRef.current) {
+          setIsLoading(false);
+        }
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     const supabase = getSupabaseClient();
@@ -115,33 +139,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     let isMounted = true;
-
-    supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (!isMounted) return;
-      if (sessionError) {
-        setError(sessionError.message);
-        setIsLoading(false);
-        return;
-      }
-      setSession(data.session);
-      void loadAccountContext(data.session?.user?.id);
-    });
+    let deferredTimer: number | undefined;
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!isMounted) return;
+
+      const nextUserId = nextSession?.user?.id;
+      const prevUserId = loadedUserIdRef.current;
+
       if (event === 'PASSWORD_RECOVERY') {
         setIsPasswordRecovery(true);
       } else if (event === 'SIGNED_OUT') {
         setIsPasswordRecovery(false);
+        queryClient.clear();
+      } else if (prevUserId && nextUserId && prevUserId !== nextUserId) {
+        queryClient.clear();
       }
+
       setSession(nextSession);
-      void loadAccountContext(nextSession?.user?.id);
+
+      // Éviter le démontage complet de l'UI à chaque TOKEN_REFRESHED
+      if (event === 'TOKEN_REFRESHED' && prevUserId === nextUserId) {
+        return;
+      }
+
+      const isSilent =
+        event === 'USER_UPDATED' && Boolean(prevUserId) && prevUserId === nextUserId;
+
+      if (deferredTimer !== undefined) {
+        window.clearTimeout(deferredTimer);
+      }
+      // Différer hors pile synchrone onAuthStateChange pour éviter tout deadlock auth-js
+      deferredTimer = window.setTimeout(() => {
+        if (!isMounted) return;
+        void loadAccountContext(nextUserId, { silent: isSilent });
+      }, 0);
     });
 
     return () => {
       isMounted = false;
+      if (deferredTimer !== undefined) {
+        window.clearTimeout(deferredTimer);
+      }
       subscription.unsubscribe();
     };
   }, [loadAccountContext]);
@@ -155,14 +196,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    await supabase.auth.signOut();
-    setSession(null);
-    setProfile(null);
-    setStudioMember(null);
-    setClientMemberships([]);
-    setIsPasswordRecovery(false);
+    try {
+      await signOutCurrentSession();
+    } finally {
+      requestIdRef.current += 1;
+      loadedUserIdRef.current = undefined;
+      queryClient.clear();
+      setSession(null);
+      setProfile(null);
+      setStudioMember(null);
+      setClientMemberships([]);
+      setIsPasswordRecovery(false);
+      setError(null);
+      setIsLoading(false);
+    }
   }, []);
 
   const isAccountDeactivated = Boolean(profile && !profile.is_active);

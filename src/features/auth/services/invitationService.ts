@@ -1,6 +1,9 @@
 import { isSupabaseConfigured } from '@/lib/env';
 import { getSupabaseClient } from '@/lib/supabase/client';
-import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
+import {
+  normalizeEdgeFunctionError,
+  ServiceError,
+} from '@/services/supabaseService';
 import type {
   ClientUserRelationship,
   InvitationStatus,
@@ -47,7 +50,7 @@ export async function inspectInvitationToken(
   );
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       "Impossible de vérifier cette invitation. Le lien est peut-être invalide ou expiré.",
     );
@@ -82,7 +85,7 @@ export async function acceptInvitationAsAuthenticatedUser(
   );
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       "Impossible de valider votre invitation avec ce compte.",
     );
@@ -123,7 +126,7 @@ export async function registerAndAcceptInvitation(params: {
   );
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       "Impossible de créer votre accès à partir de cette invitation.",
     );

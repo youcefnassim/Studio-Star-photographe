@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CalendarDays, CalendarRange, Eye, List, Plus, Search } from 'lucide-react';
 import { routeBuilders } from '@/app/router/routes';
@@ -52,7 +52,7 @@ export function AdminEventsPage() {
     queryFn: () => fetchAdminEvents({ status: statusFilter, search }),
   });
 
-  const { data: clients } = useQuery({
+  const { data: clients, isError: isClientsError } = useQuery({
     queryKey: ['admin-clients', '', false],
     queryFn: () => fetchAdminClients({ includeArchived: false }),
     enabled: canWrite && createOpen,
@@ -68,7 +68,7 @@ export function AdminEventsPage() {
     register,
     handleSubmit,
     setValue,
-    watch,
+    control,
     reset,
     formState: { errors },
   } = useForm({
@@ -87,9 +87,9 @@ export function AdminEventsPage() {
     },
   });
 
-  const watchedClientId = watch('client_id') ?? '';
-  const watchedPackageId = watch('package_id') ?? '';
-  const watchedStatus = (watch('status') ?? 'planned') as EventStatus;
+  const watchedClientId = useWatch({ control, name: 'client_id' }) ?? '';
+  const watchedPackageId = useWatch({ control, name: 'package_id' }) ?? '';
+  const watchedStatus = (useWatch({ control, name: 'status' }) ?? 'planned') as EventStatus;
 
   const statusFilterOptions: LuxurySelectOption<EventStatus | 'all'>[] = [
     { value: 'all', label: 'Tous les statuts' },
@@ -131,6 +131,8 @@ export function AdminEventsPage() {
     mutationFn: (vals: EventFormValues) => createAdminEvent(vals),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-events'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-events-for-contract'] });
+      queryClient.invalidateQueries({ queryKey: ['booked-event-dates'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       reset();
       setCreateOpen(false);
@@ -175,12 +177,12 @@ export function AdminEventsPage() {
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative flex-1 sm:max-w-sm">
-          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
+          <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-stone-gray" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Rechercher titre, couple, lieu..."
-            className="pl-9"
+            className="ps-9"
           />
         </div>
 
@@ -253,15 +255,15 @@ export function AdminEventsPage() {
 
       {!isLoading && !isError && events && viewMode === 'list' && events.length > 0 && (
         <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
-          <table className="w-full min-w-[740px] text-left text-sm">
+          <table className="w-full min-w-[740px] text-start text-sm">
             <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
               <tr>
-                <th className="px-4 py-3.5">Événement</th>
-                <th className="px-4 py-3.5">Couple / Client</th>
-                <th className="px-4 py-3.5">Date &amp; Lieu</th>
-                {canPayments && <th className="px-4 py-3.5">Prix convenu</th>}
-                <th className="px-4 py-3.5">Statut</th>
-                <th className="px-4 py-3.5 text-right">Fiche</th>
+                <th className="px-4 py-3.5 text-start">Événement</th>
+                <th className="px-4 py-3.5 text-start">Couple / Client</th>
+                <th className="px-4 py-3.5 text-start">Date &amp; Lieu</th>
+                {canPayments && <th className="px-4 py-3.5 text-start">Prix convenu</th>}
+                <th className="px-4 py-3.5 text-start">Statut</th>
+                <th className="px-4 py-3.5 text-end">Fiche</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-light">
@@ -291,7 +293,7 @@ export function AdminEventsPage() {
                     <td className="px-4 py-3.5">
                       <Badge tone={meta.tone}>{meta.label}</Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-end">
                       <Link to={routeBuilders.adminEventDetail(ev.id)}>
                         <Button
                           variant="outline"
@@ -325,15 +327,21 @@ export function AdminEventsPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="ev-client">Client / Couple *</Label>
-              <LuxurySelect
-                id="ev-client"
-                value={watchedClientId}
-                options={clientOptions}
-                onChange={(val) =>
-                  setValue('client_id', val, { shouldValidate: true })
-                }
-                className="mt-1.5"
-              />
+              {isClientsError ? (
+                <p className="mt-1.5 rounded-sm border border-danger/30 bg-danger/10 p-2.5 text-xs text-danger">
+                  Impossible de charger la liste des clients.
+                </p>
+              ) : (
+                <LuxurySelect
+                  id="ev-client"
+                  value={watchedClientId}
+                  options={clientOptions}
+                  onChange={(val) =>
+                    setValue('client_id', val, { shouldValidate: true })
+                  }
+                  className="mt-1.5"
+                />
+              )}
               <FieldError message={errors.client_id?.message} />
             </div>
 
@@ -349,6 +357,10 @@ export function AdminEventsPage() {
                   if (selected) {
                     setValue('agreed_price', selected.indicative_price, {
                       shouldValidate: true,
+                    });
+                  } else {
+                    setValue('agreed_price', undefined as unknown as number, {
+                      shouldValidate: false,
                     });
                   }
                 }}

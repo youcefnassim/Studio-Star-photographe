@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { emailSchema, nonEmptyTextSchema, phoneSchema } from '@/lib/validation/common';
+import { isValidCalendarIsoDate } from '@/utils/format';
 
 export const BOOKING_EVENT_TYPES = [
   'Mariage complet',
@@ -28,8 +29,8 @@ export const bookingFormSchema = z.object({
     .min(1, 'La date souhaitée est requise.')
     .refine(
       (value) => {
+        if (!isValidCalendarIsoDate(value)) return false;
         const chosen = new Date(`${value}T00:00:00`);
-        if (Number.isNaN(chosen.getTime())) return false;
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         return chosen >= today;

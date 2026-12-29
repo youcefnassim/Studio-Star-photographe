@@ -23,7 +23,9 @@ export interface UploadQueueItem {
   error?: string;
 }
 
-export function useMediaUploadQueue(onItemCompleted?: () => void) {
+export function useMediaUploadQueue(
+  onItemCompleted?: (albumId: string) => void,
+) {
   const [items, setItems] = useState<UploadQueueItem[]>([]);
   const itemsRef = useRef<UploadQueueItem[]>([]);
   const controllersRef = useRef<Map<string, AbortController>>(new Map());
@@ -69,9 +71,9 @@ export function useMediaUploadQueue(onItemCompleted?: () => void) {
           },
         });
         updateItem(item.id, { status: 'done', progress: 100, error: undefined });
-        onCompletedRef.current?.();
+        onCompletedRef.current?.(item.albumId);
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') {
+        if (err instanceof Error && err.name === 'AbortError') {
           updateItem(item.id, {
             status: 'cancelled',
             error: 'Transfert annulé.',
@@ -104,6 +106,16 @@ export function useMediaUploadQueue(onItemCompleted?: () => void) {
     onCompletedRef.current = onItemCompleted;
     pumpQueueRef.current = pumpQueue;
   });
+
+  useEffect(() => {
+    const controllers = controllersRef.current;
+    return () => {
+      for (const controller of controllers.values()) {
+        controller.abort();
+      }
+      controllers.clear();
+    };
+  }, []);
 
   const enqueueFiles = useCallback(
     (files: FileList | File[], albumId: string, eventId: string) => {

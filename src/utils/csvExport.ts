@@ -4,9 +4,12 @@
 
 function sanitizeCsvCell(raw: unknown): string {
   if (raw === null || raw === undefined) return '';
-  let text = String(raw).replace(/\r\n|\r|\n/g, ' ');
-  // Prévenir l'injection de formules Excel/LibreOffice (=, +, -, @, tab)
-  if (/^[=+\-@\t]/.test(text)) {
+  const original = String(raw);
+  const needsFormulaGuard = /^\s*[=+\-@\t\r]/.test(original);
+  // Conserver les numéros de téléphone internationaux (+213...) lisibles sans apostrophe si purement téléphoniques
+  const isPhoneNumber = /^\+\d[\d\s().-]{6,}$/.test(original.trim());
+  let text = original.replace(/\r\n|\r|\n/g, ' ');
+  if (needsFormulaGuard && !isPhoneNumber) {
     text = `'${text}`;
   }
   const escaped = text.replace(/"/g, '""');
@@ -36,6 +39,6 @@ export function downloadCsvFile(params: {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  globalThis.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

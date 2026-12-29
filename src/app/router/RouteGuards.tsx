@@ -45,7 +45,11 @@ export function RequireAuth() {
 
   if (!session) {
     return (
-      <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname }} />
+      <Navigate
+        to={ROUTES.LOGIN}
+        replace
+        state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+      />
     );
   }
 
@@ -102,7 +106,11 @@ export function RequireStudioMember({ permission }: RequireStudioMemberProps) {
 
   if (!session) {
     return (
-      <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname }} />
+      <Navigate
+        to={ROUTES.LOGIN}
+        replace
+        state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+      />
     );
   }
 
@@ -142,7 +150,11 @@ export function RequireClientAccess() {
 
   if (!session) {
     return (
-      <Navigate to={ROUTES.LOGIN} replace state={{ from: location.pathname }} />
+      <Navigate
+        to={ROUTES.LOGIN}
+        replace
+        state={{ from: `${location.pathname}${location.search}${location.hash}` }}
+      />
     );
   }
 

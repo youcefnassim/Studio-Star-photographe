@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '@/utils/cn';
@@ -10,6 +10,8 @@ interface ModalProps {
   description?: string;
   children: ReactNode;
   size?: 'md' | 'lg' | 'xl';
+  disableClose?: boolean;
+  closeLabel?: string;
 }
 
 const SIZE_CLASSES = {
@@ -18,6 +20,9 @@ const SIZE_CLASSES = {
   xl: 'max-w-4xl',
 };
 
+let openModalCount = 0;
+let savedBodyOverflow = '';
+
 export function Modal({
   open,
   onClose,
@@ -25,22 +30,62 @@ export function Modal({
   description,
   children,
   size = 'lg',
+  disableClose = false,
+  closeLabel = 'Fermer la fenêtre',
 }: ModalProps) {
+  const onCloseRef = useRef(onClose);
+  const disableCloseRef = useRef(disableClose);
+  const backdropMouseDownRef = useRef(false);
+  const dialogContentRef = useRef<HTMLDivElement | null>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+    disableCloseRef.current = disableClose;
+  });
+
   useEffect(() => {
     if (!open) return;
 
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKey);
+    previousFocusRef.current = document.activeElement as HTMLElement | null;
+    if (openModalCount === 0) {
+      savedBodyOverflow = document.body.style.overflow;
+      document.body.style.overflow = 'hidden';
+    }
+    openModalCount += 1;
 
-    return () => {
-      document.body.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', handleKey);
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !disableCloseRef.current) {
+        onCloseRef.current();
+        return;
+      }
+      if (e.key === 'Tab' && dialogContentRef.current) {
+        const focusables = dialogContentRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
-  }, [open, onClose]);
+
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      openModalCount = Math.max(0, openModalCount - 1);
+      if (openModalCount === 0) {
+        document.body.style.overflow = savedBodyOverflow;
+      }
+      previousFocusRef.current?.focus?.();
+    };
+  }, [open]);
 
   if (!open || typeof document === 'undefined') return null;
 
@@ -50,9 +95,22 @@ export function Modal({
       aria-modal="true"
       aria-label={title}
       className="fixed inset-0 z-50 flex items-center justify-center bg-obsidian/75 p-4 backdrop-blur-xs sm:p-6"
-      onClick={onClose}
+      onMouseDown={(e) => {
+        backdropMouseDownRef.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (
+          e.target === e.currentTarget &&
+          backdropMouseDownRef.current &&
+          !disableClose
+        ) {
+          onClose();
+        }
+        backdropMouseDownRef.current = false;
+      }}
     >
       <div
+        ref={dialogContentRef}
         className={cn(
           'luxury-scrollbar max-h-[88vh] w-full overflow-y-auto rounded-md border border-border-light bg-white text-obsidian shadow-dark',
           SIZE_CLASSES[size],
@@ -70,9 +128,10 @@ export function Modal({
           </div>
           <button
             type="button"
-            aria-label="Fermer la fenêtre"
+            aria-label={closeLabel}
+            disabled={disableClose}
             onClick={onClose}
-            className="rounded-sm p-1.5 text-stone-gray transition-colors hover:bg-surface-muted hover:text-obsidian"
+            className="rounded-sm p-1.5 text-stone-gray transition-colors hover:bg-surface-muted hover:text-obsidian disabled:opacity-40 cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -84,4 +143,3 @@ export function Modal({
     document.body,
   );
 }
-

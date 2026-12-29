@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -66,6 +66,7 @@ export function AdminEventDetailPage() {
 
   const canWrite = hasStudioPermission(studioRole, 'events:write', studioPermissions);
   const canPayments = hasStudioPermission(studioRole, 'payments:read', studioPermissions);
+  const canPaymentsWrite = hasStudioPermission(studioRole, 'payments:write', studioPermissions);
   const canClients = hasStudioPermission(studioRole, 'clients:read', studioPermissions);
 
   const [editOpen, setEditOpen] = useState(false);
@@ -89,9 +90,10 @@ export function AdminEventDetailPage() {
   const editForm = useForm({
     resolver: zodResolver(eventFormSchema),
   });
+  const wasEditOpenRef = useRef(false);
 
   useEffect(() => {
-    if (data && editOpen) {
+    if (editOpen && !wasEditOpenRef.current && data) {
       editForm.reset({
         client_id: data.event.client_id,
         package_id: data.event.package_id ?? '',
@@ -105,6 +107,7 @@ export function AdminEventDetailPage() {
         notes: data.event.notes ?? '',
       });
     }
+    wasEditOpenRef.current = editOpen;
   }, [data, editOpen, editForm]);
 
   const updateMutation = useMutation({
@@ -115,6 +118,11 @@ export function AdminEventDetailPage() {
         queryKey: ['admin-event-detail', eventId],
       });
       queryClient.invalidateQueries({ queryKey: ['admin-events'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-events-for-contract'] });
+      queryClient.invalidateQueries({ queryKey: ['booked-event-dates'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-client-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
       setEditOpen(false);
       notify({
         tone: 'success',
@@ -159,6 +167,13 @@ export function AdminEventDetailPage() {
         queryKey: ['admin-event-detail', eventId],
       });
       notify({ tone: 'info', title: 'Assignation retirée' });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Retrait impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
     },
   });
 
@@ -233,14 +248,16 @@ export function AdminEventDetailPage() {
               WhatsApp
             </a>
           )}
-          <Button
-            variant="outline"
-            size="sm"
-            leftIcon={<FileText className="h-4 w-4" />}
-            onClick={() => setContractOpen(true)}
-          >
-            Contrat
-          </Button>
+          {canPayments && (
+            <Button
+              variant="outline"
+              size="sm"
+              leftIcon={<FileText className="h-4 w-4" />}
+              onClick={() => setContractOpen(true)}
+            >
+              Contrat
+            </Button>
+          )}
           {canWrite && (
             <>
               <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
@@ -402,11 +419,13 @@ export function AdminEventDetailPage() {
                 Règlements associés à ce contrat
               </CardDescription>
             </div>
-            <Link to={ROUTES.ADMIN_PAYMENTS}>
-              <Button variant="champagne" size="sm">
-                Enregistrer un paiement
-              </Button>
-            </Link>
+            {canPaymentsWrite && (
+              <Link to={ROUTES.ADMIN_PAYMENTS}>
+                <Button variant="champagne" size="sm">
+                  Enregistrer un paiement
+                </Button>
+              </Link>
+            )}
           </CardHeader>
           <CardContent>
             {payments.length === 0 ? (
@@ -512,6 +531,7 @@ export function AdminEventDetailPage() {
                 className="mt-1.5"
                 {...editForm.register('event_date')}
               />
+              <FieldError message={editForm.formState.errors.event_date?.message} />
             </div>
             <div>
               <Label htmlFor="edit-ev-time">Heure</Label>
@@ -521,6 +541,7 @@ export function AdminEventDetailPage() {
                 className="mt-1.5"
                 {...editForm.register('start_time')}
               />
+              <FieldError message={editForm.formState.errors.start_time?.message} />
             </div>
             <div>
               <Label htmlFor="edit-ev-price">Prix convenu (DA) *</Label>
@@ -532,6 +553,7 @@ export function AdminEventDetailPage() {
                 className="mt-1.5"
                 {...editForm.register('agreed_price')}
               />
+              <FieldError message={editForm.formState.errors.agreed_price?.message} />
             </div>
           </div>
 
@@ -542,6 +564,7 @@ export function AdminEventDetailPage() {
               className="mt-1.5"
               {...editForm.register('venue')}
             />
+            <FieldError message={editForm.formState.errors.venue?.message} />
           </div>
 
           <div>
@@ -551,6 +574,7 @@ export function AdminEventDetailPage() {
               className="mt-1.5"
               {...editForm.register('notes')}
             />
+            <FieldError message={editForm.formState.errors.notes?.message} />
           </div>
 
           <div className="flex justify-end gap-3 border-t border-border-light pt-4">
@@ -636,20 +660,25 @@ export function AdminEventDetailPage() {
         </form>
       </Modal>
       {/* Modal Contrat de Prestation */}
-      <EventContractModal
-        open={contractOpen}
-        onClose={() => setContractOpen(false)}
-        initialData={{
-          clientName: client?.couple_title ?? '',
-          clientAddress: client?.city ?? event.venue,
-          eventNature: event.event_type,
-          eventDate: event.event_date,
-          timeFrom: event.start_time ? event.start_time.slice(0, 5) : '',
-          shootingVenues: event.venue,
-          totalAmountDzd: String(financialSummary.agreed_price),
-          depositAmountDzd: String(financialSummary.total_paid),
-        }}
-      />
+      {canPayments && (
+        <EventContractModal
+          open={contractOpen}
+          onClose={() => setContractOpen(false)}
+          initialData={{
+            clientName: client?.couple_title ?? '',
+            clientAddress: client?.city ?? event.venue,
+            eventNature: event.event_type,
+            eventDate: event.event_date,
+            timeFrom: event.start_time ? event.start_time.slice(0, 5) : '',
+            shootingVenues: event.venue,
+            totalAmountDzd: String(financialSummary.agreed_price),
+            depositAmountDzd:
+              financialSummary.total_paid > 0
+                ? String(financialSummary.total_paid)
+                : '',
+          }}
+        />
+      )}
     </div>
   );
 }

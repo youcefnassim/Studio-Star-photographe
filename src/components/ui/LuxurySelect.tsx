@@ -86,6 +86,8 @@ export function LuxurySelect<T extends string = string>({
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
         setOpen(false);
         setQuery('');
       }

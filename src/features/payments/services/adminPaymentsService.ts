@@ -47,6 +47,19 @@ export async function fetchAdminPayments(params?: {
       : Promise.resolve({ data: [], error: null }),
   ]);
 
+  if (clientsRes.error) {
+    throw normalizeServiceError(
+      clientsRes.error,
+      'Impossible de charger les noms des clients.',
+    );
+  }
+  if (eventsRes.error) {
+    throw normalizeServiceError(
+      eventsRes.error,
+      'Impossible de charger les titres des événements.',
+    );
+  }
+
   const clientMap = new Map(
     (clientsRes.data ?? []).map((c) => [c.id, c.couple_title]),
   );

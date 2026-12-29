@@ -215,7 +215,15 @@ export function hasStudioPermission(
     return false;
   }
   if (Array.isArray(customPermissions)) {
-    return customPermissions.includes(permission);
+    if (customPermissions.includes(permission)) return true;
+    // events:read_all implique la lecture des événements assignés
+    if (
+      permission === 'events:read_assigned' &&
+      customPermissions.includes('events:read_all')
+    ) {
+      return true;
+    }
+    return false;
   }
   return ROLE_PERMISSION_MAP[role].includes(permission);
 }

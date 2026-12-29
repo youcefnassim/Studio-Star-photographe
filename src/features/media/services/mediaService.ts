@@ -37,20 +37,27 @@ export async function fetchAlbumMediaList(params: {
   return data ?? [];
 }
 
-export async function fetchSignedMediaUrlBatch(params: {
+export interface SignedMediaBatchResult {
+  urls: Record<string, string>;
+  expiresAt?: string;
+}
+
+export async function fetchSignedMediaUrlBatchWithExpiry(params: {
   mediaIds: string[];
   variant: 'thumbnail' | 'preview' | 'original';
-}): Promise<Record<string, string>> {
-  if (params.mediaIds.length === 0) return {};
+}): Promise<SignedMediaBatchResult> {
+  if (params.mediaIds.length === 0) return { urls: {} };
   const supabase = requireSupabaseClient();
 
   const urlMap: Record<string, string> = {};
+  let earliestExpiry: string | undefined;
   const chunkSize = 50;
 
   for (let i = 0; i < params.mediaIds.length; i += chunkSize) {
     const chunk = params.mediaIds.slice(i, i + chunkSize);
     const { data, error } = await supabase.functions.invoke<{
       urls: Record<string, string>;
+      expiresAt?: string;
     }>('get-media-url', {
       body: {
         mediaIds: chunk,
@@ -68,9 +75,24 @@ export async function fetchSignedMediaUrlBatch(params: {
     if (data?.urls) {
       Object.assign(urlMap, data.urls);
     }
+    if (
+      data?.expiresAt &&
+      (!earliestExpiry ||
+        new Date(data.expiresAt).getTime() < new Date(earliestExpiry).getTime())
+    ) {
+      earliestExpiry = data.expiresAt;
+    }
   }
 
-  return urlMap;
+  return { urls: urlMap, expiresAt: earliestExpiry };
+}
+
+export async function fetchSignedMediaUrlBatch(params: {
+  mediaIds: string[];
+  variant: 'thumbnail' | 'preview' | 'original';
+}): Promise<Record<string, string>> {
+  const result = await fetchSignedMediaUrlBatchWithExpiry(params);
+  return result.urls;
 }
 
 export async function fetchSingleSignedMediaUrl(params: {
@@ -113,6 +135,24 @@ export async function updateMediaMetadata(
 
   if (error) {
     throw normalizeServiceError(error, 'Impossible de modifier ce média.');
+  }
+}
+
+export async function reorderAlbumMedia(
+  albumId: string,
+  orderedMediaIds: string[],
+): Promise<void> {
+  const supabase = requireSupabaseClient();
+  const { error } = await supabase.rpc('reorder_album_media', {
+    p_album_id: albumId,
+    p_media_ids: orderedMediaIds,
+  });
+
+  if (error) {
+    throw normalizeServiceError(
+      error,
+      "Impossible de réordonner les médias.",
+    );
   }
 }
 

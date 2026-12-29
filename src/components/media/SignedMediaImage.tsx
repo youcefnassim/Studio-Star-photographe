@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Film, Images } from 'lucide-react';
 import { cn } from '@/utils/cn';
 import type { MediaType } from '@/types/domain.types';
@@ -9,6 +10,7 @@ interface SignedMediaImageProps {
   durationSeconds?: number | null;
   className?: string;
   isLoading?: boolean;
+  onImageError?: () => void;
 }
 
 function formatDuration(seconds: number | null | undefined): string {
@@ -25,7 +27,11 @@ export function SignedMediaImage({
   durationSeconds,
   className,
   isLoading = false,
+  onImageError,
 }: SignedMediaImageProps) {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const showFallback = !url || failedUrl === url;
+
   if (isLoading) {
     return (
       <div
@@ -37,7 +43,7 @@ export function SignedMediaImage({
     );
   }
 
-  if (!url) {
+  if (showFallback) {
     return (
       <div
         className={cn(
@@ -66,10 +72,14 @@ export function SignedMediaImage({
         alt={alt}
         loading="lazy"
         decoding="async"
+        onError={() => {
+          setFailedUrl(url);
+          onImageError?.();
+        }}
         className="h-full w-full object-cover"
       />
       {mediaType === 'video' && (
-        <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-sm bg-obsidian/80 px-2 py-0.5 text-[11px] font-medium text-ivory backdrop-blur-xs">
+        <span className="absolute end-2 bottom-2 inline-flex items-center gap-1 rounded-sm bg-obsidian/80 px-2 py-0.5 text-[11px] font-medium text-ivory backdrop-blur-xs">
           <Film className="h-3 w-3 text-champagne" />
           {formatDuration(durationSeconds)}
         </span>

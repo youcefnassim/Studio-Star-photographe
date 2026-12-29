@@ -9,12 +9,17 @@ import {
   fetchNotificationsList,
   markNotificationAsRead,
 } from '@/features/notifications/services/notificationsService';
+import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
+import { useToast } from '@/hooks/useToast';
 import { requireSupabaseClient } from '@/lib/supabase/client';
+import { normalizeServiceError } from '@/services/supabaseService';
 import { formatDateFr } from '@/utils/statusLabels';
 
 export function ClientNotificationsPage() {
+  const { user } = useAuth();
   const { locale, t } = useI18n();
+  const { notify } = useToast();
   const queryClient = useQueryClient();
   const [unreadOnly, setUnreadOnly] = useState(false);
 
@@ -30,25 +35,42 @@ export function ClientNotificationsPage() {
       queryClient.invalidateQueries({ queryKey: ['client-unread-count'] });
       queryClient.invalidateQueries({ queryKey: ['client-dashboard'] });
     },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : undefined,
+      });
+    },
   });
 
   const markAllMutation = useMutation({
     mutationFn: async () => {
+      if (!user?.id) return;
       const supabase = requireSupabaseClient();
-      const unreadIds = (notifQuery.data ?? [])
-        .filter((n) => !n.is_read)
-        .map((n) => n.id);
-      if (unreadIds.length === 0) return;
       const { error } = await supabase
         .from('notifications')
         .update({ is_read: true, read_at: new Date().toISOString() })
-        .in('id', unreadIds);
-      if (error) throw error;
+        .eq('recipient_id', user.id)
+        .eq('is_read', false);
+      if (error) {
+        throw normalizeServiceError(
+          error,
+          'Impossible de marquer toutes les notifications comme lues.',
+        );
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['client-notifications'] });
       queryClient.invalidateQueries({ queryKey: ['client-unread-count'] });
       queryClient.invalidateQueries({ queryKey: ['client-dashboard'] });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: t.common.errorTitle,
+        description: err instanceof Error ? err.message : undefined,
+      });
     },
   });
 

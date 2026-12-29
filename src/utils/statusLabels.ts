@@ -80,8 +80,24 @@ export function formatDateFr(
   locale: SupportedLocale = 'fr',
 ): string {
   if (!value) return '—';
-  const date = new Date(value.length === 10 ? `${value}T00:00:00` : value);
-  if (Number.isNaN(date.getTime())) return value;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+  let date: Date;
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    date = new Date(year, month - 1, day);
+    if (
+      date.getFullYear() !== year ||
+      date.getMonth() !== month - 1 ||
+      date.getDate() !== day
+    ) {
+      return '—';
+    }
+  } else {
+    date = new Date(value);
+  }
+  if (Number.isNaN(date.getTime())) return '—';
   const intl = LOCALE_META[locale].intlLocale;
   return date.toLocaleDateString(intl, {
     day: '2-digit',

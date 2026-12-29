@@ -72,6 +72,9 @@ export function AdminBookingsPage() {
   ];
 
   const canWrite = hasStudioPermission(studioRole, 'bookings:write', studioPermissions);
+  const canConvert =
+    canWrite &&
+    hasStudioPermission(studioRole, 'events:write', studioPermissions);
 
   const [statusFilter, setStatusFilter] = useState<BookingStatus | 'all'>('all');
   const [search, setSearch] = useState('');
@@ -122,6 +125,8 @@ export function AdminBookingsPage() {
     onSuccess: (newEventId) => {
       queryClient.invalidateQueries({ queryKey: ['admin-bookings'] });
       queryClient.invalidateQueries({ queryKey: ['admin-events'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-events-for-contract'] });
+      queryClient.invalidateQueries({ queryKey: ['booked-event-dates'] });
       queryClient.invalidateQueries({ queryKey: ['admin-clients'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       setConvertTarget(null);
@@ -257,15 +262,15 @@ export function AdminBookingsPage() {
 
       {!isLoading && !isError && bookings && bookings.length > 0 && (
         <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
-          <table className="w-full min-w-[780px] text-left text-sm">
+          <table className="w-full min-w-[780px] text-start text-sm">
             <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
               <tr>
-                <th className="px-4 py-3.5">Client / Couple</th>
-                <th className="px-4 py-3.5">Événement &amp; Lieu</th>
-                <th className="px-4 py-3.5">Date</th>
-                <th className="px-4 py-3.5">Formule / Budget</th>
-                <th className="px-4 py-3.5">Statut</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
+                <th className="px-4 py-3.5 text-start">Client / Couple</th>
+                <th className="px-4 py-3.5 text-start">Événement &amp; Lieu</th>
+                <th className="px-4 py-3.5 text-start">Date</th>
+                <th className="px-4 py-3.5 text-start">Formule / Budget</th>
+                <th className="px-4 py-3.5 text-start">Statut</th>
+                <th className="px-4 py-3.5 text-end">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-light">
@@ -307,7 +312,7 @@ export function AdminBookingsPage() {
                         {t.statuses.booking[booking.status]}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-end">
                       <div className="inline-flex items-center gap-2">
                         <Button
                           variant="outline"
@@ -317,8 +322,8 @@ export function AdminBookingsPage() {
                         >
                           Détails
                         </Button>
-                        {canWrite &&
-                          !['rejected', 'cancelled'].includes(booking.status) && (
+                        {canConvert &&
+                          !['rejected', 'cancelled', 'confirmed'].includes(booking.status) && (
                             <Button
                               variant="champagne"
                               size="sm"
@@ -345,7 +350,7 @@ export function AdminBookingsPage() {
         title="Détail de la demande"
         description={
           selectedBooking
-            ? `Reçue le ${new Date(selectedBooking.created_at).toLocaleString('fr-FR')}`
+            ? `Reçue le ${formatDateFr(selectedBooking.created_at, locale)}`
             : undefined
         }
       >

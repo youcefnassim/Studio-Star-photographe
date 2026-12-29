@@ -1,21 +1,33 @@
-import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import {
+  buildCorsHeaders,
+  jsonResponse,
+  resolveAppOrigin,
+} from '../_shared/cors.ts';
 import { generateSecureToken, sha256Hex } from '../_shared/crypto.ts';
 import {
   renderStudioEmailHtml,
   sendResendEmail,
 } from '../_shared/emailTemplates.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
-import { memberHasPermission } from '../_shared/permissions.ts';
+import {
+  isValidEmail,
+  isValidPhone,
+  isValidUuid,
+  normalizeAlgerianWhatsAppNumber,
+} from '../_shared/validation.ts';
 
 interface InviteClientPayload {
-  clientId: string;
-  email: string;
+  clientId?: string;
+  email?: string;
   phone?: string | null;
   relationship?: 'primary' | 'partner' | 'family';
 }
+
+const VALID_RELATIONSHIPS = new Set(['primary', 'partner', 'family']);
 
 function buildWhatsAppInviteUrl(
   rawPhone: string | null | undefined,
@@ -23,16 +35,8 @@ function buildWhatsAppInviteUrl(
   email: string,
   inviteUrl: string,
 ): string | null {
-  const trimmed = rawPhone?.trim() ?? '';
-  if (!trimmed) return null;
-  const digits = trimmed.replace(/[^\d+]/g, '');
-  let normalized = digits.replace(/^\+/, '');
-  if (normalized.startsWith('00')) {
-    normalized = normalized.slice(2);
-  } else if (normalized.startsWith('0') && normalized.length >= 9) {
-    normalized = `213${normalized.slice(1)}`;
-  }
-  if (normalized.length < 8) return null;
+  const normalized = normalizeAlgerianWhatsAppNumber(rawPhone);
+  if (!normalized) return null;
 
   const message = [
     `Bonjour ${coupleTitle} ✨`,
@@ -57,6 +61,13 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Méthode non autorisée.' }, 405, corsHeaders);
   }
 
+  let body: InviteClientPayload;
+  try {
+    body = (await req.json()) as InviteClientPayload;
+  } catch {
+    return jsonResponse({ error: 'Requête JSON invalide.' }, 400, corsHeaders);
+  }
+
   try {
     const admin = createSupabaseAdminClient();
     const actor = await getAuthenticatedUser(req, admin);
@@ -64,13 +75,14 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Authentification requise.' }, 401, corsHeaders);
     }
 
-    // Contrôle strict du rôle studio côté serveur (owner, admin, manager)
-    const { data: member } = await admin
+    const { data: member, error: memberErr } = await admin
       .from('studio_members')
       .select('role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
+
+    if (memberErr) throw memberErr;
 
     if (!memberHasPermission(member, 'clients:write')) {
       return jsonResponse(
@@ -80,24 +92,43 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body = (await req.json()) as InviteClientPayload;
-    const email = body.email?.trim().toLowerCase();
-    const clientId = body.clientId?.trim();
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+    const clientId = typeof body.clientId === 'string' ? body.clientId.trim() : '';
     const relationship = body.relationship ?? 'partner';
+    const rawPhone =
+      typeof body.phone === 'string' && body.phone.trim() ? body.phone.trim() : null;
 
-    if (!clientId || !email || !email.includes('@')) {
+    if (!isValidUuid(clientId) || !isValidEmail(email)) {
       return jsonResponse(
-        { error: 'clientId et adresse email valide requis.' },
+        { error: 'Identifiant client UUID valide et adresse email valide requis.' },
         400,
         corsHeaders,
       );
     }
 
-    const { data: client } = await admin
+    if (typeof relationship !== 'string' || !VALID_RELATIONSHIPS.has(relationship)) {
+      return jsonResponse(
+        { error: 'Lien de parenté invalide.' },
+        400,
+        corsHeaders,
+      );
+    }
+
+    if (rawPhone && !isValidPhone(rawPhone)) {
+      return jsonResponse(
+        { error: 'Numéro WhatsApp invalide.' },
+        400,
+        corsHeaders,
+      );
+    }
+
+    const { data: client, error: clientErr } = await admin
       .from('clients')
       .select('id, couple_title, phone, is_archived')
       .eq('id', clientId)
       .maybeSingle();
+
+    if (clientErr) throw clientErr;
 
     if (!client || client.is_archived) {
       return jsonResponse(
@@ -127,22 +158,10 @@ Deno.serve(async (req: Request) => {
 
     if (insertError) throw insertError;
 
-    const requestOrigin =
-      req.headers.get('Origin')?.trim().replace(/\/+$/, '') ?? '';
-    const configuredOrigins = (Deno.env.get('APP_ORIGIN') ?? '')
-      .split(',')
-      .map((o) => o.trim().replace(/\/+$/, ''))
-      .filter(Boolean);
-    const appOrigin =
-      requestOrigin && configuredOrigins.includes(requestOrigin)
-        ? requestOrigin
-        : requestOrigin.startsWith('http://localhost:') ||
-            requestOrigin.startsWith('http://127.0.0.1:')
-          ? requestOrigin
-          : configuredOrigins[0] || requestOrigin || 'http://localhost:5173';
+    const appOrigin = resolveAppOrigin(req.headers.get('Origin'));
     const inviteUrl = `${appOrigin}/invite/${rawToken}`;
 
-    const targetPhone = body.phone?.trim() || client.phone?.trim() || null;
+    const targetPhone = rawPhone || client.phone?.trim() || null;
     const whatsappUrl = buildWhatsAppInviteUrl(
       targetPhone,
       client.couple_title,
@@ -150,7 +169,6 @@ Deno.serve(async (req: Request) => {
       inviteUrl,
     );
 
-    // Envoi email via Resend sans supprimer l'invitation si l'API email n'est pas configurée
     let emailDelivered = false;
     let emailError: string | null = null;
     if (Deno.env.get('RESEND_API_KEY')?.trim()) {
@@ -178,7 +196,7 @@ Deno.serve(async (req: Request) => {
       emailError = 'RESEND_API_KEY non configurée.';
     }
 
-    await admin.from('audit_logs').insert({
+    const { error: auditErr } = await admin.from('audit_logs').insert({
       actor_id: actor.id,
       action: 'client_invitation.created',
       entity_type: 'client_invitations',
@@ -190,6 +208,9 @@ Deno.serve(async (req: Request) => {
         has_whatsapp_link: Boolean(whatsappUrl),
       },
     });
+    if (auditErr) {
+      console.error('Failed to log client_invitation.created:', auditErr.message);
+    }
 
     return jsonResponse(
       {
@@ -205,8 +226,11 @@ Deno.serve(async (req: Request) => {
       corsHeaders,
     );
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Erreur interne lors de l’invitation.';
-    return jsonResponse({ error: message }, 500, corsHeaders);
+    console.error('invite-client error:', err);
+    return jsonResponse(
+      { error: 'Erreur interne lors de l’invitation.' },
+      500,
+      corsHeaders,
+    );
   }
 });

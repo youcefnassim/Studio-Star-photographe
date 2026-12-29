@@ -51,7 +51,12 @@ export class ErrorBoundary extends Component<
 
   private handleReload = () => {
     this.setState({ hasError: false, errorMessage: null });
-    window.location.assign('/');
+    const target = window.location.pathname.startsWith('/admin')
+      ? '/admin/dashboard'
+      : window.location.pathname.startsWith('/client')
+        ? '/client/dashboard'
+        : '/';
+    window.location.assign(target);
   };
 
   render(): ReactNode {

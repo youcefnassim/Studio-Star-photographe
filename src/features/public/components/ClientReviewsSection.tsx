@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, MessageSquarePlus, Quote, Star } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { ErrorState, LoadingState } from '@/components/ui/DataState';
 import { Input, Label, Textarea } from '@/components/ui/FormControls';
 import {
   fetchPublicReviews,
@@ -314,7 +315,18 @@ export function ClientReviewsSection() {
 
           {/* Liste des avis réels */}
           <div className="flex flex-col justify-center lg:col-span-7">
-            {reviews.length === 0 ? (
+            {reviewsQuery.isLoading ? (
+              <LoadingState rows={3} />
+            ) : reviewsQuery.isError ? (
+              <ErrorState
+                description={
+                  reviewsQuery.error instanceof Error
+                    ? reviewsQuery.error.message
+                    : copy.submitError
+                }
+                onRetry={() => void reviewsQuery.refetch()}
+              />
+            ) : reviews.length === 0 ? (
               <div className="flex h-full min-h-64 flex-col items-center justify-center rounded-md border border-dashed border-border-light bg-ivory/40 px-6 py-12 text-center">
                 <Quote className="h-8 w-8 text-champagne/60" />
                 <h3 className="mt-4 font-display text-2xl font-medium text-obsidian">

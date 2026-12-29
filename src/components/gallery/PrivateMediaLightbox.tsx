@@ -66,16 +66,20 @@ export function PrivateMediaLightbox({
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
 
+    const isVideo = currentItem?.media_type === 'video';
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (document.fullscreenElement) {
           void document.exitFullscreen();
         } else {
+          setZoomedItemId(null);
           onClose();
         }
-      } else if (e.key === 'ArrowRight') {
+      } else if (!isVideo && e.key === 'ArrowRight') {
+        setZoomedItemId(null);
         onSelectIndex((activeIndex + 1) % items.length);
-      } else if (e.key === 'ArrowLeft') {
+      } else if (!isVideo && e.key === 'ArrowLeft') {
+        setZoomedItemId(null);
         onSelectIndex((activeIndex - 1 + items.length) % items.length);
       }
     };
@@ -84,6 +88,7 @@ export function PrivateMediaLightbox({
       setIsFullscreen(Boolean(document.fullscreenElement));
     };
 
+    const containerEl = containerRef.current;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     window.addEventListener('keydown', onKeyDown);
@@ -93,8 +98,11 @@ export function PrivateMediaLightbox({
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('fullscreenchange', onFsChange);
+      if (containerEl && document.fullscreenElement === containerEl) {
+        void document.exitFullscreen().catch(() => {});
+      }
     };
-  }, [isOpen, activeIndex, items.length, onClose, onSelectIndex]);
+  }, [isOpen, activeIndex, items.length, currentItem?.media_type, onClose, onSelectIndex]);
 
   if (!isOpen || !currentItem || activeIndex === null) {
     return null;
@@ -156,7 +164,10 @@ export function PrivateMediaLightbox({
       aria-modal="true"
       aria-label={currentItem.original_filename}
       className="fixed inset-0 z-50 flex flex-col bg-obsidian/97 text-ivory backdrop-blur-md"
-      onClick={onClose}
+      onClick={() => {
+        setZoomedItemId(null);
+        onClose();
+      }}
     >
       <div
         className="flex flex-wrap items-center justify-between gap-3 border-b border-border-dark px-4 py-3 sm:px-6"
@@ -236,7 +247,10 @@ export function PrivateMediaLightbox({
           <button
             type="button"
             aria-label={t.common.close}
-            onClick={onClose}
+            onClick={() => {
+              setZoomedItemId(null);
+              onClose();
+            }}
             className="inline-flex h-10 w-10 items-center justify-center rounded-sm border border-border-dark text-beige hover:border-champagne hover:text-champagne"
           >
             <X className="h-4 w-4" />
@@ -245,17 +259,18 @@ export function PrivateMediaLightbox({
       </div>
 
       <div
-        className="relative flex flex-1 items-center justify-center overflow-auto p-4 sm:p-8"
+        className="relative flex flex-1 overflow-auto p-4 sm:p-8"
         onClick={(e) => e.stopPropagation()}
       >
         {items.length > 1 && (
           <button
             type="button"
             aria-label={t.common.previous}
-            onClick={() =>
-              onSelectIndex((activeIndex - 1 + items.length) % items.length)
-            }
-            className="fixed start-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:start-6"
+            onClick={() => {
+              setZoomedItemId(null);
+              onSelectIndex((activeIndex - 1 + items.length) % items.length);
+            }}
+            className="fixed top-1/2 start-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:start-6"
           >
             <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
           </button>
@@ -265,10 +280,10 @@ export function PrivateMediaLightbox({
           <LoadingState
             variant="fullscreen"
             label={t.common.loading}
-            className="text-ivory"
+            className="m-auto text-ivory"
           />
         ) : mediaUrlQuery.isError ? (
-          <div className="max-w-md rounded-md bg-white p-4 text-obsidian">
+          <div className="m-auto max-w-md rounded-md bg-white p-4 text-obsidian">
             <ErrorState
               description={
                 mediaUrlQuery.error instanceof Error
@@ -285,7 +300,9 @@ export function PrivateMediaLightbox({
               src={mediaUrlQuery.data}
               controls
               playsInline
-              className="max-h-[78vh] w-full max-w-5xl rounded-xs shadow-dark"
+              controlsList={allowDownload ? undefined : 'nodownload'}
+              onError={() => void mediaUrlQuery.refetch()}
+              className="m-auto max-h-[78vh] w-full max-w-5xl rounded-xs shadow-dark"
             />
           ) : (
             <img
@@ -293,8 +310,11 @@ export function PrivateMediaLightbox({
               src={mediaUrlQuery.data}
               alt={currentItem.original_filename}
               onClick={toggleZoom}
-              className={`max-h-[80vh] w-auto max-w-full rounded-xs object-contain shadow-dark transition-transform duration-200 ${
-                zoomed ? 'scale-150 cursor-zoom-out' : 'cursor-zoom-in'
+              onError={() => void mediaUrlQuery.refetch()}
+              className={`m-auto rounded-xs object-contain shadow-dark ${
+                zoomed
+                  ? 'max-h-none w-auto max-w-[160vw] cursor-zoom-out'
+                  : 'max-h-[80vh] w-auto max-w-full cursor-zoom-in'
               }`}
             />
           )
@@ -304,8 +324,11 @@ export function PrivateMediaLightbox({
           <button
             type="button"
             aria-label={t.common.next}
-            onClick={() => onSelectIndex((activeIndex + 1) % items.length)}
-            className="fixed end-3 z-20 inline-flex h-11 w-11 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:end-6"
+            onClick={() => {
+              setZoomedItemId(null);
+              onSelectIndex((activeIndex + 1) % items.length);
+            }}
+            className="fixed top-1/2 end-3 z-20 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border-dark bg-obsidian/80 text-ivory hover:border-champagne hover:text-champagne sm:end-6"
           >
             <ChevronRight className="h-5 w-5 rtl:rotate-180" />
           </button>

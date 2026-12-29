@@ -37,6 +37,7 @@ import { useToast } from '@/hooks/useToast';
 import {
   ASSIGNABLE_TEAM_PERMISSIONS,
   getDefaultPermissionsForRole,
+  hasStudioPermission,
   STUDIO_ROLE_LABELS,
   type StudioPermission,
 } from '@/lib/permissions/roles';
@@ -57,11 +58,16 @@ const PERMISSION_GROUPS = Array.from(
 function PermissionChecklist({
   selected,
   onChange,
+  allowedPermissions,
+  onApplyRoleDefaults,
 }: {
   selected: StudioPermission[];
   onChange: (next: StudioPermission[]) => void;
+  allowedPermissions: Set<StudioPermission>;
+  onApplyRoleDefaults?: () => void;
 }) {
   const toggle = (perm: StudioPermission) => {
+    if (!allowedPermissions.has(perm)) return;
     if (selected.includes(perm)) {
       onChange(selected.filter((item) => item !== perm));
     } else {
@@ -82,9 +88,27 @@ function PermissionChecklist({
           </p>
         </div>
         <div className="flex items-center gap-2 text-[11px]">
+          {onApplyRoleDefaults && (
+            <>
+              <button
+                type="button"
+                onClick={onApplyRoleDefaults}
+                className="text-champagne-deep underline underline-offset-2 hover:text-obsidian cursor-pointer"
+              >
+                Défauts du rôle
+              </button>
+              <span className="text-border-light">|</span>
+            </>
+          )}
           <button
             type="button"
-            onClick={() => onChange(getDefaultPermissionsForRole('photographer'))}
+            onClick={() =>
+              onChange(
+                getDefaultPermissionsForRole('photographer').filter((p) =>
+                  allowedPermissions.has(p),
+                ),
+              )
+            }
             className="text-champagne-deep underline underline-offset-2 hover:text-obsidian cursor-pointer"
           >
             Minimal
@@ -110,18 +134,22 @@ function PermissionChecklist({
               {ASSIGNABLE_TEAM_PERMISSIONS.filter((p) => p.group === group).map(
                 (perm) => {
                   const checked = selected.includes(perm.key);
+                  const disabled = !allowedPermissions.has(perm.key);
                   return (
                     <label
                       key={perm.key}
-                      className={`flex cursor-pointer items-start gap-2 rounded-sm border px-2.5 py-2 text-xs transition-colors ${
-                        checked
-                          ? 'border-champagne bg-champagne/10 text-obsidian'
-                          : 'border-border-light bg-white text-obsidian/75 hover:border-champagne/50'
+                      className={`flex items-start gap-2 rounded-sm border px-2.5 py-2 text-xs transition-colors ${
+                        disabled
+                          ? 'cursor-not-allowed border-border-light/60 bg-surface-muted/50 opacity-55'
+                          : checked
+                            ? 'cursor-pointer border-champagne bg-champagne/10 text-obsidian'
+                            : 'cursor-pointer border-border-light bg-white text-obsidian/75 hover:border-champagne/50'
                       }`}
                     >
                       <input
                         type="checkbox"
                         checked={checked}
+                        disabled={disabled}
                         onChange={() => toggle(perm.key)}
                         className="mt-0.5 accent-champagne"
                       />
@@ -146,11 +174,21 @@ function PermissionChecklist({
 }
 
 export function AdminTeamPage() {
-  const { user, studioRole, refreshAccountContext } = useAuth();
+  const { user, studioRole, studioPermissions, refreshAccountContext } = useAuth();
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
   const isOwner = studioRole === 'owner';
+
+  const allowedPermissions = useMemo(() => {
+    const set = new Set<StudioPermission>();
+    for (const item of ASSIGNABLE_TEAM_PERMISSIONS) {
+      if (hasStudioPermission(studioRole, item.key, studioPermissions)) {
+        set.add(item.key);
+      }
+    }
+    return set;
+  }, [studioRole, studioPermissions]);
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState('');
@@ -243,6 +281,13 @@ export function AdminTeamPage() {
       queryClient.invalidateQueries({ queryKey: ['admin-team-invitations'] });
       notify({ tone: 'info', title: 'Invitation révoquée' });
     },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Révocation impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
   });
 
   const openEdit = (member: TeamMemberWithProfile) => {
@@ -260,16 +305,19 @@ export function AdminTeamPage() {
   };
 
   const inviteRoleOptions = useMemo<LuxurySelectOption<StudioRole>[]>(() => {
-    return ASSIGNABLE_ROLES.map((r) => ({
+    const choices: StudioRole[] = isOwner
+      ? ASSIGNABLE_ROLES
+      : ASSIGNABLE_ROLES.filter((r) => r !== 'admin');
+    return choices.map((r) => ({
       value: r,
       label: STUDIO_ROLE_LABELS[r],
     }));
-  }, []);
+  }, [isOwner]);
 
   const roleOptions = useMemo<LuxurySelectOption<StudioRole>[]>(() => {
     const choices: StudioRole[] = isOwner
       ? ['owner', ...ASSIGNABLE_ROLES]
-      : ASSIGNABLE_ROLES;
+      : ASSIGNABLE_ROLES.filter((r) => r !== 'admin');
     return choices.map((r) => ({
       value: r,
       label: STUDIO_ROLE_LABELS[r],
@@ -313,28 +361,31 @@ export function AdminTeamPage() {
 
       {!membersQuery.isLoading && !membersQuery.isError && membersQuery.data && (
         <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
-          <table className="w-full min-w-[720px] text-left text-sm">
+          <table className="w-full min-w-[720px] text-start text-sm">
             <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
               <tr>
                 <th className="px-4 py-3.5">Collaborateur</th>
                 <th className="px-4 py-3.5">Rôle</th>
                 <th className="px-4 py-3.5">Spécialité</th>
                 <th className="px-4 py-3.5">Statut</th>
-                <th className="px-4 py-3.5 text-right">Actions</th>
+                <th className="px-4 py-3.5 text-end">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-light">
               {membersQuery.data.map((member) => {
                 const isSelf = member.profile_id === user?.id;
                 const isTargetOwner = member.role === 'owner';
-                const canModify = isSelf || isOwner || !isTargetOwner;
+                const canModify =
+                  isSelf ||
+                  isOwner ||
+                  (!isTargetOwner && member.role !== 'admin');
                 return (
                   <tr key={member.id} className="hover:bg-ivory/40">
                     <td className="px-4 py-3.5">
                       <p className="font-semibold text-obsidian">
                         {member.profile?.full_name || 'Membre'}
                       </p>
-                      <p className="text-xs text-stone-gray">
+                      <p className="text-xs text-stone-gray" dir="ltr">
                         {member.profile?.email}
                       </p>
                       {member.profile?.phone && (
@@ -418,9 +469,17 @@ export function AdminTeamPage() {
                   <Copy className="h-3.5 w-3.5" />
                 )
               }
-              onClick={() => {
-                void navigator.clipboard.writeText(latestInviteUrl);
-                setCopiedInviteUrl(true);
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(latestInviteUrl);
+                  setCopiedInviteUrl(true);
+                } catch {
+                  notify({
+                    tone: 'error',
+                    title: 'Copie impossible',
+                    description: 'Sélectionnez et copiez le lien manuellement.',
+                  });
+                }
               }}
             >
               {copiedInviteUrl ? 'Copié' : 'Copier le lien'}
@@ -476,6 +535,7 @@ export function AdminTeamPage() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          disabled={revokeMutation.isPending}
                           leftIcon={<XCircle className="h-3.5 w-3.5 text-danger" />}
                           onClick={() => revokeMutation.mutate(inv.id)}
                         >
@@ -540,6 +600,7 @@ export function AdminTeamPage() {
           <PermissionChecklist
             selected={invitePermissions}
             onChange={setInvitePermissions}
+            allowedPermissions={allowedPermissions}
           />
 
           <div className="flex justify-end gap-3 border-t border-border-light pt-4">
@@ -589,6 +650,8 @@ export function AdminTeamPage() {
                 <Label htmlFor="edit-member-name">Nom complet</Label>
                 <Input
                   id="edit-member-name"
+                  required
+                  minLength={2}
                   value={editFullName}
                   onChange={(e) => setEditFullName(e.target.value)}
                   className="mt-1.5"
@@ -627,9 +690,6 @@ export function AdminTeamPage() {
                     options={roleOptions}
                     onChange={(val) => {
                       setEditRole(val);
-                      if (val !== 'owner') {
-                        setEditPermissions(getDefaultPermissionsForRole(val));
-                      }
                     }}
                     className="mt-1.5"
                   />
@@ -639,6 +699,14 @@ export function AdminTeamPage() {
                   <PermissionChecklist
                     selected={editPermissions}
                     onChange={setEditPermissions}
+                    allowedPermissions={allowedPermissions}
+                    onApplyRoleDefaults={() =>
+                      setEditPermissions(
+                        getDefaultPermissionsForRole(editRole).filter((p) =>
+                          allowedPermissions.has(p),
+                        ),
+                      )
+                    }
                   />
                 )}
 
@@ -679,6 +747,15 @@ export function AdminTeamPage() {
       >
         {activityQuery.isLoading ? (
           <LoadingState rows={3} />
+        ) : activityQuery.isError ? (
+          <ErrorState
+            description={
+              activityQuery.error instanceof Error
+                ? activityQuery.error.message
+                : 'Impossible de charger les affectations.'
+            }
+            onRetry={() => void activityQuery.refetch()}
+          />
         ) : (activityQuery.data ?? []).length === 0 ? (
           <EmptyState
             title="Aucune affectation récente"

@@ -18,12 +18,13 @@ import { FieldError, Input, Label } from '@/components/ui/FormControls';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { requireSupabaseClient } from '@/lib/supabase/client';
+import { phoneSchema } from '@/lib/validation/common';
 import { normalizeServiceError } from '@/services/supabaseService';
 
 const settingsSchema = z.object({
   studio_name: z.string().trim().min(2, 'Nom du studio requis.'),
   contact_email: z.string().trim().email('Email invalide.'),
-  contact_phone: z.string().trim().min(8, 'Téléphone requis.'),
+  contact_phone: phoneSchema,
   city: z.string().trim().min(2, 'Ville requise.'),
   signed_url_ttl_seconds: z.coerce
     .number()
@@ -63,13 +64,13 @@ export function AdminSettingsPage() {
     register,
     handleSubmit,
     reset,
-    formState: { errors },
+    formState: { errors, isDirty },
   } = useForm({
     resolver: zodResolver(settingsSchema),
   });
 
   useEffect(() => {
-    if (settingsQuery.data) {
+    if (settingsQuery.data && !isDirty) {
       reset({
         studio_name: settingsQuery.data.studio_name,
         contact_email: settingsQuery.data.contact_email,
@@ -79,7 +80,7 @@ export function AdminSettingsPage() {
         allow_client_zip_default: settingsQuery.data.allow_client_zip_default,
       });
     }
-  }, [settingsQuery.data, reset]);
+  }, [settingsQuery.data, isDirty, reset]);
 
   const saveMutation = useMutation({
     mutationFn: async (values: SettingsFormValues) => {
@@ -97,8 +98,10 @@ export function AdminSettingsPage() {
           'Impossible de sauvegarder les paramètres.',
         );
       }
+      return values;
     },
-    onSuccess: () => {
+    onSuccess: (savedValues) => {
+      reset(savedValues);
       queryClient.invalidateQueries({ queryKey: ['studio-settings'] });
       notify({
         tone: 'success',
@@ -182,6 +185,7 @@ export function AdminSettingsPage() {
                 <Input
                   id="st-email"
                   type="email"
+                  dir="ltr"
                   className="mt-1.5"
                   {...register('contact_email')}
                 />
@@ -192,6 +196,8 @@ export function AdminSettingsPage() {
                 <Label htmlFor="st-phone">Téléphone *</Label>
                 <Input
                   id="st-phone"
+                  type="tel"
+                  dir="ltr"
                   className="mt-1.5"
                   {...register('contact_phone')}
                 />

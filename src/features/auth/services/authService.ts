@@ -24,6 +24,17 @@ export async function signInStudioOrClient(email: string, password: string) {
   });
 
   if (error) {
+    const isInvalidCreds =
+      error.code === 'invalid_credentials' ||
+      error.message === 'Invalid login credentials';
+
+    if (!isInvalidCreds) {
+      throw normalizeServiceError(
+        error,
+        'Connexion impossible pour le moment. Vérifiez votre réseau et réessayez.',
+      );
+    }
+
     const nextState = recordFailedLoginAttempt();
     if (nextState.isLocked) {
       throw new ServiceError(
@@ -32,10 +43,7 @@ export async function signInStudioOrClient(email: string, password: string) {
       );
     }
 
-    const baseMessage =
-      error.message === 'Invalid login credentials'
-        ? 'Email ou mot de passe incorrect.'
-        : error.message;
+    const baseMessage = 'Email ou mot de passe incorrect.';
 
     throw new ServiceError(
       nextState.attemptsRemaining <= 2
@@ -58,7 +66,13 @@ export async function requestPasswordReset(email: string): Promise<void> {
   }
 
   const supabase = requireSupabaseClient();
-  const redirectTo = `${env.appUrl.replace(/\/+$/, '')}/reset-password`;
+  const baseOrigin =
+    env.appUrl !== 'http://localhost:5173'
+      ? env.appUrl
+      : typeof window !== 'undefined'
+        ? window.location.origin
+        : env.appUrl;
+  const redirectTo = `${baseOrigin.replace(/\/+$/, '')}/reset-password`;
 
   const { error } = await supabase.auth.resetPasswordForEmail(
     email.trim().toLowerCase(),
@@ -90,9 +104,17 @@ export async function updateAuthenticatedUserPassword(
 export async function signOutCurrentSession(): Promise<void> {
   const supabase = getSupabaseClient();
   if (!supabase) return;
-  const { error } = await supabase.auth.signOut();
-  if (error) {
-    throw normalizeServiceError(error, 'Erreur lors de la déconnexion.');
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      await supabase.auth.signOut({ scope: 'local' });
+    }
+  } catch {
+    try {
+      await supabase.auth.signOut({ scope: 'local' });
+    } catch {
+      // L'état React local est systématiquement nettoyé par AuthProvider
+    }
   }
 }
 

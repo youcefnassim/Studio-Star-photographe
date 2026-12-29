@@ -85,7 +85,7 @@ export function AdminLayout() {
       permission: 'media:upload',
     },
     {
-      label: 'Portfolio',
+      label: t.nav.portfolio,
       to: ROUTES.ADMIN_PORTFOLIO,
       icon: Images,
       permission: 'packages:manage',
@@ -149,11 +149,17 @@ export function AdminLayout() {
           type="button"
           aria-label={t.nav.closeMenu}
           title={t.nav.closeMenu}
-          onClick={() => {
-            setSidebarOpen(false);
-            setDesktopSidebarOpen(false);
-          }}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-champagne/25 bg-charcoal/70 text-beige/80 transition-colors hover:border-champagne hover:bg-champagne/15 hover:text-champagne-soft cursor-pointer"
+          onClick={() => setSidebarOpen(false)}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-champagne/25 bg-charcoal/70 text-beige/80 transition-colors hover:border-champagne hover:bg-champagne/15 hover:text-champagne-soft lg:hidden cursor-pointer"
+        >
+          <X className="h-4 w-4" />
+        </button>
+        <button
+          type="button"
+          aria-label={t.nav.closeMenu}
+          title={t.nav.closeMenu}
+          onClick={() => setDesktopSidebarOpen(false)}
+          className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border border-champagne/25 bg-charcoal/70 text-beige/80 transition-colors hover:border-champagne hover:bg-champagne/15 hover:text-champagne-soft lg:inline-flex cursor-pointer"
         >
           <X className="h-4 w-4" />
         </button>

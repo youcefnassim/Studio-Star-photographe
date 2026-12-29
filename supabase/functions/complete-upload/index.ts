@@ -1,10 +1,11 @@
 import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 import { getR2Config, signedR2Fetch } from '../_shared/r2Signer.ts';
 import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
-import { memberHasPermission } from '../_shared/permissions.ts';
+import { isValidUuid } from '../_shared/validation.ts';
 
 interface CompleteUploadPayload {
   action?: 'complete' | 'abort' | 'delete';
@@ -24,6 +25,13 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Méthode non autorisée.' }, 405, corsHeaders);
   }
 
+  let body: CompleteUploadPayload;
+  try {
+    body = (await req.json()) as CompleteUploadPayload;
+  } catch {
+    return jsonResponse({ error: 'Requête JSON invalide.' }, 400, corsHeaders);
+  }
+
   try {
     const admin = createSupabaseAdminClient();
     const actor = await getAuthenticatedUser(req, admin);
@@ -31,41 +39,46 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Authentification requise.' }, 401, corsHeaders);
     }
 
-    const { data: member } = await admin
+    const { data: member, error: memberErr } = await admin
       .from('studio_members')
       .select('id, role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
 
+    if (memberErr) throw memberErr;
+
     if (!member || !memberHasPermission(member, 'media:upload')) {
       return jsonResponse({ error: 'Autorisation media:upload requise.' }, 403, corsHeaders);
     }
 
-    const body = (await req.json()) as CompleteUploadPayload;
     const action = body.action ?? 'complete';
-    const mediaId = body.mediaId?.trim() ?? '';
-    if (!mediaId) {
-      return jsonResponse({ error: 'mediaId requis.' }, 400, corsHeaders);
+    const mediaId = typeof body.mediaId === 'string' ? body.mediaId.trim() : '';
+    if (!isValidUuid(mediaId)) {
+      return jsonResponse({ error: 'mediaId UUID invalide.' }, 400, corsHeaders);
     }
 
-    const { data: media } = await admin
+    const { data: media, error: mediaErr } = await admin
       .from('media')
       .select('*')
       .eq('id', mediaId)
       .maybeSingle();
+
+    if (mediaErr) throw mediaErr;
 
     if (!media) {
       return jsonResponse({ error: 'Média introuvable.' }, 404, corsHeaders);
     }
 
     if (!memberHasPermission(member, 'events:read_all')) {
-      const { data: assignment } = await admin
+      const { data: assignment, error: assignErr } = await admin
         .from('event_assignments')
         .select('id')
         .eq('event_id', media.event_id)
         .eq('member_id', member.id)
         .maybeSingle();
+
+      if (assignErr) throw assignErr;
 
       if (!assignment) {
         return jsonResponse(
@@ -78,29 +91,66 @@ Deno.serve(async (req: Request) => {
 
     const r2Config = getR2Config();
 
-    // ANNULATION / NETTOYAGE ORPHELIN
+    // E14 : Annulation — nettoyer aussi preview & thumbnail et multipart
     if (action === 'abort') {
+      const deleteTasks: Promise<Response>[] = [];
       if (body.uploadId) {
-        await signedR2Fetch({
-          config: r2Config,
-          method: 'DELETE',
-          objectKey: media.storage_key_original,
-          queryParams: { uploadId: body.uploadId },
-        });
+        deleteTasks.push(
+          signedR2Fetch({
+            config: r2Config,
+            method: 'DELETE',
+            objectKey: media.storage_key_original,
+            queryParams: { uploadId: body.uploadId },
+          }),
+        );
+      } else {
+        deleteTasks.push(
+          signedR2Fetch({
+            config: r2Config,
+            method: 'DELETE',
+            objectKey: media.storage_key_original,
+          }),
+        );
       }
-      await admin
+      if (media.storage_key_preview) {
+        deleteTasks.push(
+          signedR2Fetch({
+            config: r2Config,
+            method: 'DELETE',
+            objectKey: media.storage_key_preview,
+          }),
+        );
+      }
+      if (media.storage_key_thumbnail) {
+        deleteTasks.push(
+          signedR2Fetch({
+            config: r2Config,
+            method: 'DELETE',
+            objectKey: media.storage_key_thumbnail,
+          }),
+        );
+      }
+      const results = await Promise.allSettled(deleteTasks);
+      for (const r of results) {
+        if (r.status === 'fulfilled' && !r.value.ok && r.value.status !== 404) {
+          console.error('R2 abort cleanup HTTP', r.value.status);
+        }
+      }
+
+      const { error: abortDbErr } = await admin
         .from('media')
         .update({ processing_status: 'failed', is_archived: true })
         .eq('id', media.id);
+      if (abortDbErr) throw abortDbErr;
 
       return jsonResponse({ aborted: true, mediaId: media.id }, 200, corsHeaders);
     }
 
-    // SUPPRESSION CONTRÔLÉE (owner/admin uniquement)
+    // E14 : Suppression définitive strictement réservée à owner / admin
     if (action === 'delete') {
-      if (!memberHasPermission(member, 'events:write')) {
+      if (member.role !== 'owner' && member.role !== 'admin') {
         return jsonResponse(
-          { error: 'Autorisation insuffisante pour supprimer définitivement un média R2.' },
+          { error: 'Seuls les rôles owner et admin peuvent supprimer définitivement un média R2.' },
           403,
           corsHeaders,
         );
@@ -112,7 +162,7 @@ Deno.serve(async (req: Request) => {
         media.storage_key_thumbnail,
       ].filter((k): k is string => Boolean(k));
 
-      await Promise.all(
+      const deleteResponses = await Promise.all(
         keysToDelete.map((key) =>
           signedR2Fetch({
             config: r2Config,
@@ -122,22 +172,49 @@ Deno.serve(async (req: Request) => {
         ),
       );
 
-      await admin.from('albums').update({ cover_media_id: null }).eq('cover_media_id', media.id);
-      await admin.from('media').delete().eq('id', media.id);
+      for (const res of deleteResponses) {
+        if (!res.ok && res.status !== 404) {
+          const text = await res.text();
+          throw new Error(`Échec suppression R2 (HTTP ${res.status}) : ${text}`);
+        }
+      }
 
-      await admin.from('audit_logs').insert({
+      const { error: coverErr } = await admin
+        .from('albums')
+        .update({ cover_media_id: null })
+        .eq('cover_media_id', media.id);
+      if (coverErr) throw coverErr;
+
+      const { error: delErr } = await admin
+        .from('media')
+        .delete()
+        .eq('id', media.id);
+      if (delErr) throw delErr;
+
+      const { error: auditErr } = await admin.from('audit_logs').insert({
         actor_id: actor.id,
         action: 'media.deleted_r2',
         entity_type: 'media',
         entity_id: media.id,
         metadata: { album_id: media.album_id, filename: media.original_filename },
       });
+      if (auditErr) {
+        console.error('Failed to log media.deleted_r2:', auditErr.message);
+      }
 
       return jsonResponse({ deleted: true, mediaId: media.id }, 200, corsHeaders);
     }
 
-    // FINALISATION MULTIPART SI APPLICABLE
-    if (body.uploadId && Array.isArray(body.parts) && body.parts.length > 0) {
+    // E14 : Rejeter uploadId fourni avec parts vide/manquant
+    if (body.uploadId) {
+      if (!Array.isArray(body.parts) || body.parts.length === 0) {
+        return jsonResponse(
+          { error: 'Liste des parties multipart requise pour finaliser l’upload.' },
+          400,
+          corsHeaders,
+        );
+      }
+
       const sortedParts = [...body.parts].sort(
         (a, b) => a.partNumber - b.partNumber,
       );
@@ -149,7 +226,7 @@ Deno.serve(async (req: Request) => {
           }
           const cleanEtag = String(p.etag ?? '').replace(/[^a-zA-Z0-9_-]/g, '');
           if (!cleanEtag) {
-            throw new Error('ETag multipart invalide.');
+            throw new Error('ETag multipart manquant ou invalide (vérifiez ExposeHeaders: ETag sur CORS R2).');
           }
           return `<Part><PartNumber>${partNum}</PartNumber><ETag>${cleanEtag}</ETag></Part>`;
         })
@@ -175,7 +252,6 @@ Deno.serve(async (req: Request) => {
       }
     }
 
-    // Vérification HEAD que l'objet original existe bien sur R2 et respecte la taille maximale
     const headRes = await signedR2Fetch({
       config: r2Config,
       method: 'HEAD',
@@ -225,9 +301,14 @@ Deno.serve(async (req: Request) => {
 
     return jsonResponse({ media: updatedMedia }, 200, corsHeaders);
   } catch (err) {
+    console.error('complete-upload error:', err);
     const message =
-      err instanceof Error ? err.message : 'Erreur interne du serveur.';
+      err instanceof Error &&
+      (err.message.startsWith('ETag') ||
+        err.message.startsWith('Numéro de partie') ||
+        err.message.startsWith('Configuration R2'))
+        ? err.message
+        : 'Erreur interne lors de la finalisation du média.';
     return jsonResponse({ error: message }, 500, corsHeaders);
   }
 });
-

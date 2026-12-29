@@ -115,5 +115,18 @@ describe('RBAC — hasStudioPermission', () => {
       ]),
     ).toBe(false);
   });
+
+  it('implique events:read_assigned lorsque events:read_all est accordé', () => {
+    expect(
+      hasStudioPermission('photographer', 'events:read_assigned', [
+        'events:read_all',
+      ]),
+    ).toBe(true);
+    expect(
+      hasStudioPermission('photographer', 'events:read_all', [
+        'events:read_assigned',
+      ]),
+    ).toBe(false);
+  });
 });
 

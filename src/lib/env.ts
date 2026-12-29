@@ -10,7 +10,7 @@ const envSchema = z.object({
   VITE_SUPABASE_URL: z
     .string()
     .trim()
-    .url('VITE_SUPABASE_URL doit être une URL HTTPS valide.')
+    .url('VITE_SUPABASE_URL doit être une URL valide.')
     .optional()
     .or(z.literal('')),
   VITE_SUPABASE_ANON_KEY: optionalString,

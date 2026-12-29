@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Check, Palette, RotateCcw, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -9,6 +9,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Input, Label } from '@/components/ui/FormControls';
 import {
   applySiteThemeToDocument,
@@ -73,10 +74,30 @@ export function AdminThemeCustomizer() {
   });
 
   const [editedDraft, setEditedDraft] = useState<SiteThemeColors | null>(null);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const draft = editedDraft ?? themeQuery.data ?? DEFAULT_SITE_THEME;
+  const persistedRef = useRef<SiteThemeColors>(DEFAULT_SITE_THEME);
+  const hasUnsavedRef = useRef(false);
+
+  useEffect(() => {
+    persistedRef.current = themeQuery.data ?? DEFAULT_SITE_THEME;
+  }, [themeQuery.data]);
+
+  useEffect(() => {
+    hasUnsavedRef.current = editedDraft !== null;
+  }, [editedDraft]);
+
+  useEffect(() => {
+    return () => {
+      if (hasUnsavedRef.current) {
+        applySiteThemeToDocument(persistedRef.current);
+      }
+    };
+  }, []);
 
   const handleFieldChange = (key: ColorFieldKey, rawValue: string) => {
-    const formatted = rawValue.startsWith('#') ? rawValue : `#${rawValue}`;
+    const cleaned = rawValue.replace(/^#+/, '');
+    const formatted = `#${cleaned}`;
     const next: SiteThemeColors = {
       ...draft,
       preset_key: 'custom',
@@ -114,6 +135,9 @@ export function AdminThemeCustomizer() {
       });
     },
     onError: (err) => {
+      const rollback = themeQuery.data ?? DEFAULT_SITE_THEME;
+      setEditedDraft(null);
+      applySiteThemeToDocument(rollback);
       notify({
         tone: 'error',
         title: 'Enregistrement impossible',
@@ -123,6 +147,7 @@ export function AdminThemeCustomizer() {
   });
 
   const handleResetDefault = () => {
+    setConfirmResetOpen(false);
     setEditedDraft(DEFAULT_SITE_THEME);
     applySiteThemeToDocument(DEFAULT_SITE_THEME);
     saveMutation.mutate(DEFAULT_SITE_THEME);
@@ -262,7 +287,11 @@ export function AdminThemeCustomizer() {
                   className="flex items-center justify-between px-4 py-2.5"
                   style={{
                     backgroundColor: draft.obsidian_color,
-                    borderBottom: `1px solid ${draft.champagne_color}44`,
+                    borderBottom: `1px solid ${
+                      isValidHexColor(draft.champagne_color)
+                        ? `${draft.champagne_color}44`
+                        : 'transparent'
+                    }`,
                   }}
                 >
                   <span
@@ -335,7 +364,7 @@ export function AdminThemeCustomizer() {
                 size="sm"
                 leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
                 isLoading={saveMutation.isPending}
-                onClick={handleResetDefault}
+                onClick={() => setConfirmResetOpen(true)}
               >
                 Couleurs par défaut
               </Button>
@@ -353,6 +382,16 @@ export function AdminThemeCustomizer() {
           </div>
         </div>
       </CardContent>
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        onClose={() => setConfirmResetOpen(false)}
+        onConfirm={handleResetDefault}
+        title="Rétablir les couleurs par défaut ?"
+        description="La palette éditoriale Obsidian & Champagne d'origine sera appliquée à tout le site public."
+        confirmLabel="Rétablir"
+        isLoading={saveMutation.isPending}
+      />
     </Card>
   );
 }

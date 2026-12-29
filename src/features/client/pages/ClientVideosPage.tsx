@@ -21,6 +21,7 @@ export function ClientVideosPage() {
   const { t } = useI18n();
   const { notify } = useToast();
   const [activeVideo, setActiveVideo] = useState<ClientVideoItem | null>(null);
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   const videosQuery = useQuery({
     queryKey: ['client-videos'],
@@ -44,6 +45,8 @@ export function ClientVideosPage() {
   });
 
   const handleDownload = async (video: ClientVideoItem) => {
+    if (downloadingId) return;
+    setDownloadingId(video.id);
     try {
       const url = await fetchSingleSignedMediaUrl({
         mediaId: video.id,
@@ -63,6 +66,8 @@ export function ClientVideosPage() {
         title: t.common.errorTitle,
         description: err instanceof Error ? err.message : 'R2',
       });
+    } finally {
+      setDownloadingId(null);
     }
   };
 
@@ -121,6 +126,7 @@ export function ClientVideosPage() {
                       mediaType="video"
                       durationSeconds={video.duration_seconds}
                       isLoading={thumbUrlsQuery.isLoading}
+                      onImageError={() => void thumbUrlsQuery.refetch()}
                     />
                     <span
                       aria-hidden="true"
@@ -164,6 +170,8 @@ export function ClientVideosPage() {
                     <Button
                       variant="outline"
                       size="sm"
+                      disabled={downloadingId === video.id}
+                      isLoading={downloadingId === video.id}
                       leftIcon={<Download className="h-3.5 w-3.5" />}
                       onClick={() => void handleDownload(video)}
                     >

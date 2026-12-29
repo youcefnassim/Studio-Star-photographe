@@ -38,7 +38,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { hasStudioPermission } from '@/lib/permissions/roles';
 import type { PaymentMethod, PaymentStatus } from '@/types/domain.types';
-import { formatPriceDZD } from '@/utils/format';
+import { formatPriceDZD, getLocalIsoDate } from '@/utils/format';
 import {
   formatDateFr,
   PAYMENT_METHOD_LABELS,
@@ -93,7 +93,7 @@ export function AdminPaymentsPage() {
       client_id: '',
       event_id: '',
       amount: undefined as unknown as number,
-      payment_date: new Date().toISOString().slice(0, 10),
+      payment_date: getLocalIsoDate(),
       method: 'cash' as PaymentMethod,
       reference: '',
       status: 'paid' as const,
@@ -177,11 +177,13 @@ export function AdminPaymentsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['admin-event-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['event-financial-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-client-detail'] });
       reset({
         client_id: '',
         event_id: '',
         amount: undefined as unknown as number,
-        payment_date: new Date().toISOString().slice(0, 10),
+        payment_date: getLocalIsoDate(),
         method: 'cash',
         reference: '',
         status: 'paid',
@@ -215,6 +217,8 @@ export function AdminPaymentsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin-payments'] });
       queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       queryClient.invalidateQueries({ queryKey: ['admin-event-detail'] });
+      queryClient.invalidateQueries({ queryKey: ['event-financial-summary'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-client-detail'] });
       setPendingAction(null);
       notify({
         tone: 'success',
@@ -259,7 +263,7 @@ export function AdminPaymentsPage() {
               leftIcon={<Download className="h-4 w-4" />}
               onClick={() =>
                 downloadCsvFile({
-                  filename: `paiements-studiophotostar-${new Date().toISOString().slice(0, 10)}.csv`,
+                  filename: `paiements-studiophotostar-${getLocalIsoDate()}.csv`,
                   headers: [
                     'Date',
                     'Client / Couple',
@@ -304,12 +308,12 @@ export function AdminPaymentsPage() {
           accent="success"
         />
         <StatCard
-          label="En attente"
+          label="En attente (filtre actif)"
           value={formatPriceDZD(totalPending)}
           accent="warning"
         />
         <StatCard
-          label="Remboursés / Annulés"
+          label="Remboursés / Annulés (filtre actif)"
           value={formatPriceDZD(totalRefundedOrCancelled)}
         />
       </div>
@@ -355,15 +359,15 @@ export function AdminPaymentsPage() {
 
       {!isLoading && !isError && payments && payments.length > 0 && (
         <div className="overflow-x-auto rounded-md border border-border-light bg-white shadow-editorial">
-          <table className="w-full min-w-[820px] text-left text-sm">
+          <table className="w-full min-w-[820px] text-start text-sm">
             <thead className="border-b border-border-light bg-ivory/70 text-[11px] font-semibold tracking-[0.12em] uppercase text-stone-gray">
               <tr>
-                <th className="px-4 py-3.5">Client &amp; Événement</th>
-                <th className="px-4 py-3.5">Montant</th>
-                <th className="px-4 py-3.5">Méthode &amp; Réf</th>
-                <th className="px-4 py-3.5">Date</th>
-                <th className="px-4 py-3.5">Statut</th>
-                <th className="px-4 py-3.5 text-right">Traçabilité</th>
+                <th className="px-4 py-3.5 text-start">Client &amp; Événement</th>
+                <th className="px-4 py-3.5 text-start">Montant</th>
+                <th className="px-4 py-3.5 text-start">Méthode &amp; Réf</th>
+                <th className="px-4 py-3.5 text-start">Date</th>
+                <th className="px-4 py-3.5 text-start">Statut</th>
+                <th className="px-4 py-3.5 text-end">Traçabilité</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border-light">
@@ -399,7 +403,7 @@ export function AdminPaymentsPage() {
                     <td className="px-4 py-3.5">
                       <Badge tone={meta.tone}>{meta.label}</Badge>
                     </td>
-                    <td className="px-4 py-3.5 text-right">
+                    <td className="px-4 py-3.5 text-end">
                       <div className="inline-flex items-center gap-1.5">
                         {pay.status === 'paid' && (
                           <Button
@@ -515,25 +519,32 @@ export function AdminPaymentsPage() {
           </div>
 
           {summaryQuery.data && (
-            <div className="grid grid-cols-3 gap-3 rounded-sm border border-champagne/40 bg-champagne/10 p-3 text-xs">
-              <div>
-                <p className="text-stone-gray">Prix convenu</p>
-                <p className="font-semibold text-obsidian">
-                  {formatPriceDZD(summaryQuery.data.agreed_price)}
-                </p>
+            <div className="space-y-2 rounded-sm border border-champagne/40 bg-champagne/10 p-3 text-xs">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <p className="text-stone-gray">Prix convenu</p>
+                  <p className="font-semibold text-obsidian">
+                    {formatPriceDZD(summaryQuery.data.agreed_price)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-stone-gray">Déjà encaissé</p>
+                  <p className="font-semibold text-success">
+                    {formatPriceDZD(summaryQuery.data.total_paid)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-stone-gray">Solde restant</p>
+                  <p className="font-semibold text-obsidian">
+                    {formatPriceDZD(summaryQuery.data.remaining_balance)}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className="text-stone-gray">Déjà encaissé</p>
-                <p className="font-semibold text-success">
-                  {formatPriceDZD(summaryQuery.data.total_paid)}
+              {summaryQuery.data.overpaid_amount > 0 && (
+                <p className="rounded-sm border border-warning/40 bg-warning/15 px-2.5 py-1.5 font-medium text-obsidian">
+                  Trop-perçu détecté : {formatPriceDZD(summaryQuery.data.overpaid_amount)}
                 </p>
-              </div>
-              <div>
-                <p className="text-stone-gray">Solde restant</p>
-                <p className="font-semibold text-obsidian">
-                  {formatPriceDZD(summaryQuery.data.remaining_balance)}
-                </p>
-              </div>
+              )}
             </div>
           )}
 

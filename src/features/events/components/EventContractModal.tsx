@@ -13,15 +13,22 @@ interface EventContractModalProps {
   open: boolean;
   onClose: () => void;
   initialData: Partial<ServiceContractData>;
+  clientSignature?: { name: string; signedAt: string } | null;
   readOnly?: boolean;
+  printable?: boolean;
 }
 
-export function EventContractModal({
-  open,
-  onClose,
+function EventContractModalContent({
   initialData,
-  readOnly = false,
-}: EventContractModalProps) {
+  clientSignature,
+  readOnly,
+  printable,
+}: {
+  initialData: Partial<ServiceContractData>;
+  clientSignature?: { name: string; signedAt: string } | null;
+  readOnly: boolean;
+  printable: boolean;
+}) {
   const [contract, setContract] = useState<ServiceContractData>(() =>
     createDefaultContractData(initialData),
   );
@@ -34,14 +41,7 @@ export function EventContractModal({
   };
 
   return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Contrat de prestation de service audiovisuel"
-      description="Photographie, Vidéographie & Drone — PhotoStar Maghnia"
-      size="xl"
-    >
-      <div className="space-y-6">
+    <div className="space-y-6">
         {!readOnly && (
           <div className="grid gap-3 rounded-md border border-border-light bg-ivory/80 p-4 sm:grid-cols-3">
             <div>
@@ -115,6 +115,7 @@ export function EventContractModal({
               <Input
                 id="cm-total"
                 type="number"
+                min={0}
                 value={contract.totalAmountDzd}
                 onChange={(e) => updateField('totalAmountDzd', e.target.value)}
                 className="mt-1"
@@ -125,6 +126,7 @@ export function EventContractModal({
               <Input
                 id="cm-deposit"
                 type="number"
+                min={0}
                 value={contract.depositAmountDzd}
                 onChange={(e) => updateField('depositAmountDzd', e.target.value)}
                 className="mt-1"
@@ -155,9 +157,42 @@ export function EventContractModal({
           </Button>
         </div>
 
-        <ServiceContractDocument data={contract} />
+        <ServiceContractDocument
+          data={contract}
+          clientSignature={clientSignature}
+          printable={printable}
+        />
       </div>
-    </Modal>
   );
 }
 
+export function EventContractModal({
+  open,
+  onClose,
+  initialData,
+  clientSignature,
+  readOnly = false,
+  printable = true,
+}: EventContractModalProps) {
+  const contentKey = open ? JSON.stringify(initialData) : 'closed';
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Contrat de prestation de service audiovisuel"
+      description="Photographie, Vidéographie & Drone — PhotoStar Maghnia"
+      size="xl"
+    >
+      {open && (
+        <EventContractModalContent
+          key={contentKey}
+          initialData={initialData}
+          clientSignature={clientSignature}
+          readOnly={readOnly}
+          printable={printable}
+        />
+      )}
+    </Modal>
+  );
+}

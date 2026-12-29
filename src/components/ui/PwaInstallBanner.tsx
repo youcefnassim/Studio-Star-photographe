@@ -66,7 +66,11 @@ function isRunningStandalone(): boolean {
 
 function isIosDevice(): boolean {
   if (typeof window === 'undefined') return false;
-  return /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+  const ua = window.navigator.userAgent;
+  return (
+    /iphone|ipad|ipod/i.test(ua) ||
+    (/macintosh/i.test(ua) && window.navigator.maxTouchPoints > 1)
+  );
 }
 
 export function PwaInstallBanner() {
@@ -118,12 +122,17 @@ export function PwaInstallBanner() {
 
   const handleInstall = async () => {
     if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choice = await deferredPrompt.userChoice;
-      if (choice.outcome === 'accepted') {
-        setStandalone(true);
+      try {
+        await deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          setStandalone(true);
+        }
+      } catch {
+        // Prompt annulé ou indisponible
+      } finally {
+        setDeferredPrompt(null);
       }
-      setDeferredPrompt(null);
       return;
     }
     setShowGuide((prev) => !prev);

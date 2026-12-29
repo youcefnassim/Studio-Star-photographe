@@ -60,6 +60,12 @@ export function ClientEventDetailPage() {
   const [receiptPayment, setReceiptPayment] =
     useState<ReceiptPaymentData | null>(null);
 
+  const openSignModal = () => {
+    setSignedName(profile?.full_name ?? '');
+    setAgreedTerms(false);
+    setSignModalOpen(true);
+  };
+
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client-event-detail', eventId],
     queryFn: () => fetchClientEventDetail(eventId),
@@ -117,6 +123,17 @@ export function ClientEventDetailPage() {
 
   const { event, albums, payments, financialSummary } = data;
   const meta = EVENT_STATUS_META[event.status];
+  const savedContractData =
+    (contractQuery.data?.contract_data as unknown as Partial<ServiceContractData> | null) ??
+    null;
+  const clientSignature =
+    contractQuery.data?.client_signed_at &&
+    contractQuery.data?.client_signed_name
+      ? {
+          name: contractQuery.data.client_signed_name,
+          signedAt: contractQuery.data.client_signed_at,
+        }
+      : null;
 
   return (
     <div className="space-y-8">
@@ -259,16 +276,16 @@ export function ClientEventDetailPage() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() =>
-                            setReceiptPayment({
-                              ...pay,
-                              clientName: clientMemberships[0]?.coupleTitle ?? '',
-                              eventTitle: event.title,
-                            })
-                          }
-                        >
-                          Reçu PDF
-                        </Button>
+                            onClick={() =>
+                              setReceiptPayment({
+                                ...pay,
+                                clientName: clientMemberships[0]?.coupleTitle ?? '',
+                                eventTitle: event.title,
+                              })
+                            }
+                          >
+                            {t.client.receiptPdfBtn}
+                          </Button>
                       )}
                       <Badge tone={PAYMENT_STATUS_META[pay.status].tone}>
                         {t.statuses.payment[pay.status]}
@@ -288,28 +305,28 @@ export function ClientEventDetailPage() {
             <div>
               <CardTitle className="inline-flex items-center gap-2">
                 <FileText className="h-4 w-4 text-champagne-deep" />
-                Contrat de prestation officiel
+                {t.client.contractOfficialTitle}
               </CardTitle>
               <CardDescription>
                 {contractQuery.data.client_signed_at
-                  ? `Signé électroniquement par ${contractQuery.data.client_signed_name} le ${formatDateFr(contractQuery.data.client_signed_at, locale)}`
-                  : 'En attente de votre signature électronique'}
+                  ? `${t.client.contractSignedLabel} ${contractQuery.data.client_signed_name} — ${formatDateFr(contractQuery.data.client_signed_at, locale)}`
+                  : t.client.contractPendingSignLabel}
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
               {contractQuery.data.client_signed_at ? (
                 <Badge tone="success">
                   <CheckCircle2 className="me-1 h-3.5 w-3.5" />
-                  Signé
+                  {t.client.contractSignedBadge}
                 </Badge>
               ) : (
                 <Button
                   variant="champagne"
                   size="sm"
                   leftIcon={<PenLine className="h-3.5 w-3.5" />}
-                  onClick={() => setSignModalOpen(true)}
+                  onClick={openSignModal}
                 >
-                  Signer le contrat
+                  {t.client.signContractBtn}
                 </Button>
               )}
             </div>
@@ -317,15 +334,8 @@ export function ClientEventDetailPage() {
           <CardContent>
             <ServiceContractDocument
               data={contractQuery.data.contract_data as unknown as ServiceContractData}
-              clientSignature={
-                contractQuery.data.client_signed_at &&
-                contractQuery.data.client_signed_name
-                  ? {
-                      name: contractQuery.data.client_signed_name,
-                      signedAt: contractQuery.data.client_signed_at,
-                    }
-                  : null
-              }
+              clientSignature={clientSignature}
+              printable={!contractOpen && !receiptPayment}
             />
           </CardContent>
         </Card>
@@ -335,16 +345,23 @@ export function ClientEventDetailPage() {
         open={contractOpen}
         onClose={() => setContractOpen(false)}
         readOnly
-        initialData={{
-          clientName: clientMemberships[0]?.coupleTitle ?? '',
-          clientAddress: event.venue,
-          eventNature: event.event_type,
-          eventDate: event.event_date,
-          timeFrom: event.start_time ? event.start_time.slice(0, 5) : '',
-          shootingVenues: event.venue,
-          totalAmountDzd: String(financialSummary.agreed_price),
-          depositAmountDzd: String(financialSummary.total_paid),
-        }}
+        printable={contractOpen && !receiptPayment}
+        clientSignature={clientSignature}
+        initialData={
+          savedContractData ?? {
+            clientName: clientMemberships[0]?.coupleTitle ?? '',
+            clientAddress: event.venue,
+            eventNature: event.event_type,
+            eventDate: event.event_date,
+            timeFrom: event.start_time ? event.start_time.slice(0, 5) : '',
+            shootingVenues: event.venue,
+            totalAmountDzd: String(financialSummary.agreed_price),
+            depositAmountDzd:
+              financialSummary.total_paid > 0
+                ? String(financialSummary.total_paid)
+                : '',
+          }
+        }
       />
 
       <Modal

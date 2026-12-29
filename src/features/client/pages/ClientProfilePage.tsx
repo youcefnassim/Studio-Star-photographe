@@ -76,7 +76,7 @@ export function ClientProfilePage() {
       await refreshAccountContext();
       notify({
         tone: 'success',
-        title: t.common.save,
+        title: t.client.profileSavedTitle,
       });
     },
     onError: (err) => {
@@ -164,26 +164,34 @@ export function ClientProfilePage() {
               ))}
             </div>
 
-            <ul className="divide-y divide-border-light text-sm">
-              {(partnersQuery.data ?? []).map((partner) => (
-                <li
-                  key={partner.id}
-                  className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
-                >
-                  <div>
-                    <p className="font-semibold text-obsidian">
-                      {partner.fullName}
-                    </p>
-                    <p dir="ltr" className="text-xs text-stone-gray">
-                      {partner.email}
-                    </p>
-                  </div>
-                  <Badge tone="ivory">
-                    {t.statuses.relationship[partner.relationship]}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
+            {partnersQuery.isError ? (
+              <p className="rounded-sm border border-danger/30 bg-danger/10 p-3 text-xs text-danger">
+                {partnersQuery.error instanceof Error
+                  ? partnersQuery.error.message
+                  : t.common.errorTitle}
+              </p>
+            ) : (
+              <ul className="divide-y divide-border-light text-sm">
+                {(partnersQuery.data ?? []).map((partner) => (
+                  <li
+                    key={partner.id}
+                    className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
+                  >
+                    <div>
+                      <p className="font-semibold text-obsidian">
+                        {partner.fullName}
+                      </p>
+                      <p dir="ltr" className="text-xs text-stone-gray">
+                        {partner.email}
+                      </p>
+                    </div>
+                    <Badge tone="ivory">
+                      {t.statuses.relationship[partner.relationship]}
+                    </Badge>
+                  </li>
+                ))}
+              </ul>
+            )}
           </CardContent>
         </Card>
       </div>

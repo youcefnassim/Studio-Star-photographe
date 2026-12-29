@@ -1,7 +1,10 @@
 import type { CreateUploadResponse } from '@/lib/storage/r2';
 import { processMediaFileForUpload } from '@/lib/storage/mediaProcessor';
 import { requireSupabaseClient } from '@/lib/supabase/client';
-import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
+import {
+  normalizeEdgeFunctionError,
+  ServiceError,
+} from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { MediaType } from '@/types/domain.types';
 
@@ -43,9 +46,11 @@ function xhrPut(params: {
         const etag = xhr.getResponseHeader('etag') ?? '';
         resolve({ etag });
       } else {
+        const retryable = xhr.status >= 500 || xhr.status === 429;
         reject(
           new ServiceError(
             `Échec transfert R2 (HTTP ${xhr.status}). Vérifiez la configuration CORS du bucket.`,
+            retryable ? 'RETRYABLE_HTTP' : 'HTTP_ERROR',
           ),
         );
       }
@@ -53,7 +58,12 @@ function xhrPut(params: {
 
     xhr.onerror = () => {
       params.signal?.removeEventListener('abort', onAbort);
-      reject(new ServiceError('Erreur réseau lors du transfert vers Cloudflare R2.'));
+      reject(
+        new ServiceError(
+          'Erreur réseau lors du transfert vers Cloudflare R2.',
+          'RETRYABLE_NETWORK',
+        ),
+      );
     };
 
     xhr.onabort = () => {
@@ -63,6 +73,39 @@ function xhrPut(params: {
 
     xhr.send(params.body);
   });
+}
+
+async function xhrPutWithRetry(
+  params: Parameters<typeof xhrPut>[0],
+  maxRetries = 2,
+): Promise<{ etag: string }> {
+  let attempt = 0;
+  while (true) {
+    try {
+      return await xhrPut(params);
+    } catch (err) {
+      const isAbort = err instanceof Error && err.name === 'AbortError';
+      const isRetryable =
+        err instanceof ServiceError &&
+        (err.code === 'RETRYABLE_HTTP' || err.code === 'RETRYABLE_NETWORK');
+      if (isAbort || !isRetryable || attempt >= maxRetries) {
+        throw err;
+      }
+      attempt += 1;
+      const delayMs = 400 * 2 ** (attempt - 1);
+      await new Promise<void>((resolve, reject) => {
+        const timer = window.setTimeout(resolve, delayMs);
+        params.signal?.addEventListener(
+          'abort',
+          () => {
+            window.clearTimeout(timer);
+            reject(new DOMException('Upload annulé', 'AbortError'));
+          },
+          { once: true },
+        );
+      });
+    }
+  }
 }
 
 export interface UploadExecutionCallbacks {
@@ -108,7 +151,7 @@ export async function executeMediaUpload(params: {
     });
 
   if (initError || !sessionInit) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       initError,
       "Impossible d'initialiser le transfert sécurisé vers R2.",
     );
@@ -176,7 +219,7 @@ export async function executeMediaUpload(params: {
         const end = Math.min(file.size, start + partSize);
         const chunk = file.slice(start, end);
 
-        const { etag } = await xhrPut({
+        const { etag } = await xhrPutWithRetry({
           url,
           body: chunk,
           signal: callbacks?.signal,
@@ -189,6 +232,12 @@ export async function executeMediaUpload(params: {
             callbacks?.onProgress?.(pct);
           },
         });
+
+        if (!etag) {
+          throw new ServiceError(
+            'Header ETag manquant sur la réponse R2. Vérifiez que ExposeHeaders contient "ETag" dans la règle CORS du bucket.',
+          );
+        }
 
         completedParts.push({ partNumber, etag });
         bytesUploadedBeforePart += chunk.size;
@@ -210,7 +259,7 @@ export async function executeMediaUpload(params: {
       });
 
     if (completeErr || !completeRes?.media) {
-      throw normalizeServiceError(
+      throw await normalizeEdgeFunctionError(
         completeErr,
         'Impossible de finaliser le média après transfert.',
       );

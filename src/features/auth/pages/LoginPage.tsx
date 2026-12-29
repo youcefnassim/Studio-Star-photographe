@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -27,7 +27,13 @@ import { useI18n } from '@/hooks/useI18n';
 
 function sanitizeRedirectPath(candidate: string | null | undefined): string | null {
   if (!candidate) return null;
-  if (!candidate.startsWith('/') || candidate.startsWith('//')) return null;
+  if (
+    !candidate.startsWith('/') ||
+    candidate.startsWith('//') ||
+    candidate.startsWith('/\\')
+  ) {
+    return null;
+  }
   if (candidate === ROUTES.LOGIN || candidate === ROUTES.ADMIN_ROOT) return null;
   return candidate;
 }
@@ -36,6 +42,7 @@ export function LoginPage() {
   const {
     isConfigured,
     isLoading,
+    error: contextError,
     session,
     user,
     isAccountDeactivated,
@@ -49,8 +56,18 @@ export function LoginPage() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const [authError, setAuthError] = useState<string | null>(null);
+  const [, setThrottleTick] = useState(0);
 
   const throttle = getLoginThrottleState();
+
+  useEffect(() => {
+    if (!throttle.isLocked) return;
+    const waitMs = Math.max(1000, Math.min(throttle.remainingSeconds * 1000, 60_000));
+    const timer = window.setTimeout(() => {
+      setThrottleTick((tick) => tick + 1);
+    }, waitMs);
+    return () => window.clearTimeout(timer);
+  }, [throttle.isLocked, throttle.remainingSeconds]);
 
   const {
     register,
@@ -85,19 +102,24 @@ export function LoginPage() {
     }
 
     if (!isAccountDeactivated) {
+      const wantsClientRoute =
+        requestedPath === '/client' ||
+        Boolean(requestedPath?.startsWith('/client/'));
+      const wantsAdminRoute =
+        requestedPath === '/admin' ||
+        Boolean(requestedPath?.startsWith('/admin/'));
+
+      if (isClientUser && wantsClientRoute && requestedPath) {
+        return <Navigate to={requestedPath} replace />;
+      }
+      if (isStudioUser && wantsAdminRoute && requestedPath) {
+        return <Navigate to={requestedPath} replace />;
+      }
       if (isStudioUser) {
-        const safeAdminTarget =
-          requestedPath && requestedPath.startsWith('/admin')
-            ? requestedPath
-            : ROUTES.ADMIN_DASHBOARD;
-        return <Navigate to={safeAdminTarget} replace />;
+        return <Navigate to={ROUTES.ADMIN_DASHBOARD} replace />;
       }
       if (isClientUser) {
-        const safeClientTarget =
-          requestedPath && requestedPath.startsWith('/client')
-            ? requestedPath
-            : ROUTES.CLIENT_DASHBOARD;
-        return <Navigate to={safeClientTarget} replace />;
+        return <Navigate to={ROUTES.CLIENT_DASHBOARD} replace />;
       }
     }
 
@@ -204,12 +226,12 @@ export function LoginPage() {
               </div>
             )}
 
-            {authError && !throttle.isLocked && (
+            {(authError || contextError) && !throttle.isLocked && (
               <div
                 role="alert"
                 className="mb-5 rounded-sm border border-danger/30 bg-danger/10 p-3.5 text-xs font-medium text-danger"
               >
-                {authError}
+                {authError || contextError}
               </div>
             )}
 

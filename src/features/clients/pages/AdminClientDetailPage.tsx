@@ -224,6 +224,13 @@ export function AdminClientDetailPage() {
         description: 'Ce lien d’invitation n’est plus valide.',
       });
     },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Révocation impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
   });
 
   const archiveMutation = useMutation({
@@ -231,10 +238,18 @@ export function AdminClientDetailPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-client-detail', clientId] });
       queryClient.invalidateQueries({ queryKey: ['admin-clients'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-dashboard'] });
       setArchiveConfirmOpen(false);
       notify({
         tone: 'info',
         title: 'Statut mis à jour',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Action impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
       });
     },
   });
@@ -263,7 +278,7 @@ export function AdminClientDetailPage() {
             to={ROUTES.ADMIN_CLIENTS}
             className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-gray hover:text-obsidian"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
+            <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
             Retour aux clients
           </Link>
           <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -349,6 +364,7 @@ export function AdminClientDetailPage() {
                         <Button
                           variant="outline"
                           size="sm"
+                          disabled={toggleAccessMutation.isPending}
                           leftIcon={
                             member.is_active ? (
                               <UserX className="h-3.5 w-3.5" />
@@ -411,6 +427,7 @@ export function AdminClientDetailPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            disabled={revokeMutation.isPending}
                             leftIcon={<XCircle className="h-3.5 w-3.5 text-danger" />}
                             onClick={() => revokeMutation.mutate(inv.id)}
                           >
@@ -572,6 +589,9 @@ export function AdminClientDetailPage() {
                 className="mt-1.5"
                 {...editForm.register('primary_contact_name')}
               />
+              <FieldError
+                message={editForm.formState.errors.primary_contact_name?.message}
+              />
             </div>
             <div>
               <Label htmlFor="edit-partner">Partenaire</Label>
@@ -579,6 +599,9 @@ export function AdminClientDetailPage() {
                 id="edit-partner"
                 className="mt-1.5"
                 {...editForm.register('partner_name')}
+              />
+              <FieldError
+                message={editForm.formState.errors.partner_name?.message}
               />
             </div>
           </div>
@@ -589,18 +612,22 @@ export function AdminClientDetailPage() {
               <Input
                 id="edit-email"
                 type="email"
+                dir="ltr"
                 className="mt-1.5"
                 {...editForm.register('email')}
               />
+              <FieldError message={editForm.formState.errors.email?.message} />
             </div>
             <div>
               <Label htmlFor="edit-phone">Téléphone</Label>
               <Input
                 id="edit-phone"
                 type="tel"
+                dir="ltr"
                 className="mt-1.5"
                 {...editForm.register('phone')}
               />
+              <FieldError message={editForm.formState.errors.phone?.message} />
             </div>
             <div>
               <Label htmlFor="edit-city">Ville</Label>
@@ -609,6 +636,7 @@ export function AdminClientDetailPage() {
                 className="mt-1.5"
                 {...editForm.register('city')}
               />
+              <FieldError message={editForm.formState.errors.city?.message} />
             </div>
           </div>
 
@@ -618,6 +646,9 @@ export function AdminClientDetailPage() {
               id="edit-notes"
               className="mt-1.5"
               {...editForm.register('internal_notes')}
+            />
+            <FieldError
+              message={editForm.formState.errors.internal_notes?.message}
             />
           </div>
 
@@ -713,11 +744,10 @@ export function AdminClientDetailPage() {
                     ``,
                     `(Invitation nominative valable 7 jours pour l'adresse : ${latestInvite.email})`,
                   ].join('\n');
-                  const cleanDigits = whatsappManualPhone.replace(/[^\d]/g, '');
                   const waHref =
-                    cleanDigits.length >= 8
-                      ? buildWhatsAppUrl(whatsappManualPhone, message)
-                      : latestInvite.whatsappUrl;
+                    whatsappManualPhone.replace(/\D/g, '').length >= 8
+                      ? buildWhatsAppUrl(whatsappManualPhone, message) || null
+                      : null;
 
                   return waHref ? (
                     <a
@@ -760,9 +790,17 @@ export function AdminClientDetailPage() {
                         <Copy className="h-3.5 w-3.5" />
                       )
                     }
-                    onClick={() => {
-                      void navigator.clipboard.writeText(latestInvite.inviteUrl);
-                      setCopiedInviteUrl(true);
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(latestInvite.inviteUrl);
+                        setCopiedInviteUrl(true);
+                      } catch {
+                        notify({
+                          tone: 'error',
+                          title: 'Copie impossible',
+                          description: 'Copiez le lien manuellement.',
+                        });
+                      }
                     }}
                   >
                     {copiedInviteUrl ? 'Copié' : 'Copier'}

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
@@ -44,6 +44,25 @@ import type { SupportedLocale } from '@/i18n/types';
 import { env } from '@/lib/env';
 import { formatPriceDZD } from '@/utils/format';
 
+declare global {
+  interface Window {
+    turnstile?: {
+      render: (
+        el: HTMLElement,
+        opts: {
+          sitekey: string;
+          callback: (token: string) => void;
+          'expired-callback'?: () => void;
+          'error-callback'?: () => void;
+          theme?: 'light' | 'dark' | 'auto';
+        },
+      ) => string;
+      reset: (widgetId?: string) => void;
+      remove: (widgetId: string) => void;
+    };
+  }
+}
+
 const EVENT_TYPE_LABELS: Record<
   (typeof BOOKING_EVENT_TYPES)[number],
   Record<SupportedLocale, string>
@@ -62,10 +81,13 @@ export function BookingPage() {
   const { notify } = useToast();
   const { locale, t } = useI18n();
   const { data: packagesResult } = usePublicPackages();
-  const selectablePackages =
-    packagesResult?.source === 'preview_fallback'
-      ? getLocalizedFallbackPackages(locale)
-      : (packagesResult?.packages ?? []);
+  const selectablePackages = useMemo(
+    () =>
+      packagesResult?.source === 'preview_fallback'
+        ? getLocalizedFallbackPackages(locale)
+        : (packagesResult?.packages ?? []),
+    [locale, packagesResult],
+  );
 
   const initialPackageParam = searchParams.get('package') ?? '';
   const initialServiceParam = searchParams.get('service') ?? '';
@@ -75,6 +97,10 @@ export function BookingPage() {
   );
   const [selectedWilayaCode, setSelectedWilayaCode] = useState<string>('');
   const [selectedCommune, setSelectedCommune] = useState<string>('');
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetTick, setTurnstileResetTick] = useState(0);
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submissionResult, setSubmissionResult] =
     useState<SubmitBookingResult | null>(null);
@@ -185,6 +211,94 @@ export function BookingPage() {
         : `${communeLabel}, ${wilayaLabel}`;
     setValue('venue', formatted, { shouldValidate: true });
   };
+
+  useEffect(() => {
+    if (!activeWilaya || !selectedCommune) return;
+    const communeObj = activeWilaya.communes.find((c) => c.fr === selectedCommune);
+    if (!communeObj) return;
+    const communeLabel = getCommuneLabel(communeObj, locale);
+    const wilayaLabel = getWilayaLabel(activeWilaya, locale);
+    const formatted =
+      locale === 'ar'
+        ? `${communeLabel}، ${wilayaLabel}`
+        : `${communeLabel}, ${wilayaLabel}`;
+    setValue('venue', formatted, { shouldValidate: false });
+  }, [activeWilaya, locale, selectedCommune, setValue]);
+
+  useEffect(() => {
+    const siteKey = env.turnstileSiteKey;
+    if (!siteKey || submissionResult) return;
+
+    let cancelled = false;
+    const renderWidget = () => {
+      if (cancelled || !turnstileContainerRef.current || !window.turnstile) return;
+      if (turnstileWidgetIdRef.current) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+      turnstileWidgetIdRef.current = window.turnstile.render(
+        turnstileContainerRef.current,
+        {
+          sitekey: siteKey,
+          theme: 'light',
+          callback: (token) => {
+            if (!cancelled) setTurnstileToken(token);
+          },
+          'expired-callback': () => {
+            if (!cancelled) setTurnstileToken(null);
+          },
+          'error-callback': () => {
+            if (!cancelled) setTurnstileToken(null);
+          },
+        },
+      );
+    };
+
+    if (window.turnstile) {
+      renderWidget();
+    } else {
+      let script = document.querySelector<HTMLScriptElement>(
+        'script[data-photostar-turnstile="true"]',
+      );
+      if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.dataset.photostarTurnstile = 'true';
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', renderWidget);
+      return () => {
+        cancelled = true;
+        script?.removeEventListener('load', renderWidget);
+        if (turnstileWidgetIdRef.current && window.turnstile) {
+          try {
+            window.turnstile.remove(turnstileWidgetIdRef.current);
+          } catch {
+            // ignore
+          }
+          turnstileWidgetIdRef.current = null;
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      if (turnstileWidgetIdRef.current && window.turnstile) {
+        try {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+        } catch {
+          // ignore
+        }
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, [submissionResult]);
   const { data: bookedDates } = useQuery({
     queryKey: ['booked-event-dates'],
     queryFn: fetchBookedEventDates,
@@ -202,22 +316,40 @@ export function BookingPage() {
     }
   }, [initialPackageParam, packagesResult, setValue]);
 
+  useEffect(() => {
+    if (turnstileResetTick > 0 && turnstileWidgetIdRef.current && window.turnstile) {
+      try {
+        window.turnstile.reset(turnstileWidgetIdRef.current);
+      } catch {
+        // ignore
+      }
+    }
+  }, [turnstileResetTick]);
+
   const onSubmit = async (values: BookingFormValues) => {
     setSubmitError(null);
+    if (env.turnstileSiteKey && !turnstileToken) {
+      setSubmitError(t.booking.turnstileActive);
+      return;
+    }
     try {
       const result = await submitBookingRequest(values, {
         formLoadedAtMs,
+        turnstileToken: turnstileToken ?? undefined,
       });
       setSubmissionResult(result);
       reset();
       setSelectedWilayaCode('');
       setSelectedCommune('');
+      setTurnstileToken(null);
       notify({
         tone: 'success',
         title: t.booking.toastSuccessTitle,
         description: t.booking.toastSuccessDesc,
       });
     } catch (err) {
+      setTurnstileToken(null);
+      setTurnstileResetTick((tick) => tick + 1);
       const message =
         err instanceof Error ? err.message : t.booking.toastErrorTitle;
       setSubmitError(message);
@@ -230,7 +362,7 @@ export function BookingPage() {
   };
 
   return (
-    <div className="bg-ivory">
+    <div className="overflow-x-clip bg-ivory">
       <section className="bg-obsidian py-18 text-ivory">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <Badge tone="champagne">{t.booking.badge}</Badge>
@@ -257,7 +389,9 @@ export function BookingPage() {
                     {t.booking.successRef} :{' '}
                     <code dir="ltr">{submissionResult.bookingId}</code> ·{' '}
                     {t.booking.successStatus} :{' '}
-                    <Badge tone="champagne">{submissionResult.status}</Badge>
+                    <Badge tone="champagne">
+                      {t.statuses.booking[submissionResult.status]}
+                    </Badge>
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4 text-sm text-obsidian/80">
@@ -397,11 +531,7 @@ export function BookingPage() {
                         {isDateBooked && (
                           <p className="mt-1.5 flex items-start gap-1.5 rounded-sm border border-warning/40 bg-warning/10 px-2.5 py-1.5 text-xs text-obsidian/85">
                             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
-                            <span>
-                              Date déjà très demandée : nous avons déjà un événement
-                              prévu ce jour-là, mais vous pouvez tout de même
-                              soumettre votre demande pour vérification d’équipe.
-                            </span>
+                            <span>{t.booking.dateBookedWarning}</span>
                           </p>
                         )}
                       </div>
@@ -481,7 +611,7 @@ export function BookingPage() {
                           id="estimated_budget"
                           type="number"
                           dir="ltr"
-                          min="0"
+                          min="1"
                           step="5000"
                           className="mt-1.5"
                           {...register('estimated_budget')}
@@ -501,8 +631,9 @@ export function BookingPage() {
                     </div>
 
                     {env.turnstileSiteKey && (
-                      <div className="rounded-sm border border-border-light bg-ivory px-4 py-3 text-xs text-stone-gray">
-                        {t.booking.turnstileActive} ({env.turnstileSiteKey.slice(0, 8)}…).
+                      <div className="space-y-2 rounded-sm border border-border-light bg-ivory px-4 py-3 text-xs text-stone-gray">
+                        <p>{t.booking.turnstileActive}</p>
+                        <div ref={turnstileContainerRef} />
                       </div>
                     )}
 

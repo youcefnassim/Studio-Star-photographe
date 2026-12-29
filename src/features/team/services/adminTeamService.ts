@@ -75,6 +75,7 @@ export async function inviteStudioTeamMember(params: {
   invitationId: string;
   expiresAt: string;
   emailDelivered: boolean;
+  emailError?: string | null;
   inviteUrl?: string;
 }> {
   const supabase = requireSupabaseClient();
@@ -82,6 +83,7 @@ export async function inviteStudioTeamMember(params: {
     invitationId: string;
     expiresAt: string;
     emailDelivered: boolean;
+    emailError?: string | null;
     inviteUrl?: string;
   }>('invite-team', {
     body: {
@@ -129,18 +131,29 @@ export async function updateStudioMember(params: {
   const supabase = requireSupabaseClient();
 
   if (params.profileId && params.fullName !== undefined) {
-    const { error: profileError } = await supabase
+    const trimmedName = params.fullName.trim();
+    if (trimmedName.length < 2) {
+      throw new ServiceError('Le nom complet doit contenir au moins 2 caractères.');
+    }
+    const { data: updatedProfile, error: profileError } = await supabase
       .from('profiles')
       .update({
-        full_name: params.fullName.trim(),
+        full_name: trimmedName,
         phone: params.phone?.trim() || null,
       })
-      .eq('id', params.profileId);
+      .eq('id', params.profileId)
+      .select('id')
+      .maybeSingle();
 
-    if (profileError && params.isSelf) {
+    if (profileError) {
       throw normalizeServiceError(
         profileError,
-        'Impossible de mettre à jour vos informations de profil.',
+        'Impossible de mettre à jour les informations de profil.',
+      );
+    }
+    if (!updatedProfile) {
+      throw new ServiceError(
+        'Modification du profil refusée ou introuvable (permissions insuffisantes).',
       );
     }
   }
@@ -193,6 +206,13 @@ export async function fetchMemberRecentAssignments(memberId: string) {
           .select('id, title, event_date, status')
           .in('id', eventIds)
       : { data: [], error: null };
+
+  if (eventsRes.error) {
+    throw normalizeServiceError(
+      eventsRes.error,
+      "Impossible de charger les événements associés à ce membre.",
+    );
+  }
 
   const eventMap = new Map((eventsRes.data ?? []).map((e) => [e.id, e]));
   return assignments.map((a) => ({

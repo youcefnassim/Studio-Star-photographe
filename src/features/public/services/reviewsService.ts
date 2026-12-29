@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { isSupabaseConfigured } from '@/lib/env';
 import { getSupabaseClient, requireSupabaseClient } from '@/lib/supabase/client';
+import { normalizeServiceError } from '@/services/supabaseService';
 
 const PREVIEW_STORAGE_KEY = 'studio-photostar-reviews-preview';
 
@@ -75,7 +76,7 @@ export async function fetchPublicReviews(): Promise<{
     .limit(12);
 
   if (error) {
-    throw error;
+    throw normalizeServiceError(error, 'Impossible de charger les avis clients.');
   }
 
   return {
@@ -120,7 +121,7 @@ export async function submitPublicReview(
   });
 
   if (error) {
-    throw error;
+    throw normalizeServiceError(error, "Impossible d'envoyer votre avis pour le moment.");
   }
 
   return { mode: 'moderated' };
@@ -135,7 +136,7 @@ export async function fetchAdminReviews(): Promise<AdminReviewRow[]> {
     .order('created_at', { ascending: false });
 
   if (error) {
-    throw error;
+    throw normalizeServiceError(error, 'Impossible de charger la modération des avis.');
   }
   return (data ?? []) as AdminReviewRow[];
 }
@@ -151,7 +152,7 @@ export async function setReviewApproval(
     .eq('id', reviewId);
 
   if (error) {
-    throw error;
+    throw normalizeServiceError(error, 'Impossible de modifier cet avis.');
   }
 }
 
@@ -163,7 +164,7 @@ export async function deleteAdminReview(reviewId: string): Promise<void> {
     .eq('id', reviewId);
 
   if (error) {
-    throw error;
+    throw normalizeServiceError(error, 'Impossible de supprimer cet avis.');
   }
 }
 

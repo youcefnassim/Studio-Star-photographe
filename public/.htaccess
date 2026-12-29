@@ -16,8 +16,9 @@ Options -Indexes
   RewriteEngine On
   RewriteBase /
 
-  # Forcer HTTPS en production
+  # Forcer HTTPS en production (compatible reverse proxy / CDN)
   RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
   # Ne pas réécrire les fichiers ou répertoires existants
@@ -36,8 +37,8 @@ Options -Indexes
   Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
   Header always set X-Permitted-Cross-Domain-Policies "none"
 
-  # Ne jamais mettre index.html en cache longue durée pour garantir les mises à jour
-  <FilesMatch "^index\.html$">
+  # Ne jamais mettre index.html, sw.js ou manifest en cache longue durée pour garantir les mises à jour
+  <FilesMatch "^(index\.html|sw\.js|manifest\.webmanifest)$">
     Header set Cache-Control "no-cache, no-store, must-revalidate"
     Header set Pragma "no-cache"
     Header set Expires "0"

@@ -86,3 +86,23 @@ export function memberHasPermission(
   const defaults = ROLE_DEFAULT_PERMISSIONS[member.role as StudioRole];
   return defaults ? defaults.has(permission) : false;
 }
+
+export function getEffectivePermissions(
+  member: StudioMemberAuthRecord | null | undefined,
+): Set<string> {
+  if (!member || !member.is_active) return new Set();
+  if (member.role === 'owner') {
+    return new Set([
+      'studio:settings:manage',
+      'team:roles:assign_owner',
+      ...ASSIGNABLE_PERMISSIONS,
+    ]);
+  }
+  if (Array.isArray(member.permissions)) {
+    return new Set(
+      member.permissions.filter((perm) => ASSIGNABLE_SET.has(perm)),
+    );
+  }
+  return new Set(ROLE_DEFAULT_PERMISSIONS[member.role as StudioRole] ?? []);
+}
+

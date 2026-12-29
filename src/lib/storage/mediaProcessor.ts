@@ -14,7 +14,13 @@ async function canvasToWebpBlob(
 ): Promise<Blob | undefined> {
   return new Promise((resolve) => {
     canvas.toBlob(
-      (blob) => resolve(blob ?? undefined),
+      (blob) => {
+        if (!blob || blob.type !== 'image/webp') {
+          resolve(undefined);
+          return;
+        }
+        resolve(blob);
+      },
       'image/webp',
       quality,
     );
@@ -45,12 +51,60 @@ async function renderScaledWebp(
 ): Promise<Blob | undefined> {
   const { width, height } = fitDimensions(srcWidth, srcHeight, maxEdge);
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return undefined;
-  ctx.drawImage(source, 0, 0, width, height);
-  return canvasToWebpBlob(canvas, quality);
+  try {
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return undefined;
+    ctx.drawImage(source, 0, 0, width, height);
+    return await canvasToWebpBlob(canvas, quality);
+  } finally {
+    canvas.width = 0;
+    canvas.height = 0;
+  }
+}
+
+async function processPhotoWithImageElement(
+  file: File,
+): Promise<ProcessedMediaMetadata> {
+  const objectUrl = URL.createObjectURL(file);
+  const img = new Image();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        img.onload = null;
+        img.onerror = null;
+        reject(new Error('Délai chargement image dépassé'));
+      }, 8000);
+      img.onload = () => {
+        window.clearTimeout(timeout);
+        img.onload = null;
+        img.onerror = null;
+        resolve();
+      };
+      img.onerror = () => {
+        window.clearTimeout(timeout);
+        img.onload = null;
+        img.onerror = null;
+        reject(new Error('Chargement image impossible'));
+      };
+      img.src = objectUrl;
+    });
+    const width = img.naturalWidth || img.width;
+    const height = img.naturalHeight || img.height;
+    if (!width || !height) return {};
+    const [previewBlob, thumbnailBlob] = await Promise.all([
+      renderScaledWebp(img, width, height, 1800, 0.84),
+      renderScaledWebp(img, width, height, 480, 0.78),
+    ]);
+    return { width, height, previewBlob, thumbnailBlob };
+  } catch {
+    return {};
+  } finally {
+    img.onload = null;
+    img.onerror = null;
+    URL.revokeObjectURL(objectUrl);
+  }
 }
 
 async function processPhotoFile(file: File): Promise<ProcessedMediaMetadata> {
@@ -72,10 +126,10 @@ async function processPhotoFile(file: File): Promise<ProcessedMediaMetadata> {
         bitmap.close();
       }
     } catch {
-      return {};
+      return processPhotoWithImageElement(file);
     }
   }
-  return {};
+  return processPhotoWithImageElement(file);
 }
 
 async function processVideoFile(file: File): Promise<ProcessedMediaMetadata> {
@@ -117,14 +171,22 @@ async function processVideoFile(file: File): Promise<ProcessedMediaMetadata> {
             : 0.1;
 
         await new Promise<void>((resolve, reject) => {
-          const timeout = window.setTimeout(() => resolve(), 3000);
+          const timeout = window.setTimeout(() => {
+            video.onseeked = null;
+            video.onerror = null;
+            reject(new Error('Délai extraction miniature vidéo dépassé'));
+          }, 3000);
           video.onseeked = () => {
             window.clearTimeout(timeout);
+            video.onseeked = null;
+            video.onerror = null;
             resolve();
           };
           video.onerror = () => {
             window.clearTimeout(timeout);
-            reject();
+            video.onseeked = null;
+            video.onerror = null;
+            reject(new Error('Erreur seek vidéo'));
           };
           video.currentTime = targetSeek;
         });
@@ -139,6 +201,9 @@ async function processVideoFile(file: File): Promise<ProcessedMediaMetadata> {
   } catch {
     return {};
   } finally {
+    video.onloadedmetadata = null;
+    video.onseeked = null;
+    video.onerror = null;
     video.removeAttribute('src');
     video.load();
     URL.revokeObjectURL(objectUrl);

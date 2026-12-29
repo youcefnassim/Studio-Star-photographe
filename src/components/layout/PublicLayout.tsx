@@ -12,9 +12,13 @@ import { useI18n } from '@/hooks/useI18n';
 import { cn } from '@/utils/cn';
 
 export function PublicLayout() {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [mobileMenuPath, setMobileMenuPath] = useState<string | null>(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const location = useLocation();
+  const mobileMenuOpen = mobileMenuPath === location.pathname;
+  const setMobileMenuOpen = (open: boolean) => {
+    setMobileMenuPath(open ? location.pathname : null);
+  };
   const { locale, t } = useI18n();
   const contactInfo = getLocalizedStudioContact(locale);
 
@@ -44,7 +48,7 @@ export function PublicLayout() {
     ROUTES.LOGIN,
     ROUTES.FORGOT_PASSWORD,
     ROUTES.RESET_PASSWORD,
-    ROUTES.INVITE,
+    '/invite',
     ROUTES.UNAUTHORIZED,
   ].some(
     (route) =>
@@ -76,6 +80,7 @@ export function PublicLayout() {
           <Link
             to={ROUTES.HOME}
             aria-label={t.brand.name}
+            onClick={() => setMobileMenuOpen(false)}
             className="min-w-0 shrink transition-opacity duration-200 hover:opacity-90 lg:shrink-0"
           >
             <BrandLogo tone="light" showTagline compact />
@@ -132,7 +137,7 @@ export function PublicLayout() {
             type="button"
             aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={mobileMenuOpen}
-            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-champagne/30 bg-charcoal/60 text-ivory transition-colors hover:border-champagne hover:text-champagne lg:hidden"
           >
             {mobileMenuOpen ? <X className="h-4.5 w-4.5" /> : <Menu className="h-4.5 w-4.5" />}

@@ -28,10 +28,10 @@ describe('Export CSV sécurisé', () => {
 
     downloadCsvFile({
       filename: 'test-export',
-      headers: ['Nom', 'Note'],
+      headers: ['Nom', 'Note', 'Téléphone'],
       rows: [
-        ['=CMD|calc', 'Mariage "Oran"'],
-        ['+SUM(A1)', 'Normal'],
+        ['=CMD|calc', 'Mariage "Oran"', '+213 770 352 605'],
+        ['+SUM(A1)', 'Normal', ' \t=HYPERLINK("x")'],
       ],
     });
 
@@ -43,6 +43,8 @@ describe('Export CSV sécurisé', () => {
     expect(content).toContain('"\'=CMD|calc"');
     expect(content).toContain('"\'+SUM(A1)"');
     expect(content).toContain('"Mariage ""Oran"""');
+    expect(content).toContain('"+213 770 352 605"');
+    expect(content).toContain('"\' \t=HYPERLINK(""x"")"');
 
     vi.unstubAllGlobals();
   });

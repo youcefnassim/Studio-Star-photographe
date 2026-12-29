@@ -81,28 +81,35 @@ export async function sendResendEmail(params: {
     Deno.env.get('EMAIL_FROM')?.trim() ||
     'Studio Photostar <onboarding@resend.dev>';
 
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${resendKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from: emailFrom,
-      to: params.to,
-      subject: params.subject,
-      html: params.html,
-    }),
-  });
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: emailFrom,
+        to: params.to,
+        subject: params.subject,
+        html: params.html,
+      }),
+    });
 
-  if (!response.ok) {
-    const errText = await response.text();
+    if (!response.ok) {
+      const errText = await response.text();
+      return {
+        delivered: false,
+        error: `Resend HTTP ${response.status} : ${errText}`,
+      };
+    }
+
+    return { delivered: true };
+  } catch (err) {
     return {
       delivered: false,
-      error: `Resend HTTP ${response.status} : ${errText}`,
+      error: err instanceof Error ? err.message : 'Erreur réseau Resend.',
     };
   }
-
-  return { delivered: true };
 }
 

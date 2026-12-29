@@ -1,28 +1,42 @@
-import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import {
+  buildCorsHeaders,
+  jsonResponse,
+  resolveAppOrigin,
+} from '../_shared/cors.ts';
 import {
   renderStudioEmailHtml,
   sendResendEmail,
 } from '../_shared/emailTemplates.ts';
+import { memberHasPermission } from '../_shared/permissions.ts';
 import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
-import { memberHasPermission } from '../_shared/permissions.ts';
+import { isValidUuid } from '../_shared/validation.ts';
 
 interface SendNotificationPayload {
-  recipientId: string;
-  type:
+  recipientId?: string;
+  type?:
     | 'invitation_received'
     | 'album_published'
     | 'new_photos'
     | 'video_available'
     | 'payment_recorded'
     | 'event_updated';
-  title: string;
-  body: string;
+  title?: string;
+  body?: string;
   actionUrl?: string | null;
   sendEmail?: boolean;
 }
+
+const ALLOWED_NOTIFICATION_TYPES = new Set([
+  'invitation_received',
+  'album_published',
+  'new_photos',
+  'video_available',
+  'payment_recorded',
+  'event_updated',
+]);
 
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req.headers.get('Origin'));
@@ -35,6 +49,13 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Méthode non autorisée.' }, 405, corsHeaders);
   }
 
+  let payload: SendNotificationPayload;
+  try {
+    payload = (await req.json()) as SendNotificationPayload;
+  } catch {
+    return jsonResponse({ error: 'Requête JSON invalide.' }, 400, corsHeaders);
+  }
+
   try {
     const admin = createSupabaseAdminClient();
     const actor = await getAuthenticatedUser(req, admin);
@@ -42,12 +63,14 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Authentification requise.' }, 401, corsHeaders);
     }
 
-    const { data: member } = await admin
+    const { data: member, error: memberErr } = await admin
       .from('studio_members')
       .select('role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
+
+    if (memberErr) throw memberErr;
 
     if (!memberHasPermission(member, 'clients:write')) {
       return jsonResponse(
@@ -57,18 +80,16 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-const ALLOWED_NOTIFICATION_TYPES = new Set([
-  'invitation_received',
-  'album_published',
-  'new_photos',
-  'video_available',
-  'payment_recorded',
-  'event_updated',
-]);
+    const recipientId =
+      typeof payload.recipientId === 'string' ? payload.recipientId.trim() : '';
+    const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+    const bodyText = typeof payload.body === 'string' ? payload.body.trim() : '';
+    const rawActionUrl =
+      typeof payload.actionUrl === 'string' && payload.actionUrl.trim()
+        ? payload.actionUrl.trim()
+        : null;
 
-    const payload = (await req.json()) as SendNotificationPayload;
-    const rawActionUrl = payload.actionUrl?.trim() || null;
-    if (rawActionUrl && !/^\/(?!\/)[^\s]*$/.test(rawActionUrl)) {
+    if (rawActionUrl && !/^\/(?![/\\])[^\s]*$/.test(rawActionUrl)) {
       return jsonResponse(
         { error: 'URL d’action invalide.' },
         400,
@@ -77,12 +98,13 @@ const ALLOWED_NOTIFICATION_TYPES = new Set([
     }
 
     if (
-      !payload.recipientId ||
+      !isValidUuid(recipientId) ||
+      typeof payload.type !== 'string' ||
       !ALLOWED_NOTIFICATION_TYPES.has(payload.type) ||
-      !payload.title?.trim() ||
-      payload.title.trim().length > 160 ||
-      !payload.body?.trim() ||
-      payload.body.trim().length > 2000
+      !title ||
+      title.length > 160 ||
+      !bodyText ||
+      bodyText.length > 2000
     ) {
       return jsonResponse(
         { error: 'Paramètres de notification invalides.' },
@@ -91,11 +113,13 @@ const ALLOWED_NOTIFICATION_TYPES = new Set([
       );
     }
 
-    const { data: recipient } = await admin
+    const { data: recipient, error: recipientErr } = await admin
       .from('profiles')
       .select('id, email, full_name, is_active')
-      .eq('id', payload.recipientId)
+      .eq('id', recipientId)
       .maybeSingle();
+
+    if (recipientErr) throw recipientErr;
 
     if (!recipient || !recipient.is_active) {
       return jsonResponse(
@@ -105,14 +129,33 @@ const ALLOWED_NOTIFICATION_TYPES = new Set([
       );
     }
 
+    // Restreindre les non-owner/non-team:manage aux comptes clients uniquement
+    if (
+      member?.role !== 'owner' &&
+      !memberHasPermission(member, 'team:manage')
+    ) {
+      const { data: targetStaff } = await admin
+        .from('studio_members')
+        .select('id')
+        .eq('profile_id', recipient.id)
+        .maybeSingle();
+      if (targetStaff?.id) {
+        return jsonResponse(
+          { error: 'Autorisation insuffisante pour notifier un membre du staff.' },
+          403,
+          corsHeaders,
+        );
+      }
+    }
+
     const { data: notification, error: insertError } = await admin
       .from('notifications')
       .insert({
         recipient_id: recipient.id,
         type: payload.type,
-        title: payload.title.trim(),
-        body: payload.body.trim(),
-        action_url: payload.actionUrl?.trim() || null,
+        title,
+        body: bodyText,
+        action_url: rawActionUrl,
       })
       .select('id')
       .single();
@@ -120,46 +163,44 @@ const ALLOWED_NOTIFICATION_TYPES = new Set([
     if (insertError) throw insertError;
 
     let emailDelivered = false;
-    const appOrigin =
-      Deno.env.get('APP_ORIGIN')?.replace(/\/+$/, '') || 'http://localhost:5173';
-    const actionUrl =
-      payload.actionUrl && payload.actionUrl.startsWith('/')
-        ? `${appOrigin}${payload.actionUrl}`
-        : undefined;
+    let emailError: string | null = null;
+    const appOrigin = resolveAppOrigin(req.headers.get('Origin'));
+    const actionUrl = rawActionUrl ? `${appOrigin}${rawActionUrl}` : undefined;
 
     if (payload.sendEmail) {
       const emailResult = await sendResendEmail({
         to: [recipient.email],
-        subject: payload.title.trim(),
+        subject: title,
         html: renderStudioEmailHtml({
-          heading: payload.title.trim(),
-          paragraphs: [payload.body.trim()],
+          heading: title,
+          paragraphs: [bodyText],
           ctaLabel: actionUrl ? 'Consulter mon espace' : undefined,
           ctaUrl: actionUrl,
         }),
       });
 
-      if (!emailResult.delivered) {
-        throw new Error(
-          `Notification enregistrée mais échec de l'envoi email : ${emailResult.error}`,
-        );
+      if (emailResult.delivered) {
+        emailDelivered = true;
+      } else {
+        emailError = emailResult.error ?? "Échec de l'envoi email Resend.";
       }
-
-      emailDelivered = true;
     }
 
     return jsonResponse(
       {
         notificationId: notification.id,
         emailDelivered,
+        emailError,
       },
       201,
       corsHeaders,
     );
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Erreur interne du serveur.';
-    return jsonResponse({ error: message }, 500, corsHeaders);
+    console.error('send-notification error:', err);
+    return jsonResponse(
+      { error: 'Erreur interne du serveur.' },
+      500,
+      corsHeaders,
+    );
   }
 });
-

@@ -126,7 +126,7 @@ export function AdminAlbumsPage() {
       description: '',
       allow_download: true,
       allow_zip_download: false,
-      sort_order: undefined as unknown as number,
+      sort_order: 0,
     },
   });
 
@@ -167,7 +167,7 @@ export function AdminAlbumsPage() {
       description: '',
       allow_download: true,
       allow_zip_download: false,
-      sort_order: undefined as unknown as number,
+      sort_order: 0,
     });
     setModalOpen(true);
   };
@@ -507,6 +507,7 @@ export function AdminAlbumsPage() {
                 className="mt-1.5"
                 {...register('sort_order')}
               />
+              <FieldError message={errors.sort_order?.message} />
             </div>
           </div>
 
@@ -517,6 +518,7 @@ export function AdminAlbumsPage() {
               className="mt-1.5"
               {...register('description')}
             />
+            <FieldError message={errors.description?.message} />
           </div>
 
           <div className="space-y-2.5">
@@ -554,38 +556,44 @@ export function AdminAlbumsPage() {
       </Modal>
 
       <ConfirmDialog
-        open={Boolean(publishTarget)}
+        open={Boolean(publishTarget && publishTarget.nextStatus !== 'published')}
         onClose={() => setPublishTarget(null)}
         isLoading={publishMutation.isPending}
         tone={publishTarget?.nextStatus === 'archived' ? 'danger' : 'champagne'}
         title={
-          publishTarget?.nextStatus === 'published'
-            ? 'Publier cet album pour le couple ?'
-            : publishTarget?.nextStatus === 'draft'
-              ? 'Repasser cet album en brouillon ?'
-              : 'Archiver cet album ?'
+          publishTarget?.nextStatus === 'draft'
+            ? 'Repasser cet album en brouillon ?'
+            : 'Archiver cet album ?'
         }
-        description={
-          publishTarget?.nextStatus === 'published'
-            ? `L'album "${publishTarget.album.title}" deviendra immédiatement visible dans l'espace privé du couple et déclenchera une notification.`
-            : `L'album "${publishTarget?.album.title ?? ''}" ne sera plus visible par les clients.`
-        }
+        description={`L'album "${publishTarget?.album.title ?? ''}" ne sera plus visible par les clients.`}
         confirmLabel="Confirmer"
         onConfirm={() => {
           if (!publishTarget) return;
           publishMutation.mutate({
             albumId: publishTarget.album.id,
             status: publishTarget.nextStatus,
-            notifyClient: publishTarget.nextStatus === 'published',
-            sendEmail:
-              publishTarget.nextStatus === 'published' && notifyEmailOnPublish,
+            notifyClient: false,
+            sendEmail: false,
           });
         }}
       />
 
-      {publishTarget?.nextStatus === 'published' && (
-        <div className="fixed right-4 bottom-4 z-50 rounded-md border border-border-light bg-white px-4 py-2.5 text-xs shadow-editorial">
-          <label className="inline-flex items-center gap-2">
+      <Modal
+        open={Boolean(publishTarget && publishTarget.nextStatus === 'published')}
+        onClose={() => {
+          if (!publishMutation.isPending) setPublishTarget(null);
+        }}
+        disableClose={publishMutation.isPending}
+        title="Publier cet album pour le couple ?"
+        description={
+          publishTarget
+            ? `L'album "${publishTarget.album.title}" deviendra immédiatement visible dans l'espace privé du couple et déclenchera une notification.`
+            : undefined
+        }
+        size="md"
+      >
+        <div className="space-y-5">
+          <label className="flex cursor-pointer items-center gap-2.5 rounded-sm border border-border-light bg-ivory/70 p-3.5 text-xs text-obsidian">
             <input
               type="checkbox"
               checked={notifyEmailOnPublish}
@@ -594,8 +602,32 @@ export function AdminAlbumsPage() {
             />
             Notifier aussi par email (Resend) lors de la publication
           </label>
+          <div className="flex justify-end gap-3 border-t border-border-light pt-4">
+            <Button
+              variant="outline"
+              disabled={publishMutation.isPending}
+              onClick={() => setPublishTarget(null)}
+            >
+              Annuler
+            </Button>
+            <Button
+              variant="champagne"
+              isLoading={publishMutation.isPending}
+              onClick={() => {
+                if (!publishTarget) return;
+                publishMutation.mutate({
+                  albumId: publishTarget.album.id,
+                  status: 'published',
+                  notifyClient: true,
+                  sendEmail: notifyEmailOnPublish,
+                });
+              }}
+            >
+              Confirmer la publication
+            </Button>
+          </div>
         </div>
-      )}
+      </Modal>
     </div>
   );
 }

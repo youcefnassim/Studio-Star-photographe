@@ -4,9 +4,12 @@ import { CheckCircle2, FileText, Printer, Send } from 'lucide-react';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { ErrorState } from '@/components/ui/DataState';
 import { Input, Label } from '@/components/ui/FormControls';
 import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { ServiceContractDocument } from '@/features/events/components/ServiceContractDocument';
+import { fetchAdminClients } from '@/features/clients/services/adminClientsService';
 import {
   fetchEventContract,
   publishEventContract,
@@ -25,13 +28,19 @@ export function AdminContractsPage() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
   const [selectedEventId, setSelectedEventId] = useState<string>('manual');
-  const [contract, setContract] = useState<ServiceContractData>(() =>
-    createDefaultContractData(),
-  );
+  const [confirmRepublishOpen, setConfirmRepublishOpen] = useState(false);
+  const [draftByEvent, setDraftByEvent] = useState<
+    Record<string, ServiceContractData>
+  >({});
 
   const eventsQuery = useQuery({
     queryKey: ['admin-events-for-contract'],
     queryFn: () => fetchAdminEvents(),
+  });
+
+  const clientsQuery = useQuery({
+    queryKey: ['admin-clients', false],
+    queryFn: () => fetchAdminClients({ includeArchived: false }),
   });
 
   const existingContractQuery = useQuery({
@@ -40,8 +49,49 @@ export function AdminContractsPage() {
     enabled: selectedEventId !== 'manual',
   });
 
+  // C7 : Hydrater le formulaire avec le contrat déjà publié (ne jamais écraser les clauses signées)
+  const baseContract = useMemo<ServiceContractData>(() => {
+    if (selectedEventId === 'manual') {
+      return createDefaultContractData();
+    }
+    if (existingContractQuery.data?.contract_data) {
+      return createDefaultContractData(
+        existingContractQuery.data.contract_data as Partial<ServiceContractData>,
+      );
+    }
+    if (!existingContractQuery.isFetching && !existingContractQuery.isError) {
+      const found = (eventsQuery.data ?? []).find(
+        (ev) => ev.id === selectedEventId,
+      );
+      if (found) {
+        const clientRow = (clientsQuery.data ?? []).find(
+          (c) => c.id === found.client_id,
+        );
+        return createDefaultContractData({
+          clientName: found.clientName,
+          clientAddress: clientRow?.city ?? '',
+          eventNature: found.event_type,
+          eventDate: found.event_date,
+          timeFrom: found.start_time ? found.start_time.slice(0, 5) : '',
+          shootingVenues: found.venue,
+          totalAmountDzd: String(found.agreed_price),
+        });
+      }
+    }
+    return createDefaultContractData();
+  }, [
+    selectedEventId,
+    existingContractQuery.data,
+    existingContractQuery.isFetching,
+    existingContractQuery.isError,
+    eventsQuery.data,
+    clientsQuery.data,
+  ]);
+
+  const contract = draftByEvent[selectedEventId] ?? baseContract;
+
   const publishMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: (opts?: { resetSignature?: boolean }) => {
       const found = (eventsQuery.data ?? []).find(
         (ev) => ev.id === selectedEventId,
       );
@@ -53,9 +103,11 @@ export function AdminContractsPage() {
         clientId: found.client_id,
         contractData: contract,
         createdBy: user?.id ?? null,
+        resetSignature: opts?.resetSignature,
       });
     },
     onSuccess: async () => {
+      setConfirmRepublishOpen(false);
       await queryClient.invalidateQueries({
         queryKey: ['admin-event-contract', selectedEventId],
       });
@@ -90,30 +142,19 @@ export function AdminContractsPage() {
 
   const handleSelectEvent = (eventId: string) => {
     setSelectedEventId(eventId);
-    if (eventId === 'manual') {
-      setContract(createDefaultContractData());
-      return;
-    }
-    const found = (eventsQuery.data ?? []).find((ev) => ev.id === eventId);
-    if (!found) return;
-    setContract(
-      createDefaultContractData({
-        clientName: found.clientName,
-        clientAddress: found.venue,
-        eventNature: found.event_type,
-        eventDate: found.event_date,
-        timeFrom: found.start_time ? found.start_time.slice(0, 5) : '',
-        shootingVenues: found.venue,
-        totalAmountDzd: String(found.agreed_price),
-      }),
-    );
   };
 
   const updateField = <K extends keyof ServiceContractData>(
     key: K,
     value: ServiceContractData[K],
   ) => {
-    setContract((prev) => ({ ...prev, [key]: value }));
+    setDraftByEvent((prev) => ({
+      ...prev,
+      [selectedEventId]: {
+        ...(prev[selectedEventId] ?? baseContract),
+        [key]: value,
+      },
+    }));
   };
 
   return (
@@ -136,9 +177,20 @@ export function AdminContractsPage() {
               size="sm"
               leftIcon={<Send className="h-4 w-4" />}
               isLoading={publishMutation.isPending}
-              onClick={() => publishMutation.mutate()}
+              disabled={
+                existingContractQuery.isLoading || existingContractQuery.isError
+              }
+              onClick={() => {
+                if (existingContractQuery.data?.client_signed_at) {
+                  setConfirmRepublishOpen(true);
+                } else {
+                  publishMutation.mutate(undefined);
+                }
+              }}
             >
-              Publier au client
+              {existingContractQuery.data?.client_signed_at
+                ? 'Mettre à jour & redemander signature'
+                : 'Publier au client'}
             </Button>
           )}
           <Button
@@ -151,6 +203,25 @@ export function AdminContractsPage() {
           </Button>
         </div>
       </div>
+
+      {(eventsQuery.isError || existingContractQuery.isError) && (
+        <ErrorState
+          description={
+            (eventsQuery.error instanceof Error
+              ? eventsQuery.error.message
+              : null) ||
+            (existingContractQuery.error instanceof Error
+              ? existingContractQuery.error.message
+              : 'Impossible de charger les données du contrat.')
+          }
+          onRetry={() => {
+            void eventsQuery.refetch();
+            if (selectedEventId !== 'manual') {
+              void existingContractQuery.refetch();
+            }
+          }}
+        />
+      )}
 
       {existingContractQuery.data && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-champagne/40 bg-champagne/10 px-4 py-3 text-xs text-obsidian">
@@ -303,6 +374,7 @@ export function AdminContractsPage() {
                 <Input
                   id="ct-total"
                   type="number"
+                  min={0}
                   value={contract.totalAmountDzd}
                   onChange={(e) => updateField('totalAmountDzd', e.target.value)}
                   className="mt-1"
@@ -313,6 +385,7 @@ export function AdminContractsPage() {
                 <Input
                   id="ct-deposit"
                   type="number"
+                  min={0}
                   value={contract.depositAmountDzd}
                   onChange={(e) => updateField('depositAmountDzd', e.target.value)}
                   className="mt-1"
@@ -323,6 +396,7 @@ export function AdminContractsPage() {
                 <Input
                   id="ct-cancel"
                   type="number"
+                  min={0}
                   value={contract.cancellationDays}
                   onChange={(e) =>
                     updateField('cancellationDays', e.target.value)
@@ -371,6 +445,17 @@ export function AdminContractsPage() {
           />
         </div>
       </div>
+
+      <ConfirmDialog
+        open={confirmRepublishOpen}
+        onClose={() => setConfirmRepublishOpen(false)}
+        onConfirm={() => publishMutation.mutate({ resetSignature: true })}
+        isLoading={publishMutation.isPending}
+        title="Ce contrat a déjà été signé"
+        description="En publiant une version modifiée, la signature électronique précédente sera réinitialisée et le couple devra signer à nouveau la nouvelle version."
+        confirmLabel="Réinitialiser la signature & publier"
+        tone="danger"
+      />
     </div>
   );
 }

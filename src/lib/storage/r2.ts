@@ -80,17 +80,25 @@ export interface FileValidationResult {
  * Validation préliminaire côté navigateur (une validation stricte est rejouée côté Edge Function).
  */
 export function validateMediaFile(file: File): FileValidationResult {
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    return {
+      valid: false,
+      error: 'Le fichier est vide (0 octet).',
+    };
+  }
+
+  const normalizedMime = file.type.trim().toLowerCase();
   const isPhoto = (ALLOWED_PHOTO_MIME_TYPES as readonly string[]).includes(
-    file.type,
+    normalizedMime,
   );
   const isVideo = (ALLOWED_VIDEO_MIME_TYPES as readonly string[]).includes(
-    file.type,
+    normalizedMime,
   );
 
   if (!isPhoto && !isVideo) {
     return {
       valid: false,
-      error: `Format non supporté (${file.type || 'inconnu'}). Formats autorisés : JPEG, PNG, WebP, AVIF, MP4, MOV, WebM.`,
+      error: `Format non supporté (${normalizedMime || 'inconnu'}). Formats autorisés : JPEG, PNG, WebP, AVIF, MP4, MOV, WebM.`,
     };
   }
 

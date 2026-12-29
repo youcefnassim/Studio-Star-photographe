@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/DataState';
 import { Label, Textarea } from '@/components/ui/FormControls';
+import { LuxurySelect } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import {
   fetchClientAlbumSelections,
@@ -33,7 +34,13 @@ export function ClientFavoritesPage() {
   const { notify } = useToast();
   const queryClient = useQueryClient();
 
-  const primaryClientId = clientMemberships[0]?.clientId ?? '';
+  const [selectedClientId, setSelectedClientId] = useState(
+    () => clientMemberships[0]?.clientId ?? '',
+  );
+  const activeClientId =
+    clientMemberships.some((m) => m.clientId === selectedClientId)
+      ? selectedClientId
+      : (clientMemberships[0]?.clientId ?? '');
 
   const [tab, setTab] = useState<FavoriteTab>('all');
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
@@ -41,9 +48,9 @@ export function ClientFavoritesPage() {
   const [selectionNote, setSelectionNote] = useState('');
 
   const selectionsQuery = useQuery({
-    queryKey: ['client-album-selections', primaryClientId],
-    queryFn: () => fetchClientAlbumSelections(primaryClientId),
-    enabled: Boolean(primaryClientId),
+    queryKey: ['client-album-selections', activeClientId],
+    queryFn: () => fetchClientAlbumSelections(activeClientId),
+    enabled: Boolean(activeClientId),
   });
 
   const favQuery = useQuery({
@@ -91,11 +98,22 @@ export function ClientFavoritesPage() {
     [displayedEntries],
   );
 
+  const submittablePhotoEntries = useMemo(() => {
+    const unique = new Map<string, (typeof allItems)[number]>();
+    for (const entry of allItems) {
+      if (entry.media.media_type !== 'photo') continue;
+      if (!unique.has(entry.media.id)) {
+        unique.set(entry.media.id, entry);
+      }
+    }
+    return Array.from(unique.values());
+  }, [allItems]);
+
   const submitSelectionMutation = useMutation({
     mutationFn: async () => {
-      if (!primaryClientId || !user?.id) return;
+      if (!activeClientId || !user?.id) return;
       const byAlbum = new Map<string, string[]>();
-      for (const entry of displayedEntries) {
+      for (const entry of submittablePhotoEntries) {
         const list = byAlbum.get(entry.media.album_id) ?? [];
         list.push(entry.media.id);
         byAlbum.set(entry.media.album_id, list);
@@ -103,7 +121,7 @@ export function ClientFavoritesPage() {
       for (const [albumId, mediaIds] of byAlbum.entries()) {
         await submitAlbumSelection({
           albumId,
-          clientId: primaryClientId,
+          clientId: activeClientId,
           submittedBy: user.id,
           mediaIds,
           clientNote: selectionNote,
@@ -173,14 +191,26 @@ export function ClientFavoritesPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
-          {displayedEntries.length > 0 && primaryClientId && (
+          {clientMemberships.length > 1 && (
+            <div className="w-48">
+              <LuxurySelect
+                value={activeClientId}
+                options={clientMemberships.map((m) => ({
+                  value: m.clientId,
+                  label: m.coupleTitle,
+                }))}
+                onChange={setSelectedClientId}
+              />
+            </div>
+          )}
+          {submittablePhotoEntries.length > 0 && activeClientId && (
             <Button
               variant="champagne"
               size="sm"
               leftIcon={<Send className="h-3.5 w-3.5" />}
               onClick={() => setSubmitOpen(true)}
             >
-              Valider ma sélection ({displayedEntries.length})
+              Valider ma sélection ({submittablePhotoEntries.length})
             </Button>
           )}
           <Link to={ROUTES.CLIENT_ALBUMS}>
@@ -283,6 +313,7 @@ export function ClientFavoritesPage() {
                       mediaType={entry.media.media_type}
                       durationSeconds={entry.media.duration_seconds}
                       isLoading={thumbUrlsQuery.isLoading}
+                      onImageError={() => void thumbUrlsQuery.refetch()}
                     />
                   </button>
 
@@ -344,7 +375,7 @@ export function ClientFavoritesPage() {
         open={submitOpen}
         onClose={() => setSubmitOpen(false)}
         title="Valider votre sélection pour l’album"
-        description={`${displayedEntries.length} photo(s) sélectionnée(s) seront transmises au studio pour la mise en page / impression.`}
+        description={`${submittablePhotoEntries.length} photo(s) favorite(s) (tous onglets confondus, hors vidéos) seront transmises au studio.`}
         size="md"
       >
         <form

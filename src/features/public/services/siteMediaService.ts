@@ -52,12 +52,15 @@ export const SITE_MEDIA_SLOTS_META: SiteMediaSlotMeta[] = [
 ];
 
 const PORTFOLIO_BUCKET = 'public-portfolio';
-const ALLOWED_IMAGE_MIME = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-]);
+const MIME_TO_EXT: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+};
+const VALID_SLOT_KEYS = new Set<SiteMediaSlotKey>(
+  SITE_MEDIA_SLOTS_META.map((s) => s.key),
+);
 const MAX_SLOT_FILE_BYTES = 15 * 1024 * 1024;
 
 export type SiteMediaSlotsMap = Record<SiteMediaSlotKey, SiteMediaSlotRow | null>;
@@ -96,22 +99,30 @@ export async function upsertSiteMediaSlot(
   updatedBy?: string | null,
   previousStoragePath?: string | null,
 ): Promise<SiteMediaSlotRow> {
-  const supabase = requireSupabaseClient();
+  if (!VALID_SLOT_KEYS.has(slotKey)) {
+    throw new Error('Emplacement média invalide.');
+  }
 
-  if (!ALLOWED_IMAGE_MIME.has(file.type)) {
+  const supabase = requireSupabaseClient();
+  const normalizedMime = file.type.trim().toLowerCase();
+  const ext = MIME_TO_EXT[normalizedMime];
+
+  if (!ext) {
     throw new Error('Format non supporté. Utilisez JPG, PNG, WebP ou AVIF.');
+  }
+  if (!Number.isFinite(file.size) || file.size <= 0) {
+    throw new Error('Le fichier image est vide.');
   }
   if (file.size > MAX_SLOT_FILE_BYTES) {
     throw new Error('Image trop volumineuse (maximum 15 Mo).');
   }
 
-  const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
   const storagePath = `site-slots/${slotKey}/${Date.now()}.${ext}`;
 
   const { error: uploadError } = await supabase.storage
     .from(PORTFOLIO_BUCKET)
     .upload(storagePath, file, {
-      contentType: file.type,
+      contentType: normalizedMime,
       upsert: false,
     });
 
@@ -139,12 +150,22 @@ export async function upsertSiteMediaSlot(
     .single();
 
   if (upsertError) {
-    await supabase.storage.from(PORTFOLIO_BUCKET).remove([storagePath]);
+    const { error: rmErr } = await supabase.storage
+      .from(PORTFOLIO_BUCKET)
+      .remove([storagePath]);
+    if (rmErr) {
+      console.warn('Échec nettoyage slot storage:', rmErr.message);
+    }
     throw new Error(upsertError.message);
   }
 
   if (previousStoragePath && previousStoragePath !== storagePath) {
-    await supabase.storage.from(PORTFOLIO_BUCKET).remove([previousStoragePath]);
+    const { error: rmPrevErr } = await supabase.storage
+      .from(PORTFOLIO_BUCKET)
+      .remove([previousStoragePath]);
+    if (rmPrevErr) {
+      console.warn('Échec suppression ancien slot storage:', rmPrevErr.message);
+    }
   }
 
   return data as SiteMediaSlotRow;
@@ -166,7 +187,12 @@ export async function resetSiteMediaSlot(
   }
 
   if (previousStoragePath) {
-    await supabase.storage.from(PORTFOLIO_BUCKET).remove([previousStoragePath]);
+    const { error: rmErr } = await supabase.storage
+      .from(PORTFOLIO_BUCKET)
+      .remove([previousStoragePath]);
+    if (rmErr) {
+      console.warn('Échec suppression slot storage:', rmErr.message);
+    }
   }
 }
 

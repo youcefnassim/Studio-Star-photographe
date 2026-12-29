@@ -38,12 +38,31 @@ describe('Validation Zod — Réservation publique', () => {
     }
   });
 
-  it('rejette une date passée', () => {
+  it('rejette une date passée ou calendaire invalide (ex. 2027-02-31)', () => {
     const parsed = bookingFormSchema.safeParse({
       ...validBooking,
       event_date: '2020-01-01',
     });
     expect(parsed.success).toBe(false);
+    expect(
+      bookingFormSchema.safeParse({
+        ...validBooking,
+        event_date: '2027-02-31',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rejette un numéro avec trop peu ou trop de chiffres', () => {
+    expect(
+      bookingFormSchema.safeParse({ ...validBooking, phone: '+213 55' })
+        .success,
+    ).toBe(false);
+    expect(
+      bookingFormSchema.safeParse({
+        ...validBooking,
+        phone: '+213 550 123 456 789 000',
+      }).success,
+    ).toBe(false);
   });
 
   it('rejette une soumission dont le champ honeypot est rempli', () => {

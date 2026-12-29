@@ -1,10 +1,15 @@
-import { buildCorsHeaders, jsonResponse } from '../_shared/cors.ts';
+import {
+  buildCorsHeaders,
+  jsonResponse,
+  resolveAppOrigin,
+} from '../_shared/cors.ts';
 import { generateSecureToken, sha256Hex } from '../_shared/crypto.ts';
 import {
   renderStudioEmailHtml,
   sendResendEmail,
 } from '../_shared/emailTemplates.ts';
 import {
+  getEffectivePermissions,
   memberHasPermission,
   sanitizeAssignablePermissions,
 } from '../_shared/permissions.ts';
@@ -12,12 +17,21 @@ import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
+import { isValidEmail } from '../_shared/validation.ts';
 
 interface InviteTeamPayload {
-  email: string;
-  role: 'owner' | 'admin' | 'manager' | 'photographer' | 'editor';
+  email?: string;
+  role?: 'owner' | 'admin' | 'manager' | 'photographer' | 'editor';
   permissions?: string[] | null;
 }
+
+const VALID_ROLES = new Set([
+  'owner',
+  'admin',
+  'manager',
+  'photographer',
+  'editor',
+]);
 
 Deno.serve(async (req: Request) => {
   const corsHeaders = buildCorsHeaders(req.headers.get('Origin'));
@@ -30,6 +44,13 @@ Deno.serve(async (req: Request) => {
     return jsonResponse({ error: 'Méthode non autorisée.' }, 405, corsHeaders);
   }
 
+  let body: InviteTeamPayload;
+  try {
+    body = (await req.json()) as InviteTeamPayload;
+  } catch {
+    return jsonResponse({ error: 'Requête JSON invalide.' }, 400, corsHeaders);
+  }
+
   try {
     const admin = createSupabaseAdminClient();
     const actor = await getAuthenticatedUser(req, admin);
@@ -37,12 +58,14 @@ Deno.serve(async (req: Request) => {
       return jsonResponse({ error: 'Authentification requise.' }, 401, corsHeaders);
     }
 
-    const { data: actorMember } = await admin
+    const { data: actorMember, error: actorErr } = await admin
       .from('studio_members')
       .select('role, is_active, permissions')
       .eq('profile_id', actor.id)
       .eq('is_active', true)
       .maybeSingle();
+
+    if (actorErr) throw actorErr;
 
     if (!memberHasPermission(actorMember, 'team:manage')) {
       return jsonResponse(
@@ -52,14 +75,10 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const body = (await req.json()) as InviteTeamPayload;
-    const email = body.email?.trim().toLowerCase() ?? '';
+    const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
     const role = body.role;
 
-    if (
-      !email.includes('@') ||
-      !['owner', 'admin', 'manager', 'photographer', 'editor'].includes(role)
-    ) {
+    if (!isValidEmail(email) || typeof role !== 'string' || !VALID_ROLES.has(role)) {
       return jsonResponse(
         { error: 'Email valide et rôle studio valide requis.' },
         400,
@@ -67,16 +86,86 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    if (role === 'owner' && actorMember?.role !== 'owner') {
+    // C1 : Empêcher d'inviter un email déjà rattaché à l'équipe studio
+    const { data: existingProfile, error: profileErr } = await admin
+      .from('profiles')
+      .select('id')
+      .eq('email', email)
+      .maybeSingle();
+
+    if (profileErr) throw profileErr;
+
+    if (existingProfile?.id) {
+      const { data: existingMember, error: existingMemberErr } = await admin
+        .from('studio_members')
+        .select('id, role, is_active')
+        .eq('profile_id', existingProfile.id)
+        .maybeSingle();
+
+      if (existingMemberErr) throw existingMemberErr;
+
+      if (existingMember?.id) {
+        return jsonResponse(
+          {
+            error:
+              'Cet email appartient déjà à un membre de l’équipe studio. Modifiez son rôle depuis la table.',
+          },
+          409,
+          corsHeaders,
+        );
+      }
+    }
+
+    const isOwner = actorMember?.role === 'owner';
+
+    // C2 : Seul un owner peut inviter un owner ou un admin
+    if ((role === 'owner' || role === 'admin') && !isOwner) {
       return jsonResponse(
-        { error: 'Seul un owner peut inviter un autre owner.' },
+        { error: 'Seul un propriétaire (owner) peut inviter un owner ou un admin.' },
         403,
         corsHeaders,
       );
     }
 
-    const permissions =
+    const sanitizedPermissions =
       role === 'owner' ? null : sanitizeAssignablePermissions(body.permissions);
+
+    let permissions: string[] | null = sanitizedPermissions;
+
+    if (!isOwner) {
+      if (permissions === null) {
+        return jsonResponse(
+          {
+            error:
+              'Un gestionnaire non-owner doit préciser explicitement les permissions accordées.',
+          },
+          400,
+          corsHeaders,
+        );
+      }
+      const actorEffective = getEffectivePermissions(actorMember);
+      const unauthorized = permissions.filter((perm) => !actorEffective.has(perm));
+      if (unauthorized.length > 0) {
+        return jsonResponse(
+          {
+            error: `Escalade interdite : permission(s) non détenue(s) (${unauthorized.join(', ')}).`,
+          },
+          403,
+          corsHeaders,
+        );
+      }
+    }
+
+    // Révoquer d'éventuelles anciennes invitations pending pour le même email
+    const { error: revokeErr } = await admin
+      .from('team_invitations')
+      .update({ status: 'revoked' })
+      .eq('email', email)
+      .eq('status', 'pending');
+
+    if (revokeErr) {
+      console.error('Failed to revoke older team invitations:', revokeErr.message);
+    }
 
     const rawToken = generateSecureToken(32);
     const tokenHash = await sha256Hex(rawToken);
@@ -98,14 +187,11 @@ Deno.serve(async (req: Request) => {
 
     if (insertError) throw insertError;
 
-    const configuredOrigins = (Deno.env.get('APP_ORIGIN') ?? '')
-      .split(',')
-      .map((o) => o.trim().replace(/\/+$/, ''))
-      .filter(Boolean);
-    const appOrigin = configuredOrigins[0] || 'http://localhost:5173';
+    const appOrigin = resolveAppOrigin(req.headers.get('Origin'));
     const inviteUrl = `${appOrigin}/invite/${rawToken}`;
 
     let emailDelivered = false;
+    let emailError: string | null = null;
     if (Deno.env.get('RESEND_API_KEY')?.trim()) {
       const emailResult = await sendResendEmail({
         to: [email],
@@ -126,31 +212,41 @@ Deno.serve(async (req: Request) => {
 
       if (emailResult.delivered) {
         emailDelivered = true;
+      } else {
+        emailError = emailResult.error ?? 'Échec envoi email Resend.';
       }
+    } else {
+      emailError = 'RESEND_API_KEY non configurée.';
     }
 
-    await admin.from('audit_logs').insert({
+    const { error: auditErr } = await admin.from('audit_logs').insert({
       actor_id: actor.id,
       action: 'team_invitation.created',
       entity_type: 'team_invitations',
       entity_id: invitation.id,
       metadata: { role, permissions, email_delivered: emailDelivered },
     });
+    if (auditErr) {
+      console.error('Failed to log team_invitation.created:', auditErr.message);
+    }
 
     return jsonResponse(
       {
         invitationId: invitation.id,
         expiresAt: invitation.expires_at,
         emailDelivered,
+        emailError,
         inviteUrl,
       },
       201,
       corsHeaders,
     );
   } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'Erreur interne du serveur.';
-    return jsonResponse({ error: message }, 500, corsHeaders);
+    console.error('invite-team error:', err);
+    return jsonResponse(
+      { error: 'Erreur interne du serveur.' },
+      500,
+      corsHeaders,
+    );
   }
 });
-

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -47,6 +47,12 @@ export function ClientAlbumDetailPage() {
   }>({ active: false, done: 0, total: 0 });
   const zipAbortRef = useRef<AbortController | null>(null);
 
+  useEffect(() => {
+    return () => {
+      zipAbortRef.current?.abort();
+    };
+  }, []);
+
   const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['client-album-detail', albumId],
     queryFn: () => fetchClientAlbumDetail(albumId),
@@ -78,6 +84,12 @@ export function ClientAlbumDetailPage() {
       ),
     [favoritesList, user?.id],
   );
+
+  const coupleFavoriteCount = useMemo(() => {
+    const union = new Set<string>(myFavoriteIds);
+    for (const id of partnerFavoriteIds) union.add(id);
+    return union.size;
+  }, [myFavoriteIds, partnerFavoriteIds]);
 
   const filteredMedia = useMemo(() => {
     switch (filter) {
@@ -154,7 +166,7 @@ export function ClientAlbumDetailPage() {
     setZipProgress({ active: true, done: 0, total: mediaList.length });
 
     try {
-      await downloadAlbumAsZip({
+      const zipResult = await downloadAlbumAsZip({
         albumTitle: data.album.title,
         mediaItems: mediaList,
         signal: controller.signal,
@@ -162,9 +174,12 @@ export function ClientAlbumDetailPage() {
           setZipProgress({ active: true, done, total }),
       });
       notify({
-        tone: 'success',
+        tone: zipResult.skipped > 0 ? 'info' : 'success',
         title: t.client.downloadZip,
-        description: `${mediaList.length}`,
+        description:
+          zipResult.skipped > 0
+            ? `${zipResult.completed} / ${mediaList.length} fichier(s) inclus (${zipResult.skipped} ignoré(s)).`
+            : `${zipResult.completed} / ${mediaList.length}`,
       });
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
@@ -259,7 +274,10 @@ export function ClientAlbumDetailPage() {
                 label: `${t.client.filterVideos} (${mediaList.filter((m) => m.media_type === 'video').length})`,
               },
               { id: 'my_favorites', label: `${t.client.filterMyFavs} (${myFavoriteIds.size})` },
-              { id: 'couple_favorites', label: t.client.filterCoupleFavs },
+              {
+                id: 'couple_favorites',
+                label: `${t.client.filterCoupleFavs} (${coupleFavoriteCount})`,
+              },
             ] as const
           ).map((tab) => (
             <button
@@ -319,6 +337,7 @@ export function ClientAlbumDetailPage() {
                     mediaType={media.media_type}
                     durationSeconds={media.duration_seconds}
                     isLoading={thumbUrlsQuery.isLoading}
+                    onImageError={() => void thumbUrlsQuery.refetch()}
                   />
                 </button>
 

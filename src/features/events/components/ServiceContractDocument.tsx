@@ -38,9 +38,11 @@ function formatDzdValue(raw: string): string | null {
 export function ServiceContractDocument({
   data,
   clientSignature,
+  printable = true,
 }: {
   data: ServiceContractData;
   clientSignature?: { name: string; signedAt: string } | null;
+  printable?: boolean;
 }) {
   const totalNum = Number(data.totalAmountDzd);
   const depositNum = Number(data.depositAmountDzd);
@@ -53,7 +55,7 @@ export function ServiceContractDocument({
 
   return (
     <article
-      id="photostar-printable-contract"
+      id={printable ? 'photostar-printable-contract' : undefined}
       dir="ltr"
       className="relative mx-auto w-full max-w-[820px] overflow-x-hidden rounded-sm border border-border-light bg-[#FDFBF7] p-4 text-obsidian shadow-editorial sm:p-10 print:max-w-none print:overflow-visible print:rounded-none print:border-0 print:bg-white print:p-2 print:shadow-none"
     >

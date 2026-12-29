@@ -70,8 +70,8 @@ export function AcceptInvitationPage() {
       await refreshAccountContext();
       notify({
         tone: 'success',
-        title: t.auth.inviteAcceptedTitle,
-        description: t.auth.inviteAcceptedDesc,
+        title: t.auth.inviteAcceptSuccessTitle,
+        description: t.auth.inviteAcceptSuccessDesc,
       });
       navigate(result.redirectTo, { replace: true });
     } catch (err) {
@@ -97,8 +97,8 @@ export function AcceptInvitationPage() {
 
       notify({
         tone: 'success',
-        title: t.auth.inviteAcceptedTitle,
-        description: t.auth.inviteAcceptedDesc,
+        title: t.auth.inviteAcceptSuccessTitle,
+        description: t.auth.inviteAcceptSuccessDesc,
       });
 
       if (result.requiresSignIn) {

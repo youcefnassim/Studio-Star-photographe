@@ -1,5 +1,9 @@
 import { requireSupabaseClient } from '@/lib/supabase/client';
-import { normalizeServiceError, ServiceError } from '@/services/supabaseService';
+import {
+  normalizeEdgeFunctionError,
+  normalizeServiceError,
+  ServiceError,
+} from '@/services/supabaseService';
 import type { Database } from '@/types/database.types';
 import type { NotificationType } from '@/types/domain.types';
 
@@ -45,11 +49,12 @@ export async function sendTargetedNotification(params: {
   body: string;
   actionUrl?: string;
   sendEmail: boolean;
-}): Promise<{ notificationId: string; emailDelivered: boolean }> {
+}): Promise<{ notificationId: string; emailDelivered: boolean; emailError?: string | null }> {
   const supabase = requireSupabaseClient();
   const { data, error } = await supabase.functions.invoke<{
     notificationId: string;
     emailDelivered: boolean;
+    emailError?: string | null;
   }>('send-notification', {
     body: {
       recipientId: params.recipientId,
@@ -62,7 +67,7 @@ export async function sendTargetedNotification(params: {
   });
 
   if (error) {
-    throw normalizeServiceError(
+    throw await normalizeEdgeFunctionError(
       error,
       "Impossible d'envoyer la notification.",
     );

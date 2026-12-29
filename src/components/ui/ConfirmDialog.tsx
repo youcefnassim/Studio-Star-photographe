@@ -26,7 +26,13 @@ export function ConfirmDialog({
   isLoading = false,
 }: ConfirmDialogProps) {
   return (
-    <Modal open={open} onClose={onClose} title={title} size="md">
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={title}
+      size="md"
+      disableClose={isLoading}
+    >
       <div className="space-y-5">
         <div className="flex items-start gap-3 rounded-sm border border-border-light bg-ivory p-4">
           <AlertTriangle

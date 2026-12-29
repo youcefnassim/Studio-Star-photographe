@@ -211,6 +211,21 @@ export async function fetchEventDetail(
   if (eventRes.error) {
     throw normalizeServiceError(eventRes.error, 'Événement introuvable.');
   }
+  if (assignmentsRes.error) {
+    throw normalizeServiceError(assignmentsRes.error, 'Impossible de charger les assignations.');
+  }
+  if (albumsRes.error) {
+    throw normalizeServiceError(albumsRes.error, 'Impossible de charger les albums.');
+  }
+  if (paymentsRes.error) {
+    throw normalizeServiceError(paymentsRes.error, 'Impossible de charger les paiements.');
+  }
+  if (summaryRes.error) {
+    throw normalizeServiceError(summaryRes.error, 'Impossible de charger le résumé financier.');
+  }
+  if (auditRes.error) {
+    throw normalizeServiceError(auditRes.error, "Impossible de charger l'historique.");
+  }
 
   const event = eventRes.data;
 
@@ -220,6 +235,10 @@ export async function fetchEventDetail(
     .eq('id', event.client_id)
     .maybeSingle();
 
+  if (clientRes.error) {
+    throw normalizeServiceError(clientRes.error, 'Impossible de charger le dossier client.');
+  }
+
   const assignments = assignmentsRes.data ?? [];
   const memberIds = assignments.map((a) => a.member_id);
 
@@ -227,6 +246,10 @@ export async function fetchEventDetail(
     memberIds.length > 0
       ? await supabase.from('studio_members').select('*').in('id', memberIds)
       : { data: [], error: null };
+
+  if (membersRes.error) {
+    throw normalizeServiceError(membersRes.error, "Impossible de charger l'équipe assignée.");
+  }
 
   const memberList = membersRes.data ?? [];
   const profileIds = memberList.map((m) => m.profile_id);
@@ -237,6 +260,10 @@ export async function fetchEventDetail(
           .select('id, full_name, email')
           .in('id', profileIds)
       : { data: [], error: null };
+
+  if (profilesRes.error) {
+    throw normalizeServiceError(profilesRes.error, 'Impossible de charger les profils assignés.');
+  }
 
   const memberMap = new Map(memberList.map((m) => [m.id, m]));
   const profileMap = new Map((profilesRes.data ?? []).map((p) => [p.id, p]));
@@ -260,16 +287,22 @@ export async function fetchEventDetail(
     assignments: enrichedAssignments,
     albums: albumsRes.data ?? [],
     payments: paymentsRes.data ?? [],
-    financialSummary: summaryRow
-      ? {
-          agreed_price: Number(summaryRow.agreed_price),
-          total_paid: Number(summaryRow.total_paid),
-          remaining_balance: Number(summaryRow.remaining_balance),
-        }
+    financialSummary: canPayments
+      ? summaryRow
+        ? {
+            agreed_price: Number(summaryRow.agreed_price),
+            total_paid: Number(summaryRow.total_paid),
+            remaining_balance: Number(summaryRow.remaining_balance),
+          }
+        : {
+            agreed_price: Number(event.agreed_price),
+            total_paid: 0,
+            remaining_balance: Number(event.agreed_price),
+          }
       : {
-          agreed_price: Number(event.agreed_price),
+          agreed_price: 0,
           total_paid: 0,
-          remaining_balance: Number(event.agreed_price),
+          remaining_balance: 0,
         },
     history: auditRes.data ?? [],
   };

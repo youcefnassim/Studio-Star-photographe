@@ -33,7 +33,7 @@ import {
   deleteMediaPermanently,
   fetchAlbumMediaList,
   fetchSingleSignedMediaUrl,
-  swapMediaOrder,
+  reorderAlbumMedia,
   updateMediaMetadata,
   type MediaRow,
 } from '@/features/media/services/mediaService';
@@ -67,6 +67,7 @@ export function AdminMediaPage() {
   const [previewMedia, setPreviewMedia] = useState<MediaRow | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
+  const previewRequestIdRef = useRef(0);
   const [deleteTarget, setDeleteTarget] = useState<MediaRow | null>(null);
 
   const albumsQuery = useQuery({
@@ -92,9 +93,9 @@ export function AdminMediaPage() {
   const thumbUrlsQuery = useSignedMediaUrls(mediaIds, 'thumbnail');
 
   const { items: queueItems, enqueueFiles, cancelItem, retryItem, clearFinished } =
-    useMediaUploadQueue(() => {
+    useMediaUploadQueue((completedAlbumId) => {
       queryClient.invalidateQueries({
-        queryKey: ['admin-album-media', selectedAlbumId],
+        queryKey: ['admin-album-media', completedAlbumId],
       });
       queryClient.invalidateQueries({ queryKey: ['admin-albums'] });
     });
@@ -110,6 +111,13 @@ export function AdminMediaPage() {
         description: "Ce média illustre désormais la couverture de l'album.",
       });
     },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Impossible de définir la couverture',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
   });
 
   const archiveMutation = useMutation({
@@ -121,19 +129,28 @@ export function AdminMediaPage() {
       });
       notify({ tone: 'info', title: 'Statut du média mis à jour' });
     },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Mise à jour impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
+    },
   });
 
   const reorderMutation = useMutation({
-    mutationFn: ({
-      first,
-      second,
-    }: {
-      first: { id: string; sort_order: number };
-      second: { id: string; sort_order: number };
-    }) => swapMediaOrder(first, second),
+    mutationFn: (orderedIds: string[]) =>
+      reorderAlbumMedia(selectedAlbumId, orderedIds),
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ['admin-album-media', selectedAlbumId],
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Réordonnancement impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
       });
     },
   });
@@ -183,6 +200,8 @@ export function AdminMediaPage() {
   };
 
   const openPreview = async (media: MediaRow) => {
+    const requestId = previewRequestIdRef.current + 1;
+    previewRequestIdRef.current = requestId;
     setPreviewMedia(media);
     setPreviewUrl(null);
     setPreviewLoading(true);
@@ -191,16 +210,28 @@ export function AdminMediaPage() {
         mediaId: media.id,
         variant: media.media_type === 'video' ? 'original' : 'preview',
       });
+      if (previewRequestIdRef.current !== requestId) return;
       setPreviewUrl(url);
     } catch (err) {
+      if (previewRequestIdRef.current !== requestId) return;
       notify({
         tone: 'error',
         title: 'Aperçu impossible',
         description: err instanceof Error ? err.message : 'Erreur R2.',
       });
     } finally {
-      setPreviewLoading(false);
+      if (previewRequestIdRef.current === requestId) {
+        setPreviewLoading(false);
+      }
     }
+  };
+
+  const moveMedia = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= list.length || fromIdx === toIdx) return;
+    const ids = list.map((m) => m.id);
+    const [moved] = ids.splice(fromIdx, 1);
+    ids.splice(toIdx, 0, moved);
+    reorderMutation.mutate(ids);
   };
 
   const list = mediaQuery.data ?? [];
@@ -453,8 +484,9 @@ export function AdminMediaPage() {
                           mediaType={media.media_type}
                           durationSeconds={media.duration_seconds}
                           isLoading={thumbUrlsQuery.isLoading}
+                          onImageError={() => void thumbUrlsQuery.refetch()}
                         />
-                        <div className="absolute top-2 left-2 flex gap-1.5">
+                        <div className="absolute top-2 start-2 flex gap-1.5">
                           {isCover && (
                             <Badge tone="champagne">
                               <Star className="h-3 w-3" /> Couverture
@@ -507,42 +539,22 @@ export function AdminMediaPage() {
                           <button
                             type="button"
                             aria-label="Déplacer avant"
-                            onClick={() =>
-                              reorderMutation.mutate({
-                                first: { id: media.id, sort_order: media.sort_order },
-                                second: {
-                                  id: prevMedia.id,
-                                  sort_order:
-                                    prevMedia.sort_order === media.sort_order
-                                      ? media.sort_order - 1
-                                      : prevMedia.sort_order,
-                                },
-                              })
-                            }
-                            className="rounded-sm p-1.5 text-obsidian/70 hover:bg-beige/60"
+                            disabled={reorderMutation.isPending}
+                            onClick={() => moveMedia(idx, idx - 1)}
+                            className="rounded-sm p-1.5 text-obsidian/70 hover:bg-beige/60 disabled:opacity-40"
                           >
-                            <ArrowLeft className="h-3.5 w-3.5" />
+                            <ArrowLeft className="h-3.5 w-3.5 rtl:rotate-180" />
                           </button>
                         )}
                         {nextMedia && (
                           <button
                             type="button"
                             aria-label="Déplacer après"
-                            onClick={() =>
-                              reorderMutation.mutate({
-                                first: { id: media.id, sort_order: media.sort_order },
-                                second: {
-                                  id: nextMedia.id,
-                                  sort_order:
-                                    nextMedia.sort_order === media.sort_order
-                                      ? media.sort_order + 1
-                                      : nextMedia.sort_order,
-                                },
-                              })
-                            }
-                            className="rounded-sm p-1.5 text-obsidian/70 hover:bg-beige/60"
+                            disabled={reorderMutation.isPending}
+                            onClick={() => moveMedia(idx, idx + 1)}
+                            className="rounded-sm p-1.5 text-obsidian/70 hover:bg-beige/60 disabled:opacity-40"
                           >
-                            <ArrowRight className="h-3.5 w-3.5" />
+                            <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
                           </button>
                         )}
                       </div>
@@ -587,8 +599,10 @@ export function AdminMediaPage() {
       <Modal
         open={Boolean(previewMedia)}
         onClose={() => {
+          previewRequestIdRef.current += 1;
           setPreviewMedia(null);
           setPreviewUrl(null);
+          setPreviewLoading(false);
         }}
         title={previewMedia?.original_filename ?? 'Aperçu'}
         size="xl"
@@ -614,7 +628,7 @@ export function AdminMediaPage() {
           </div>
         ) : (
           <div className="flex items-center justify-center py-10 text-sm text-stone-gray">
-            <Film className="mr-2 h-4 w-4" /> Aperçu indisponible.
+            <Film className="me-2 h-4 w-4" /> Aperçu indisponible.
           </div>
         )}
       </Modal>
