@@ -6,6 +6,7 @@ import { PwaInstallBanner } from '@/components/ui/PwaInstallBanner';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { SiteThemeProvider } from '@/features/theme/SiteThemeProvider';
 import { I18nProvider } from '@/i18n/I18nProvider';
+import { Analytics } from '@vercel/analytics/react';
 
 export function App() {
   return (
@@ -17,6 +18,7 @@ export function App() {
               <AuthProvider>
                 <AppRouter />
                 <PwaInstallBanner />
+                <Analytics />
               </AuthProvider>
             </ToastProvider>
           </SiteThemeProvider>
