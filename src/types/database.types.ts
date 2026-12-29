@@ -896,8 +896,16 @@ export interface Database {
           upcoming_events_count: number;
           completed_events_count: number;
           published_albums_count: number;
+          expected_revenue: number;
           collected_revenue: number;
           remaining_balance: number;
+          overpaid_amount: number;
+          payment_progress_pct: number;
+          unassigned_events_count: number;
+          draft_albums_count: number;
+          failed_media_count: number;
+          pending_client_invitations_count: number;
+          pending_team_invitations_count: number;
         }>;
       };
       reorder_album_media: {

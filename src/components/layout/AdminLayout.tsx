@@ -14,6 +14,8 @@ import {
   LogOut,
   Menu,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   ShieldCheck,
   Users,
@@ -25,6 +27,7 @@ import { Badge } from '@/components/ui/Badge';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { Button } from '@/components/ui/Button';
 import { LanguageSwitcher } from '@/components/ui/LanguageSwitcher';
+import { AdminGlobalSearch } from '@/features/admin/components/AdminGlobalSearch';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
 import {
@@ -42,7 +45,7 @@ interface AdminNavItem {
 
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
   const { profile, studioRole, studioPermissions, signOut } = useAuth();
   const { t } = useI18n();
 
@@ -129,93 +132,125 @@ export function AdminLayout() {
       hasStudioPermission(studioRole, item.permission, studioPermissions),
   );
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col bg-obsidian text-ivory">
+  const renderSidebarContent = (collapsed: boolean, isMobile = false) => (
+    <div className="flex h-full flex-col bg-charcoal text-ivory">
       {/* Filet doré supérieur assorti à la navbar publique */}
       <div
         aria-hidden="true"
         className="h-px w-full shrink-0 bg-gradient-to-r from-transparent via-champagne/70 to-transparent"
       />
 
-      <div className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-champagne/15 px-4">
+      <div
+        className={cn(
+          'flex h-16 shrink-0 items-center border-b border-champagne/15',
+          collapsed ? 'justify-center px-2' : 'justify-between gap-2 px-4',
+        )}
+      >
         <Link
           to={ROUTES.ADMIN_DASHBOARD}
           onClick={() => setSidebarOpen(false)}
-          className="min-w-0 flex-1 transition-opacity hover:opacity-90"
+          className={cn(
+            'transition-opacity hover:opacity-90',
+            collapsed ? 'flex justify-center' : 'min-w-0 flex-1',
+          )}
+          title={t.brand.name}
         >
-          <BrandLogo tone="light" compact />
+          {collapsed ? (
+            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-champagne/60 bg-black p-0.5">
+              <img
+                src={photostarLogo}
+                alt={t.brand.name}
+                className="h-full w-full rounded-full object-cover"
+              />
+            </span>
+          ) : (
+            <BrandLogo tone="light" compact />
+          )}
         </Link>
-        <button
-          type="button"
-          aria-label={t.nav.closeMenu}
-          title={t.nav.closeMenu}
-          onClick={() => setSidebarOpen(false)}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-champagne/25 bg-charcoal/70 text-beige/80 transition-colors hover:border-champagne hover:bg-champagne/15 hover:text-champagne-soft lg:hidden cursor-pointer"
-        >
-          <X className="h-4 w-4" />
-        </button>
-        <button
-          type="button"
-          aria-label={t.nav.closeMenu}
-          title={t.nav.closeMenu}
-          onClick={() => setDesktopSidebarOpen(false)}
-          className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full border border-champagne/25 bg-charcoal/70 text-beige/80 transition-colors hover:border-champagne hover:bg-champagne/15 hover:text-champagne-soft lg:inline-flex cursor-pointer"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      </div>
 
-      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border-dark px-4 py-3">
-        <p className="truncate text-sm font-medium text-ivory">
-          {profile?.full_name || profile?.email || ''}
-        </p>
-        {studioRole && (
-          <Badge tone="champagne" className="shrink-0 text-[10px]">
-            {t.statuses.studioRole[studioRole]}
-          </Badge>
+        {isMobile && (
+          <button
+            type="button"
+            aria-label={t.nav.closeMenu}
+            title={t.nav.closeMenu}
+            onClick={() => setSidebarOpen(false)}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-champagne/25 bg-obsidian/70 text-beige/80 transition-colors hover:border-champagne hover:bg-champagne/15 hover:text-champagne-soft cursor-pointer"
+          >
+            <X className="h-4 w-4" />
+          </button>
         )}
       </div>
 
+      {!collapsed && (
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border-dark bg-obsidian/35 px-4 py-3">
+          <p className="truncate text-sm font-medium text-ivory">
+            {profile?.full_name || profile?.email || ''}
+          </p>
+          {studioRole && (
+            <Badge tone="champagne" className="shrink-0 text-[10px]">
+              {t.statuses.studioRole[studioRole]}
+            </Badge>
+          )}
+        </div>
+      )}
+
       <nav
         aria-label={t.adminNav.consoleLabel}
-        className="luxury-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3"
+        className="luxury-scrollbar min-h-0 flex-1 space-y-1 overflow-y-auto px-2.5 py-3"
       >
         {visibleItems.map(({ label, to, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
+            title={collapsed ? label : undefined}
+            aria-label={label}
             onClick={() => setSidebarOpen(false)}
             className={({ isActive }) =>
               cn(
-                'group flex items-center gap-3 rounded-md px-3 py-2.5 text-[11px] font-medium tracking-[0.08em] uppercase transition-all duration-150',
+                'group flex items-center rounded-md py-2.5 text-[11px] font-medium tracking-[0.08em] uppercase transition-all duration-150',
+                collapsed ? 'justify-center px-2' : 'gap-3 px-3',
                 isActive
-                  ? 'border-s-2 border-champagne bg-gradient-to-r from-champagne/18 to-charcoal/40 text-champagne-soft rtl:bg-gradient-to-l'
-                  : 'border-s-2 border-transparent text-beige/75 hover:bg-charcoal/75 hover:text-ivory',
+                  ? 'border-s-2 border-champagne bg-gradient-to-r from-champagne/20 to-obsidian/40 text-champagne-soft rtl:bg-gradient-to-l'
+                  : 'border-s-2 border-transparent text-beige/75 hover:bg-obsidian/55 hover:text-ivory',
               )
             }
           >
             <Icon className="h-4 w-4 shrink-0 transition-colors group-hover:text-champagne" />
-            <span className="truncate">{label}</span>
+            {!collapsed && <span className="truncate">{label}</span>}
           </NavLink>
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-border-dark bg-obsidian/95 p-3">
-        <Link
-          to={ROUTES.HOME}
-          className="mb-2 block rounded-full border border-border-dark px-3 py-1.5 text-center text-[11px] font-medium tracking-[0.1em] uppercase text-beige/75 transition-colors hover:border-champagne/40 hover:bg-charcoal hover:text-champagne-soft"
-        >
-          {t.nav.publicSite}
-        </Link>
-        <Button
-          variant="outline-light"
-          size="sm"
-          className="w-full rounded-full"
-          leftIcon={<LogOut className="h-3.5 w-3.5 rtl:rotate-180" />}
-          onClick={() => void signOut()}
-        >
-          {t.common.signOut}
-        </Button>
+      <div className="shrink-0 border-t border-border-dark bg-obsidian/65 p-2.5">
+        {!collapsed && (
+          <Link
+            to={ROUTES.HOME}
+            className="mb-2 block rounded-full border border-border-dark px-3 py-1.5 text-center text-[11px] font-medium tracking-[0.1em] uppercase text-beige/75 transition-colors hover:border-champagne/40 hover:bg-charcoal hover:text-champagne-soft"
+          >
+            {t.nav.publicSite}
+          </Link>
+        )}
+        {collapsed ? (
+          <button
+            type="button"
+            title={t.common.signOut}
+            aria-label={t.common.signOut}
+            onClick={() => void signOut()}
+            className="flex h-9 w-full items-center justify-center rounded-full border border-border-dark text-beige/80 transition-colors hover:border-champagne/50 hover:text-champagne-soft cursor-pointer"
+          >
+            <LogOut className="h-4 w-4 rtl:rotate-180" />
+          </button>
+        ) : (
+          <Button
+            variant="outline-light"
+            size="sm"
+            className="w-full rounded-full"
+            leftIcon={<LogOut className="h-3.5 w-3.5 rtl:rotate-180" />}
+            onClick={() => void signOut()}
+          >
+            {t.common.signOut}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -224,11 +259,11 @@ export function AdminLayout() {
     <div className="flex min-h-screen overflow-x-clip bg-ivory text-obsidian lg:h-screen lg:overflow-hidden">
       <aside
         className={cn(
-          'hidden h-full shrink-0 overflow-hidden border-border-dark bg-obsidian transition-all duration-300 ease-out lg:block',
-          desktopSidebarOpen ? 'w-72 border-e' : 'w-0 border-e-0',
+          'hidden h-full shrink-0 overflow-hidden border-e border-border-dark bg-charcoal transition-all duration-300 ease-out lg:block',
+          desktopCollapsed ? 'w-[4.5rem]' : 'w-68',
         )}
       >
-        <div className="h-full w-72">{sidebarContent}</div>
+        {renderSidebarContent(desktopCollapsed, false)}
       </aside>
 
       {sidebarOpen && (
@@ -238,14 +273,14 @@ export function AdminLayout() {
             onClick={() => setSidebarOpen(false)}
           />
           <aside className="relative z-10 w-72 max-w-[85vw] shadow-dark">
-            {sidebarContent}
+            {renderSidebarContent(false, true)}
           </aside>
         </div>
       )}
 
       <div className="flex min-w-0 flex-1 flex-col lg:h-full lg:overflow-y-auto">
         <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border-light bg-white/95 px-3 backdrop-blur-md sm:h-16 sm:gap-3 sm:px-6 lg:px-8">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+          <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
             <button
               type="button"
               aria-label={t.nav.openMenu}
@@ -254,20 +289,30 @@ export function AdminLayout() {
             >
               <Menu className="h-4 w-4" />
             </button>
-            {!desktopSidebarOpen && (
-              <button
-                type="button"
-                aria-label={t.nav.openMenu}
-                title={t.nav.openMenu}
-                onClick={() => setDesktopSidebarOpen(true)}
-                className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-champagne/40 bg-ivory text-obsidian transition-colors hover:border-champagne hover:bg-champagne/10 lg:inline-flex cursor-pointer"
-              >
-                <Menu className="h-4 w-4" />
-              </button>
-            )}
+            <button
+              type="button"
+              aria-label={
+                desktopCollapsed
+                  ? t.adminDashboard.expandSidebar
+                  : t.adminDashboard.collapseSidebar
+              }
+              title={
+                desktopCollapsed
+                  ? t.adminDashboard.expandSidebar
+                  : t.adminDashboard.collapseSidebar
+              }
+              onClick={() => setDesktopCollapsed((prev) => !prev)}
+              className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border-light bg-ivory/70 text-obsidian transition-colors hover:border-champagne hover:bg-champagne/10 hover:text-champagne-deep lg:inline-flex cursor-pointer"
+            >
+              {desktopCollapsed ? (
+                <PanelLeftOpen className="h-4 w-4 rtl:rotate-180" />
+              ) : (
+                <PanelLeftClose className="h-4 w-4 rtl:rotate-180" />
+              )}
+            </button>
             <Link
               to={ROUTES.ADMIN_DASHBOARD}
-              className="flex min-w-0 items-center gap-2 transition-opacity hover:opacity-85"
+              className="flex min-w-0 items-center gap-2 transition-opacity hover:opacity-85 lg:hidden"
             >
               <span
                 aria-hidden="true"
@@ -279,12 +324,17 @@ export function AdminLayout() {
                   className="h-full w-full rounded-full object-cover"
                 />
               </span>
-              <span className="truncate text-[11px] font-medium tracking-[0.1em] uppercase text-stone-gray sm:text-xs sm:tracking-[0.14em]">
+              <span className="hidden truncate text-[11px] font-medium tracking-[0.1em] uppercase text-stone-gray sm:inline">
                 {t.adminNav.consoleLabel}
               </span>
             </Link>
+            <span className="hidden truncate text-xs font-medium tracking-[0.14em] uppercase text-stone-gray xl:inline">
+              {t.adminNav.consoleLabel}
+            </span>
           </div>
-          <div className="flex shrink-0 items-center gap-2.5">
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <AdminGlobalSearch />
             <LanguageSwitcher tone="dark" />
             <Badge tone="ivory" className="hidden sm:inline-flex">
               {studioRole ? t.statuses.studioRole[studioRole] : 'Studio'}
@@ -300,7 +350,7 @@ export function AdminLayout() {
             <img
               src={photostarLogo}
               alt=""
-              className="h-72 w-72 rounded-full object-cover opacity-[0.045] select-none sm:h-96 sm:w-96"
+              className="h-72 w-72 rounded-full object-cover opacity-[0.04] select-none sm:h-96 sm:w-96"
             />
           </div>
           <div className="relative">
