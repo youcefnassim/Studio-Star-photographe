@@ -4,7 +4,11 @@ import {
   createSupabaseAdminClient,
   getAuthenticatedUser,
 } from '../_shared/supabaseAdmin.ts';
-import { isStrongPassword, isValidPhone } from '../_shared/validation.ts';
+import {
+  checkLeakedPassword,
+  isStrongPassword,
+  isValidPhone,
+} from '../_shared/validation.ts';
 
 interface RequestBody {
   action?: 'inspect' | 'accept_authenticated' | 'activate_and_accept';
@@ -217,6 +221,18 @@ Deno.serve(async (req: Request) => {
           {
             error:
               'Mot de passe robuste requis (10 à 128 caractères avec majuscule, minuscule et chiffre).',
+          },
+          400,
+          corsHeaders,
+        );
+      }
+
+      const hibpResult = await checkLeakedPassword(body.password);
+      if (hibpResult.breached) {
+        return jsonResponse(
+          {
+            error:
+              'Ce mot de passe apparaît dans une fuite de données connue (HaveIBeenPwned). Veuillez en choisir un autre plus unique.',
           },
           400,
           corsHeaders,

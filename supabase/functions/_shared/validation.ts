@@ -52,6 +52,66 @@ export function isStrongPassword(value: unknown): value is string {
   );
 }
 
+/**
+ * Vérifie gratuitement si un mot de passe apparaît dans des fuites connues
+ * via l'API HaveIBeenPwned k-anonymity (seuls les 5 premiers caractères du SHA-1 sont envoyés).
+ * Fail-open en cas de panne ou timeout réseau afin de ne pas bloquer l'utilisateur.
+ */
+export async function checkLeakedPassword(
+  password: string,
+): Promise<{ breached: boolean; checked: boolean; count: number }> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 4000);
+  try {
+    const encoded = new TextEncoder().encode(password);
+    const digest = await crypto.subtle.digest('SHA-1', encoded);
+    const hex = Array.from(new Uint8Array(digest))
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase();
+
+    const prefix = hex.slice(0, 5);
+    const suffix = hex.slice(5);
+
+    const response = await fetch(
+      `https://api.pwnedpasswords.com/range/${prefix}`,
+      {
+        method: 'GET',
+        headers: {
+          'Add-Padding': 'true',
+          'User-Agent': 'Studio-Photostar-Auth-Check/1.0',
+        },
+        signal: controller.signal,
+      },
+    );
+
+    if (!response.ok) {
+      return { breached: false, checked: false, count: 0 };
+    }
+
+    const text = await response.text();
+    for (const line of text.split(/\r?\n/)) {
+      const [candidateSuffix, rawCount] = line.split(':');
+      if (candidateSuffix?.trim().toUpperCase() === suffix) {
+        const count = Number.parseInt(rawCount?.trim() ?? '0', 10);
+        if (Number.isFinite(count) && count > 0) {
+          return { breached: true, checked: true, count };
+        }
+      }
+    }
+
+    return { breached: false, checked: true, count: 0 };
+  } catch (err) {
+    console.warn(
+      'HIBP leaked password check skipped:',
+      err instanceof Error ? err.message : 'network error',
+    );
+    return { breached: false, checked: false, count: 0 };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 export function normalizeAlgerianWhatsAppNumber(
   rawPhone: string | null | undefined,
 ): string | null {

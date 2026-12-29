@@ -1,5 +1,6 @@
 import { env, isSupabaseConfigured } from '@/lib/env';
 import { getSupabaseClient, requireSupabaseClient } from '@/lib/supabase/client';
+import { checkLeakedPasswordClient } from '@/features/auth/utils/leakedPassword';
 import {
   clearLoginAttempts,
   getLoginThrottleState,
@@ -90,6 +91,14 @@ export async function requestPasswordReset(email: string): Promise<void> {
 export async function updateAuthenticatedUserPassword(
   newPassword: string,
 ): Promise<void> {
+  const hibpResult = await checkLeakedPasswordClient(newPassword);
+  if (hibpResult.breached) {
+    throw new ServiceError(
+      'Ce mot de passe apparaît dans une fuite de données connue (HaveIBeenPwned). Veuillez en choisir un autre plus unique.',
+      'LEAKED_PASSWORD',
+    );
+  }
+
   const supabase = requireSupabaseClient();
   const { error } = await supabase.auth.updateUser({ password: newPassword });
 
