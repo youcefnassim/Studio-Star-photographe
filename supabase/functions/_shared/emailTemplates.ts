@@ -98,6 +98,9 @@ export async function sendResendEmail(params: {
 
     if (!response.ok) {
       const errText = await response.text();
+      console.error(
+        `sendResendEmail failed (HTTP ${response.status}, from=${emailFrom}): ${errText}`,
+      );
       return {
         delivered: false,
         error: `Resend HTTP ${response.status} : ${errText}`,
@@ -106,9 +109,12 @@ export async function sendResendEmail(params: {
 
     return { delivered: true };
   } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'Erreur réseau Resend.';
+    console.error(`sendResendEmail network error (from=${emailFrom}): ${message}`);
     return {
       delivered: false,
-      error: err instanceof Error ? err.message : 'Erreur réseau Resend.',
+      error: message,
     };
   }
 }

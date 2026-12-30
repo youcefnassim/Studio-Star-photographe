@@ -196,7 +196,12 @@ export function AdminTeamPage() {
   const [invitePermissions, setInvitePermissions] = useState<StudioPermission[]>(
     () => getDefaultPermissionsForRole('photographer'),
   );
-  const [latestInviteUrl, setLatestInviteUrl] = useState<string | null>(null);
+  const [latestInvite, setLatestInvite] = useState<{
+    email: string;
+    inviteUrl: string | null;
+    emailDelivered: boolean;
+    emailError: string | null;
+  } | null>(null);
   const [copiedInviteUrl, setCopiedInviteUrl] = useState(false);
 
   const [editingMember, setEditingMember] =
@@ -231,20 +236,28 @@ export function AdminTeamPage() {
 
   const inviteMutation = useMutation({
     mutationFn: inviteStudioTeamMember,
-    onSuccess: (res) => {
+    onSuccess: (res, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin-team-invitations'] });
       setInviteOpen(false);
       setInviteEmail('');
       setInviteRole('photographer');
       setInvitePermissions(getDefaultPermissionsForRole('photographer'));
-      setLatestInviteUrl(res.inviteUrl ?? null);
+      setLatestInvite({
+        email: variables.email.trim().toLowerCase(),
+        inviteUrl: res.inviteUrl ?? null,
+        emailDelivered: res.emailDelivered,
+        emailError: res.emailError ?? null,
+      });
       setCopiedInviteUrl(false);
       notify({
-        tone: 'success',
-        title: 'Invitation créée avec accès limités',
+        tone: res.emailDelivered ? 'success' : 'info',
+        title: res.emailDelivered
+          ? 'Invitation créée & email expédié'
+          : 'Invitation créée — email non délivré',
         description: res.emailDelivered
           ? 'Email expédié et lien d’activation disponible ci-dessous.'
-          : 'Lien d’invitation prêt à être copié et envoyé à votre collaborateur.',
+          : (res.emailError ??
+            'Vérifiez Resend (RESEND_API_KEY / EMAIL_FROM) ou copiez le lien ci-dessous.'),
       });
     },
     onError: (err) => {
@@ -447,48 +460,76 @@ export function AdminTeamPage() {
       )}
 
       {/* Lien d'invitation fraîchement créé */}
-      {latestInviteUrl && (
-        <div className="flex flex-col justify-between gap-3 rounded-md border border-champagne/50 bg-champagne/10 p-4 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold tracking-[0.12em] uppercase text-champagne-deep">
-              Lien d’activation prêt à partager
-            </p>
-            <p className="mt-1 truncate font-mono text-xs text-obsidian" dir="ltr">
-              {latestInviteUrl}
-            </p>
+      {latestInvite && (
+        <div
+          className={`flex flex-col justify-between gap-3 rounded-md border p-4 sm:flex-row sm:items-center ${
+            latestInvite.emailDelivered
+              ? 'border-champagne/50 bg-champagne/10'
+              : 'border-warning/40 bg-warning/5'
+          }`}
+        >
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs font-semibold tracking-[0.12em] uppercase text-champagne-deep">
+                Lien d’activation prêt à partager ({latestInvite.email})
+              </p>
+              <Badge tone={latestInvite.emailDelivered ? 'success' : 'warning'}>
+                {latestInvite.emailDelivered
+                  ? 'Email envoyé'
+                  : 'Email non délivré'}
+              </Badge>
+            </div>
+            {!latestInvite.emailDelivered && latestInvite.emailError && (
+              <p className="break-words text-xs text-warning">
+                {latestInvite.emailError}
+              </p>
+            )}
+            {latestInvite.inviteUrl && (
+              <p
+                className="truncate font-mono text-xs text-obsidian"
+                dir="ltr"
+              >
+                {latestInvite.inviteUrl}
+              </p>
+            )}
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="champagne"
-              leftIcon={
-                copiedInviteUrl ? (
-                  <Check className="h-3.5 w-3.5" />
-                ) : (
-                  <Copy className="h-3.5 w-3.5" />
-                )
-              }
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(latestInviteUrl);
-                  setCopiedInviteUrl(true);
-                } catch {
-                  notify({
-                    tone: 'error',
-                    title: 'Copie impossible',
-                    description: 'Sélectionnez et copiez le lien manuellement.',
-                  });
+            {latestInvite.inviteUrl && (
+              <Button
+                type="button"
+                size="sm"
+                variant="champagne"
+                leftIcon={
+                  copiedInviteUrl ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <Copy className="h-3.5 w-3.5" />
+                  )
                 }
-              }}
-            >
-              {copiedInviteUrl ? 'Copié' : 'Copier le lien'}
-            </Button>
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(
+                      latestInvite.inviteUrl!,
+                    );
+                    setCopiedInviteUrl(true);
+                  } catch {
+                    notify({
+                      tone: 'error',
+                      title: 'Copie impossible',
+                      description:
+                        'Sélectionnez et copiez le lien manuellement.',
+                    });
+                  }
+                }}
+              >
+                {copiedInviteUrl ? 'Copié' : 'Copier le lien'}
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              onClick={() => setLatestInviteUrl(null)}
+              onClick={() => setLatestInvite(null)}
             >
               Fermer
             </Button>
