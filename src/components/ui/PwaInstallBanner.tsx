@@ -90,6 +90,10 @@ export function PwaInstallBanner() {
   const [showGuide, setShowGuide] = useState(false);
 
   useEffect(() => {
+    if (standalone || dismissed) {
+      return;
+    }
+
     const onBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -105,7 +109,7 @@ export function PwaInstallBanner() {
       window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
       window.removeEventListener('appinstalled', onAppInstalled);
     };
-  }, []);
+  }, [standalone, dismissed]);
 
   if (standalone || dismissed) {
     return null;
