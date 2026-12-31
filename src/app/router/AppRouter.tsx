@@ -44,6 +44,11 @@ const PackagesPage = lazy(() =>
     default: m.PackagesPage,
   })),
 );
+const ShopPage = lazy(() =>
+  import('@/features/shop/pages/ShopPage').then((m) => ({
+    default: m.ShopPage,
+  })),
+);
 const ContactPage = lazy(() =>
   import('@/features/public/pages/ContactPage').then((m) => ({
     default: m.ContactPage,
@@ -195,6 +200,11 @@ const AdminPackagesPage = lazy(() =>
     default: m.AdminPackagesPage,
   })),
 );
+const AdminShopPage = lazy(() =>
+  import('@/features/shop/pages/AdminShopPage').then((m) => ({
+    default: m.AdminShopPage,
+  })),
+);
 const AdminTeamPage = lazy(() =>
   import('@/features/team/pages/AdminTeamPage').then((m) => ({
     default: m.AdminTeamPage,
@@ -242,6 +252,7 @@ export function AppRouter() {
             <Route path={ROUTES.ABOUT} element={<AboutPage />} />
             <Route path={ROUTES.SERVICES} element={<ServicesPage />} />
             <Route path={ROUTES.PACKAGES} element={<PackagesPage />} />
+            <Route path={ROUTES.SHOP} element={<ShopPage />} />
             <Route path={ROUTES.CONTACT} element={<ContactPage />} />
             <Route path={ROUTES.BOOKING} element={<BookingPage />} />
             <Route path={ROUTES.LOGIN} element={<LoginPage />} />
@@ -382,6 +393,10 @@ export function AppRouter() {
                     element={<AdminPackagesPage />}
                   />
                 </Route>
+                <Route
+                  path={ROUTES.ADMIN_SHOP}
+                  element={<AdminShopPage />}
+                />
                 <Route
                   element={<RequireStudioMember permission="team:manage" />}
                 >

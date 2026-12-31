@@ -34,6 +34,7 @@ export function PublicLayout() {
     { label: t.nav.portfolio, to: ROUTES.PORTFOLIO },
     { label: t.nav.services, to: ROUTES.SERVICES },
     { label: t.nav.packages, to: ROUTES.PACKAGES },
+    { label: t.nav.shop, to: ROUTES.SHOP },
     { label: t.nav.about, to: ROUTES.ABOUT },
     { label: t.nav.contact, to: ROUTES.CONTACT },
   ];
@@ -99,7 +100,7 @@ export function PublicLayout() {
                   to={item.to}
                   end={item.end}
                   className={cn(
-                    'relative rounded-full px-3 py-1.5 text-[11px] font-medium tracking-[0.14em] uppercase whitespace-nowrap transition-colors duration-200 xl:px-4',
+                    'relative rounded-full px-2.5 py-1.5 text-[11px] font-medium tracking-[0.12em] uppercase whitespace-nowrap transition-colors duration-200 xl:px-3.5 xl:tracking-[0.14em]',
                     active
                       ? 'text-champagne-soft'
                       : 'text-beige/75 hover:text-ivory',
@@ -232,6 +233,11 @@ export function PublicLayout() {
                 <li>
                   <Link to={ROUTES.PACKAGES} className="hover:text-champagne">
                     {t.footer.packagesLink}
+                  </Link>
+                </li>
+                <li>
+                  <Link to={ROUTES.SHOP} className="hover:text-champagne">
+                    {t.footer.shopLink}
                   </Link>
                 </li>
                 <li>

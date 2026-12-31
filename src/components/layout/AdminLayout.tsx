@@ -18,6 +18,7 @@ import {
   PanelLeftOpen,
   Settings,
   ShieldCheck,
+  ShoppingBag,
   Users,
   UserCog,
   X,
@@ -41,6 +42,7 @@ interface AdminNavItem {
   to: string;
   icon: typeof LayoutDashboard;
   permission?: StudioPermission;
+  anyPermissions?: StudioPermission[];
 }
 
 export function AdminLayout() {
@@ -100,6 +102,12 @@ export function AdminLayout() {
       permission: 'packages:manage',
     },
     {
+      label: t.adminNav.shop,
+      to: ROUTES.ADMIN_SHOP,
+      icon: ShoppingBag,
+      anyPermissions: ['packages:manage', 'bookings:read'],
+    },
+    {
       label: t.adminNav.payments,
       to: ROUTES.ADMIN_PAYMENTS,
       icon: CreditCard,
@@ -126,11 +134,17 @@ export function AdminLayout() {
     },
   ];
 
-  const visibleItems = adminNavItems.filter(
-    (item) =>
+  const visibleItems = adminNavItems.filter((item) => {
+    if (item.anyPermissions && item.anyPermissions.length > 0) {
+      return item.anyPermissions.some((perm) =>
+        hasStudioPermission(studioRole, perm, studioPermissions),
+      );
+    }
+    return (
       !item.permission ||
-      hasStudioPermission(studioRole, item.permission, studioPermissions),
-  );
+      hasStudioPermission(studioRole, item.permission, studioPermissions)
+    );
+  });
 
   const renderSidebarContent = (collapsed: boolean, isMobile = false) => (
     <div className="flex h-full flex-col bg-charcoal text-ivory">

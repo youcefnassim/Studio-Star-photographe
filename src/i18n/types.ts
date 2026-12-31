@@ -69,6 +69,7 @@ export interface Translations {
     portfolio: string;
     services: string;
     packages: string;
+    shop: string;
     about: string;
     contact: string;
     book: string;
@@ -82,6 +83,7 @@ export interface Translations {
     navigationTitle: string;
     portfolioLink: string;
     packagesLink: string;
+    shopLink: string;
     bookingLink: string;
     contactLink: string;
     contactsTitle: string;
@@ -463,6 +465,7 @@ export interface Translations {
     albums: string;
     media: string;
     packages: string;
+    shop: string;
     payments: string;
     team: string;
     notifications: string;
@@ -545,6 +548,70 @@ export interface Translations {
     invitation: Record<'pending' | 'accepted' | 'revoked' | 'expired', string>;
     relationship: Record<'primary' | 'partner' | 'family', string>;
     studioRole: Record<'owner' | 'admin' | 'manager' | 'photographer' | 'editor', string>;
+  };
+  shop: {
+    badge: string;
+    title: string;
+    description: string;
+    searchPlaceholder: string;
+    allCategories: string;
+    allConditions: string;
+    sortFeatured: string;
+    sortPriceAsc: string;
+    sortPriceDesc: string;
+    sortNewest: string;
+    featuredLabel: string;
+    inStock: string;
+    lowStock: string;
+    outOfStock: string;
+    addToCart: string;
+    addedToCart: string;
+    viewDetails: string;
+    specsTitle: string;
+    skuLabel: string;
+    quantityLabel: string;
+    whatsappInquiry: string;
+    cartTitle: string;
+    cartEmptyTitle: string;
+    cartEmptyDesc: string;
+    subtotalLabel: string;
+    checkoutTitle: string;
+    checkoutNote: string;
+    deliveryHome: string;
+    deliveryPickup: string;
+    fullNameLabel: string;
+    phoneLabel: string;
+    emailOptionalLabel: string;
+    wilayaLabel: string;
+    communeLabel: string;
+    addressLabel: string;
+    notesLabel: string;
+    submitOrder: string;
+    orderSuccessTitle: string;
+    orderRefLabel: string;
+    orderTotalLabel: string;
+    orderSuccessDesc: string;
+    sendViaWhatsapp: string;
+    continueShopping: string;
+    emptyTitle: string;
+    emptyDesc: string;
+    emptyCta: string;
+    categories: Record<
+      | 'cameras'
+      | 'lenses'
+      | 'lighting'
+      | 'tripods_gimbals'
+      | 'audio'
+      | 'storage_bags'
+      | 'drones'
+      | 'accessories',
+      string
+    >;
+    conditions: Record<'new' | 'used' | 'refurbished', string>;
+    orderStatus: Record<
+      'pending' | 'confirmed' | 'preparing' | 'shipped' | 'delivered' | 'cancelled',
+      string
+    >;
   };
 }
 

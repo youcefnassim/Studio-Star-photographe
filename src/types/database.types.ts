@@ -647,6 +647,158 @@ export interface Database {
         };
         Relationships: [];
       };
+      shop_products: {
+        Row: {
+          id: string;
+          name: string;
+          category:
+            | 'cameras'
+            | 'lenses'
+            | 'lighting'
+            | 'tripods_gimbals'
+            | 'audio'
+            | 'storage_bags'
+            | 'drones'
+            | 'accessories';
+          brand: string | null;
+          sku: string | null;
+          condition: 'new' | 'used' | 'refurbished';
+          short_description: string | null;
+          description: string | null;
+          specs: string[];
+          price: number;
+          compare_at_price: number | null;
+          stock_quantity: number;
+          image_url: string | null;
+          storage_path: string | null;
+          is_featured: boolean;
+          is_published: boolean;
+          sort_order: number;
+          created_by: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          category:
+            | 'cameras'
+            | 'lenses'
+            | 'lighting'
+            | 'tripods_gimbals'
+            | 'audio'
+            | 'storage_bags'
+            | 'drones'
+            | 'accessories';
+          brand?: string | null;
+          sku?: string | null;
+          condition?: 'new' | 'used' | 'refurbished';
+          short_description?: string | null;
+          description?: string | null;
+          specs?: string[];
+          price: number;
+          compare_at_price?: number | null;
+          stock_quantity?: number;
+          image_url?: string | null;
+          storage_path?: string | null;
+          is_featured?: boolean;
+          is_published?: boolean;
+          sort_order?: number;
+          created_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          name?: string;
+          category?:
+            | 'cameras'
+            | 'lenses'
+            | 'lighting'
+            | 'tripods_gimbals'
+            | 'audio'
+            | 'storage_bags'
+            | 'drones'
+            | 'accessories';
+          brand?: string | null;
+          sku?: string | null;
+          condition?: 'new' | 'used' | 'refurbished';
+          short_description?: string | null;
+          description?: string | null;
+          specs?: string[];
+          price?: number;
+          compare_at_price?: number | null;
+          stock_quantity?: number;
+          image_url?: string | null;
+          storage_path?: string | null;
+          is_featured?: boolean;
+          is_published?: boolean;
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      shop_orders: {
+        Row: {
+          id: string;
+          order_code: string;
+          customer_name: string;
+          customer_phone: string;
+          customer_email: string | null;
+          wilaya: string;
+          commune: string;
+          address: string | null;
+          delivery_method: 'delivery' | 'pickup';
+          notes: string | null;
+          items: Json;
+          total_amount: number;
+          status:
+            | 'pending'
+            | 'confirmed'
+            | 'preparing'
+            | 'shipped'
+            | 'delivered'
+            | 'cancelled';
+          admin_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          order_code?: string;
+          customer_name: string;
+          customer_phone: string;
+          customer_email?: string | null;
+          wilaya: string;
+          commune: string;
+          address?: string | null;
+          delivery_method?: 'delivery' | 'pickup';
+          notes?: string | null;
+          items: Json;
+          total_amount: number;
+          status?:
+            | 'pending'
+            | 'confirmed'
+            | 'preparing'
+            | 'shipped'
+            | 'delivered'
+            | 'cancelled';
+          admin_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          status?:
+            | 'pending'
+            | 'confirmed'
+            | 'preparing'
+            | 'shipped'
+            | 'delivered'
+            | 'cancelled';
+          admin_notes?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       studio_settings: {
         Row: {
           id: boolean;
