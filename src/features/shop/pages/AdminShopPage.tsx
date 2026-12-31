@@ -57,10 +57,10 @@ import { buildWhatsAppUrl } from '@/utils/whatsapp';
 interface ProductFormState {
   id: string | null;
   name: string;
-  category: ShopCategory;
+  category: '' | ShopCategory;
   brand: string;
   sku: string;
-  condition: ShopCondition;
+  condition: '' | ShopCondition;
   shortDescription: string;
   description: string;
   specsText: string;
@@ -78,17 +78,17 @@ interface ProductFormState {
 const EMPTY_FORM: ProductFormState = {
   id: null,
   name: '',
-  category: 'cameras',
+  category: '',
   brand: '',
   sku: '',
-  condition: 'new',
+  condition: '',
   shortDescription: '',
   description: '',
   specsText: '',
   price: '',
   compareAtPrice: '',
-  stockQuantity: '1',
-  sortOrder: '0',
+  stockQuantity: '',
+  sortOrder: '',
   isFeatured: false,
   isPublished: true,
   existingImageUrl: null,
@@ -199,15 +199,25 @@ export function AdminShopPage() {
 
   const saveProductMutation = useMutation({
     mutationFn: async () => {
-      const priceNum = Number(form.price);
-      const stockNum = Number(form.stockQuantity);
       if (form.name.trim().length < 2) {
         throw new Error('Le nom du produit doit contenir au moins 2 caractères.');
       }
-      if (!Number.isFinite(priceNum) || priceNum < 0) {
+      if (!form.category) {
+        throw new Error('Veuillez sélectionner une catégorie.');
+      }
+      if (!form.condition) {
+        throw new Error('Veuillez sélectionner un état.');
+      }
+      const priceNum = Number(form.price);
+      if (form.price.trim() === '' || !Number.isFinite(priceNum) || priceNum < 0) {
         throw new Error('Prix invalide.');
       }
-      if (!Number.isFinite(stockNum) || stockNum < 0) {
+      const stockNum = Number(form.stockQuantity);
+      if (
+        form.stockQuantity.trim() === '' ||
+        !Number.isFinite(stockNum) ||
+        stockNum < 0
+      ) {
         throw new Error('Stock invalide.');
       }
 
@@ -225,7 +235,9 @@ export function AdminShopPage() {
           ? Number(form.compareAtPrice)
           : null,
         stock_quantity: Math.floor(stockNum),
-        sort_order: Math.floor(Number(form.sortOrder) || 0),
+        sort_order: form.sortOrder.trim()
+          ? Math.floor(Number(form.sortOrder) || 0)
+          : 0,
         is_featured: form.isFeatured,
         is_published: form.isPublished,
         imageFile: selectedFile,
@@ -1012,7 +1024,6 @@ export function AdminShopPage() {
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, name: e.target.value }))
                 }
-                placeholder="Ex: Sony Alpha 7 IV + 28-70mm"
                 className="mt-1"
               />
             </div>
@@ -1022,7 +1033,10 @@ export function AdminShopPage() {
               <LuxurySelect
                 value={form.category}
                 options={categoryOptions}
-                onChange={(val) => setForm((prev) => ({ ...prev, category: val }))}
+                placeholder=" "
+                onChange={(val) =>
+                  setForm((prev) => ({ ...prev, category: val as ShopCategory }))
+                }
                 className="mt-1"
               />
             </div>
@@ -1032,8 +1046,12 @@ export function AdminShopPage() {
               <LuxurySelect
                 value={form.condition}
                 options={conditionOptions}
+                placeholder=" "
                 onChange={(val) =>
-                  setForm((prev) => ({ ...prev, condition: val }))
+                  setForm((prev) => ({
+                    ...prev,
+                    condition: val as ShopCondition,
+                  }))
                 }
                 className="mt-1"
               />
@@ -1048,7 +1066,6 @@ export function AdminShopPage() {
                 onChange={(e) =>
                   setForm((prev) => ({ ...prev, brand: e.target.value }))
                 }
-                placeholder="Sony, Canon, Godox, DJI..."
                 className="mt-1"
               />
             </div>
@@ -1175,7 +1192,6 @@ export function AdminShopPage() {
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, specsText: e.target.value }))
               }
-              placeholder={'Capteur plein format 33 MP\nVidéo 4K 60fps 10-bit\nGarantie 12 mois'}
               className="mt-1"
             />
           </div>
@@ -1250,7 +1266,6 @@ export function AdminShopPage() {
             maxLength={1000}
             value={adminNoteDraft}
             onChange={(e) => setAdminNoteDraft(e.target.value)}
-            placeholder="Suivi livreur, confirmation téléphonique, numéro de suivi..."
           />
           <div className="flex justify-end gap-3">
             <Button
