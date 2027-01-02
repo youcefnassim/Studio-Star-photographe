@@ -182,7 +182,7 @@ export function ClientReviewsSection({
       id="avis"
       className={cn(
         'border-t border-border-light py-20 sm:py-24',
-        translucent ? 'bg-white/82 backdrop-blur-[2px]' : 'bg-white',
+        translucent ? 'bg-white/65' : 'bg-white',
       )}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
