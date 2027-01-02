@@ -66,29 +66,23 @@ export function HomePage() {
 
       <div className="relative z-10">
       {/* Hero plein écran */}
-      <section className="relative flex min-h-[88vh] items-end overflow-hidden bg-transparent text-ivory">
+      <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden bg-transparent text-ivory">
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-obsidian/15 to-obsidian/20"
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
-            className="max-w-3xl"
+            className="flex flex-col items-center"
           >
-            <p className="text-xs font-semibold tracking-[0.28em] uppercase text-champagne">
+            <h1 className="font-display text-4xl leading-[1.12] font-bold tracking-[0.06em] uppercase text-ivory drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)] sm:text-6xl lg:text-7xl">
               {t.home.heroKicker}
-            </p>
-            <h1 className="mt-4 font-display text-4xl leading-[1.08] font-medium tracking-tight text-ivory sm:text-6xl lg:text-7xl">
-              {t.home.heroTitle}
             </h1>
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-beige/85 sm:text-lg">
-              {t.home.heroDescription}
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-4">
+            <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
               <Link to={ROUTES.BOOKING}>
                 <Button
                   variant="champagne"
