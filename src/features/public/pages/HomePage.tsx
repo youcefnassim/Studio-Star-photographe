@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Camera, HeartHandshake, Lock } from 'lucide-react';
@@ -22,6 +22,8 @@ import { useI18n } from '@/hooks/useI18n';
 export function HomePage() {
   const { locale, t } = useI18n();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const ambientVideoRef = useRef<HTMLVideoElement | null>(null);
+  const mainVideoRef = useRef<HTMLVideoElement | null>(null);
   const {
     data: packagesResult,
     isLoading: packagesLoading,
@@ -46,12 +48,14 @@ export function HomePage() {
 
   return (
     <div className="relative bg-obsidian">
-      {/* Vidéo plein écran continue en arrière-plan de toute la page d'accueil */}
+      {/* Vidéo plein écran continue en arrière-plan de toute la page d'accueil (720×1280 portrait) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-obsidian"
+        className="pointer-events-none fixed inset-x-0 top-14 bottom-0 z-0 overflow-hidden bg-obsidian sm:top-15"
       >
+        {/* Aura ambiante assortie sur grand écran (évite les bandes noires sur PC) */}
         <video
+          ref={ambientVideoRef}
           src="/hero-background.mp4"
           autoPlay
           loop
@@ -59,27 +63,47 @@ export function HomePage() {
           playsInline
           preload="auto"
           disablePictureInPicture
-          className="h-full w-full object-cover object-center motion-reduce:hidden"
+          className="hidden h-full w-full scale-125 object-cover object-center opacity-40 blur-3xl md:block motion-reduce:hidden"
+        />
+        {/* Vidéo principale nette : plein écran sur téléphone, cadre complet sans rognage sur PC/tablette */}
+        <video
+          ref={mainVideoRef}
+          src="/hero-background.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          onTimeUpdate={() => {
+            const main = mainVideoRef.current;
+            const ambient = ambientVideoRef.current;
+            if (!main || !ambient) return;
+            if (Math.abs(ambient.currentTime - main.currentTime) > 0.35) {
+              ambient.currentTime = main.currentTime;
+            }
+          }}
+          className="absolute inset-0 h-full w-full object-cover object-center md:object-contain motion-reduce:hidden"
         />
         <div className="absolute inset-0 bg-obsidian/15" />
       </div>
 
       <div className="relative z-10">
       {/* Hero plein écran */}
-      <section className="relative flex min-h-[88vh] items-center justify-center overflow-hidden bg-transparent text-ivory">
+      <section className="relative flex min-h-[calc(100svh-3.75rem)] items-center justify-center overflow-hidden bg-transparent text-ivory sm:min-h-[calc(100svh-4.25rem)]">
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-obsidian/70 via-obsidian/15 to-obsidian/20"
+          className="absolute inset-0 bg-gradient-to-t from-obsidian/65 via-obsidian/10 to-obsidian/15"
         />
 
-        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 py-16 text-center sm:px-6 sm:py-24 lg:px-8">
+        <div className="relative z-10 mx-auto w-full max-w-5xl px-4 py-12 text-center sm:px-6 sm:py-16 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.7, ease: 'easeOut' }}
             className="flex flex-col items-center"
           >
-            <h1 className="font-display text-4xl leading-[1.12] font-bold tracking-[0.06em] uppercase text-ivory drop-shadow-[0_4px_24px_rgba(0,0,0,0.65)] sm:text-6xl lg:text-7xl">
+            <h1 className="font-display text-3xl leading-[1.14] font-bold tracking-[0.06em] uppercase text-ivory drop-shadow-[0_4px_24px_rgba(0,0,0,0.75)] sm:text-5xl lg:text-6xl">
               {t.home.heroKicker}
             </h1>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
