@@ -54,6 +54,18 @@ export function HomePage() {
           alt={t.brand.name}
           className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
         />
+        <video
+          src="/hero-background.mp4"
+          poster={heroImageUrl}
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          disablePictureInPicture
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover object-center opacity-75 motion-reduce:hidden"
+        />
         <div
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/45 to-obsidian/30"
