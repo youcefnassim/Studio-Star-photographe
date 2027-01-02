@@ -211,7 +211,7 @@ export function PublicLayout() {
 
       {!hideFooter && (
         <>
-          <footer className="border-t border-border-dark bg-obsidian text-ivory">
+          <footer className="relative z-10 border-t border-border-dark bg-obsidian text-ivory">
         <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
           <div className="grid gap-10 md:grid-cols-3">
             <div>

@@ -95,7 +95,11 @@ const COPY = {
   },
 } as const;
 
-export function ClientReviewsSection() {
+export function ClientReviewsSection({
+  translucent = false,
+}: {
+  translucent?: boolean;
+} = {}) {
   const { locale } = useI18n();
   const { notify } = useToast();
   const queryClient = useQueryClient();
@@ -174,7 +178,13 @@ export function ClientReviewsSection() {
   const reviews = reviewsQuery.data?.reviews ?? [];
 
   return (
-    <section id="avis" className="border-t border-border-light bg-white py-20 sm:py-24">
+    <section
+      id="avis"
+      className={cn(
+        'border-t border-border-light py-20 sm:py-24',
+        translucent ? 'bg-white/82 backdrop-blur-[2px]' : 'bg-white',
+      )}
+    >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">

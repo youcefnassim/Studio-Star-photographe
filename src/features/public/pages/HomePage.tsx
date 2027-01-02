@@ -32,7 +32,6 @@ export function HomePage() {
 
   const { data: portfolioResult } = usePublicPortfolio(locale);
   const { getSlotUrl } = useSiteMediaSlots();
-  const heroImageUrl = getSlotUrl('hero_image');
   const homeStudioImageUrl = getSlotUrl('home_studio_image');
   const allPortfolio =
     portfolioResult?.items ?? getLocalizedPortfolioItems(locale);
@@ -46,29 +45,31 @@ export function HomePage() {
       : (packagesResult?.packages ?? []);
 
   return (
-    <div>
-      {/* Hero plein écran */}
-      <section className="relative flex min-h-[88vh] items-end overflow-hidden bg-obsidian text-ivory">
-        <img
-          src={heroImageUrl}
-          alt={t.brand.name}
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-75"
-        />
+    <div className="relative bg-obsidian">
+      {/* Vidéo plein écran continue en arrière-plan de toute la page d'accueil */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-obsidian"
+      >
         <video
           src="/hero-background.mp4"
-          poster={heroImageUrl}
           autoPlay
           loop
           muted
           playsInline
           preload="auto"
           disablePictureInPicture
-          aria-hidden="true"
-          className="absolute inset-0 h-full w-full object-cover object-center opacity-75 motion-reduce:hidden"
+          className="h-full w-full object-cover object-center motion-reduce:hidden"
         />
+        <div className="absolute inset-0 bg-obsidian/35" />
+      </div>
+
+      <div className="relative z-10">
+      {/* Hero plein écran */}
+      <section className="relative flex min-h-[88vh] items-end overflow-hidden bg-transparent text-ivory">
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/45 to-obsidian/30"
+          className="absolute inset-0 bg-gradient-to-t from-obsidian/80 via-obsidian/20 to-obsidian/35"
         />
 
         <div className="relative z-10 mx-auto w-full max-w-7xl px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
@@ -108,7 +109,7 @@ export function HomePage() {
       </section>
 
       {/* Présentation du studio */}
-      <section className="bg-ivory py-20 sm:py-28">
+      <section className="bg-ivory/82 py-20 backdrop-blur-[2px] sm:py-28">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-12 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -189,7 +190,7 @@ export function HomePage() {
       </section>
 
       {/* Sélection de réalisations — carrousel horizontal automatique */}
-      <section className="overflow-hidden bg-obsidian py-20 text-ivory sm:py-28">
+      <section className="overflow-hidden bg-obsidian/75 py-20 text-ivory backdrop-blur-[2px] sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-6 border-b border-border-dark pb-8 sm:flex-row sm:items-end">
             <div>
@@ -214,11 +215,11 @@ export function HomePage() {
         <div className="portfolio-marquee relative mt-12 w-full overflow-hidden">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 start-0 z-10 w-10 bg-gradient-to-r from-obsidian to-transparent rtl:bg-gradient-to-l sm:w-24"
+            className="pointer-events-none absolute inset-y-0 start-0 z-10 w-10 bg-gradient-to-r from-obsidian/85 to-transparent rtl:bg-gradient-to-l sm:w-24"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 end-0 z-10 w-10 bg-gradient-to-l from-obsidian to-transparent rtl:bg-gradient-to-r sm:w-24"
+            className="pointer-events-none absolute inset-y-0 end-0 z-10 w-10 bg-gradient-to-l from-obsidian/85 to-transparent rtl:bg-gradient-to-r sm:w-24"
           />
 
           <div className="portfolio-marquee-track">
@@ -263,7 +264,7 @@ export function HomePage() {
       </section>
 
       {/* Services proposés */}
-      <section className="bg-ivory py-20 sm:py-28">
+      <section className="bg-ivory/82 py-20 backdrop-blur-[2px] sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold tracking-[0.22em] uppercase text-champagne-deep">
@@ -278,7 +279,7 @@ export function HomePage() {
             {services.map((service) => (
               <div
                 key={service.id}
-                className="flex min-w-0 flex-col justify-between rounded-md border border-border-light bg-white p-4 shadow-editorial transition-colors hover:border-champagne/60 sm:p-7"
+                className="flex min-w-0 flex-col justify-between rounded-md border border-border-light bg-white/95 p-4 shadow-editorial transition-colors hover:border-champagne/60 sm:p-7"
               >
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
@@ -314,7 +315,7 @@ export function HomePage() {
       </section>
 
       {/* Formules */}
-      <section className="border-t border-border-light bg-ivory py-20 sm:py-28">
+      <section className="border-t border-border-light bg-ivory/82 py-20 backdrop-blur-[2px] sm:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
@@ -390,10 +391,10 @@ export function HomePage() {
       </section>
 
       {/* Avis clients */}
-      <ClientReviewsSection />
+      <ClientReviewsSection translucent />
 
       {/* CTA réservation */}
-      <section className="relative overflow-hidden bg-obsidian py-24 text-ivory">
+      <section className="relative overflow-hidden bg-obsidian/70 py-24 text-ivory backdrop-blur-[2px]">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(201,169,110,0.18),transparent_65%)]"
@@ -434,6 +435,8 @@ export function HomePage() {
           </p>
         </div>
       </section>
+
+      </div>
 
       <LightboxModal
         items={featuredPortfolio}
