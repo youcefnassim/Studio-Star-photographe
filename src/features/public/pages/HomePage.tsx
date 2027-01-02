@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Camera, HeartHandshake, Lock } from 'lucide-react';
@@ -22,8 +22,6 @@ import { useI18n } from '@/hooks/useI18n';
 export function HomePage() {
   const { locale, t } = useI18n();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const ambientVideoRef = useRef<HTMLVideoElement | null>(null);
-  const mainVideoRef = useRef<HTMLVideoElement | null>(null);
   const {
     data: packagesResult,
     isLoading: packagesLoading,
@@ -48,14 +46,12 @@ export function HomePage() {
 
   return (
     <div className="relative bg-obsidian">
-      {/* Vidéo plein écran continue en arrière-plan de toute la page d'accueil (720×1280 portrait) */}
+      {/* Vidéo plein écran continue en arrière-plan de toute la page d'accueil */}
       <div
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 top-14 bottom-0 z-0 overflow-hidden bg-obsidian sm:top-15"
       >
-        {/* Aura ambiante assortie sur grand écran (évite les bandes noires sur PC) */}
         <video
-          ref={ambientVideoRef}
           src="/hero-background.mp4"
           autoPlay
           loop
@@ -63,27 +59,7 @@ export function HomePage() {
           playsInline
           preload="auto"
           disablePictureInPicture
-          className="hidden h-full w-full scale-125 object-cover object-center opacity-40 blur-3xl md:block motion-reduce:hidden"
-        />
-        {/* Vidéo principale nette : plein écran sur téléphone, cadre complet sans rognage sur PC/tablette */}
-        <video
-          ref={mainVideoRef}
-          src="/hero-background.mp4"
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          disablePictureInPicture
-          onTimeUpdate={() => {
-            const main = mainVideoRef.current;
-            const ambient = ambientVideoRef.current;
-            if (!main || !ambient) return;
-            if (Math.abs(ambient.currentTime - main.currentTime) > 0.35) {
-              ambient.currentTime = main.currentTime;
-            }
-          }}
-          className="absolute inset-0 h-full w-full object-cover object-center md:object-contain motion-reduce:hidden"
+          className="h-full w-full object-cover object-center motion-reduce:hidden"
         />
         <div className="absolute inset-0 bg-obsidian/15" />
       </div>
