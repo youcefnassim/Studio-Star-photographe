@@ -73,6 +73,19 @@ export interface GlobalSearchResults {
   events: Array<{ id: string; title: string; eventDate: string; status: EventStatus }>;
   albums: Array<{ id: string; title: string; status: AlbumStatus; eventId: string }>;
   bookings: Array<{ id: string; label: string; eventDate: string; status: BookingStatus }>;
+  shopProducts: Array<{
+    id: string;
+    name: string;
+    price: number;
+    stockQuantity: number;
+  }>;
+  shopOrders: Array<{
+    id: string;
+    orderCode: string;
+    customerName: string;
+    totalAmount: number;
+    status: Database['public']['Tables']['shop_orders']['Row']['status'];
+  }>;
 }
 
 function sanitizeSearchPattern(raw: string): string {
@@ -405,19 +418,34 @@ export async function searchAdminGlobal(
 ): Promise<GlobalSearchResults> {
   const clean = sanitizeSearchPattern(rawQuery);
   if (clean.length < 2) {
-    return { clients: [], events: [], albums: [], bookings: [] };
+    return {
+      clients: [],
+      events: [],
+      albums: [],
+      bookings: [],
+      shopProducts: [],
+      shopOrders: [],
+    };
   }
 
   const supabase = requireSupabaseClient();
   const canClients = hasStudioPermission(role, 'clients:read', customPermissions);
   const canBookings = hasStudioPermission(role, 'bookings:read', customPermissions);
+  const canPackages = hasStudioPermission(role, 'packages:manage', customPermissions);
   const canEvents =
     hasStudioPermission(role, 'events:read_all', customPermissions) ||
     hasStudioPermission(role, 'events:read_assigned', customPermissions);
   const canAlbums =
     canEvents || hasStudioPermission(role, 'media:organize', customPermissions);
 
-  const [clientsRes, eventsRes, albumsRes, bookingsRes] = await Promise.all([
+  const [
+    clientsRes,
+    eventsRes,
+    albumsRes,
+    bookingsRes,
+    shopProductsRes,
+    shopOrdersRes,
+  ] = await Promise.all([
     canClients
       ? supabase
           .from('clients')
@@ -456,6 +484,25 @@ export async function searchAdminGlobal(
           .order('created_at', { ascending: false })
           .limit(5)
       : Promise.resolve({ data: [], error: null }),
+    canPackages
+      ? supabase
+          .from('shop_products')
+          .select('id, name, price, stock_quantity')
+          .or(
+            `name.ilike.%${clean}%,brand.ilike.%${clean}%,sku.ilike.%${clean}%`,
+          )
+          .limit(5)
+      : Promise.resolve({ data: [], error: null }),
+    canBookings
+      ? supabase
+          .from('shop_orders')
+          .select('id, order_code, customer_name, total_amount, status')
+          .or(
+            `order_code.ilike.%${clean}%,customer_name.ilike.%${clean}%,customer_phone.ilike.%${clean}%`,
+          )
+          .order('created_at', { ascending: false })
+          .limit(5)
+      : Promise.resolve({ data: [], error: null }),
   ]);
 
   if (clientsRes.error) {
@@ -469,6 +516,18 @@ export async function searchAdminGlobal(
   }
   if (bookingsRes.error) {
     throw normalizeServiceError(bookingsRes.error, 'Erreur recherche réservations.');
+  }
+  if (shopProductsRes.error) {
+    throw normalizeServiceError(
+      shopProductsRes.error,
+      'Erreur recherche produits magasin.',
+    );
+  }
+  if (shopOrdersRes.error) {
+    throw normalizeServiceError(
+      shopOrdersRes.error,
+      'Erreur recherche commandes magasin.',
+    );
   }
 
   return {
@@ -494,6 +553,19 @@ export async function searchAdminGlobal(
       label: b.partner_name ? `${b.full_name} & ${b.partner_name}` : b.full_name,
       eventDate: b.event_date,
       status: b.status,
+    })),
+    shopProducts: (shopProductsRes.data ?? []).map((p) => ({
+      id: p.id,
+      name: p.name,
+      price: Number(p.price),
+      stockQuantity: p.stock_quantity,
+    })),
+    shopOrders: (shopOrdersRes.data ?? []).map((o) => ({
+      id: o.id,
+      orderCode: o.order_code,
+      customerName: o.customer_name,
+      totalAmount: Number(o.total_amount),
+      status: o.status,
     })),
   };
 }

@@ -27,6 +27,7 @@ interface ShopOrderPayload {
   delivery_method?: unknown;
   notes?: unknown;
   items?: unknown;
+  turnstile_token?: unknown;
   honeypot?: unknown;
 }
 
@@ -73,6 +74,48 @@ Deno.serve(async (req: Request) => {
     const honeypot = typeof body.honeypot === 'string' ? body.honeypot.trim() : '';
     if (honeypot.length > 0) {
       return jsonResponse({ error: 'Requête rejetée.' }, 400, corsHeaders);
+    }
+
+    // 1b. Vérification Cloudflare Turnstile si TURNSTILE_SECRET_KEY est configurée
+    const turnstileSecret = Deno.env.get('TURNSTILE_SECRET_KEY')?.trim();
+    if (turnstileSecret) {
+      const turnstileToken =
+        typeof body.turnstile_token === 'string'
+          ? body.turnstile_token.trim()
+          : '';
+      if (!turnstileToken) {
+        return jsonResponse(
+          { error: 'Validation anti-spam requise.' },
+          400,
+          corsHeaders,
+        );
+      }
+      const verifyRes = await fetch(
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            secret: turnstileSecret,
+            response: turnstileToken,
+          }),
+        },
+      );
+      if (!verifyRes.ok) {
+        return jsonResponse(
+          { error: 'Impossible de vérifier la protection anti-spam.' },
+          502,
+          corsHeaders,
+        );
+      }
+      const verifyJson = (await verifyRes.json()) as { success?: boolean };
+      if (!verifyJson.success) {
+        return jsonResponse(
+          { error: 'Échec de la validation anti-spam Turnstile.' },
+          400,
+          corsHeaders,
+        );
+      }
     }
 
     // 2. Validation stricte des champs client
@@ -270,10 +313,29 @@ Deno.serve(async (req: Request) => {
       console.error('Failed to log shop_order.created_public:', auditErr.message);
     }
 
-    // 8. Lien WhatsApp pré-rempli vers le studio
+    // 8. Lien WhatsApp pré-rempli selon la configuration Admin du magasin
+    const [{ data: shopCfg }, { data: studioCfg }] = await Promise.all([
+      admin
+        .from('shop_public_config')
+        .select('whatsapp_enabled, whatsapp_number')
+        .eq('id', true)
+        .maybeSingle(),
+      admin
+        .from('studio_settings')
+        .select('contact_phone')
+        .eq('id', true)
+        .maybeSingle(),
+    ]);
+
+    const whatsappEnabled = shopCfg?.whatsapp_enabled ?? true;
     const studioPhone =
-      Deno.env.get('STUDIO_WHATSAPP_NUMBER')?.trim() || '0771000405';
-    const waDigits = normalizeAlgerianWhatsAppNumber(studioPhone);
+      shopCfg?.whatsapp_number?.trim() ||
+      studioCfg?.contact_phone?.trim() ||
+      Deno.env.get('STUDIO_WHATSAPP_NUMBER')?.trim() ||
+      '0771000405';
+    const waDigits = whatsappEnabled
+      ? normalizeAlgerianWhatsAppNumber(studioPhone)
+      : null;
     const whatsappLines = [
       `Bonjour Studio Photostar,`,
       `Je viens de passer la commande *${order.order_code}* sur le magasin :`,

@@ -530,9 +530,11 @@ export const ar: Translations = {
     activityMedia: 'وسائط',
     activityAlbum: 'ألبوم',
     activityPayment: 'دفعة',
-    searchPlaceholder: 'ابحث عن عميل أو مناسبة أو ألبوم...',
+    searchPlaceholder: 'ابحث عن عميل أو مناسبة أو ألبوم أو متجر...',
     searchMinChars: 'اكتب حرفين على الأقل لبدء البحث.',
     searchEmpty: 'لا توجد نتائج مطابقة.',
+    searchShopProducts: 'منتجات المتجر',
+    searchShopOrders: 'طلبات المتجر',
     collapseSidebar: 'طيّ القائمة الجانبية',
     expandSidebar: 'توسيع القائمة الجانبية',
     upcomingTitle: 'المناسبات القادمة',
@@ -648,6 +650,8 @@ export const ar: Translations = {
     orderSuccessDesc:
       'شكراً لك! سيتصل بك فريقنا قريباً لتأكيد التوفر والتوصيل.',
     sendViaWhatsapp: 'إرسال عبر واتساب أيضاً',
+    orderViaWhatsappDirect: 'اطلب مباشرة عبر واتساب',
+    alsoSendWhatsapp: 'فتح واتساب بالطلب تلقائياً بعد التأكيد',
     continueShopping: 'متابعة التسوق',
     emptyTitle: 'لا توجد منتجات حالياً',
     emptyDesc:

@@ -559,9 +559,11 @@ export const fr: Translations = {
     activityMedia: 'Média',
     activityAlbum: 'Album',
     activityPayment: 'Paiement',
-    searchPlaceholder: 'Rechercher client, événement, album...',
+    searchPlaceholder: 'Rechercher client, événement, album, magasin...',
     searchMinChars: 'Tapez au moins 2 caractères pour lancer la recherche.',
     searchEmpty: 'Aucun résultat correspondant.',
+    searchShopProducts: 'Produits magasin',
+    searchShopOrders: 'Commandes magasin',
     collapseSidebar: 'Réduire le menu',
     expandSidebar: 'Déployer le menu',
     upcomingTitle: 'Prochains événements',
@@ -679,6 +681,8 @@ export const fr: Translations = {
     orderSuccessDesc:
       'Merci ! Notre équipe vous appellera très prochainement pour confirmer la disponibilité et la livraison.',
     sendViaWhatsapp: 'Envoyer aussi sur WhatsApp',
+    orderViaWhatsappDirect: 'Commander directement sur WhatsApp',
+    alsoSendWhatsapp: 'Ouvrir WhatsApp avec ma commande après confirmation',
     continueShopping: 'Continuer mes achats',
     emptyTitle: 'Aucun produit disponible',
     emptyDesc:

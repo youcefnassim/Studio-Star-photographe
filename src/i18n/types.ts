@@ -522,6 +522,8 @@ export interface Translations {
     searchPlaceholder: string;
     searchMinChars: string;
     searchEmpty: string;
+    searchShopProducts: string;
+    searchShopOrders: string;
     collapseSidebar: string;
     expandSidebar: string;
     upcomingTitle: string;
@@ -592,6 +594,8 @@ export interface Translations {
     orderTotalLabel: string;
     orderSuccessDesc: string;
     sendViaWhatsapp: string;
+    orderViaWhatsappDirect: string;
+    alsoSendWhatsapp: string;
     continueShopping: string;
     emptyTitle: string;
     emptyDesc: string;

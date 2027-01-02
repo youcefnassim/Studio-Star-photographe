@@ -12,6 +12,7 @@ import type {
   ShopOrderRow,
   ShopOrderStatus,
   ShopProductRow,
+  ShopPublicConfig,
   SubmitShopOrderPayload,
   SubmitShopOrderResult,
 } from '@/features/shop/types/shop.types';
@@ -384,5 +385,60 @@ export async function deleteShopOrder(id: string): Promise<void> {
   if (error) {
     throw normalizeServiceError(error, 'Impossible de supprimer la commande.');
   }
+}
+
+export async function fetchShopPublicConfig(): Promise<ShopPublicConfig> {
+  const supabase = getSupabaseClient();
+  if (!isSupabaseConfigured || !supabase) {
+    return { whatsappEnabled: true, whatsappNumber: null };
+  }
+
+  const { data, error } = await supabase
+    .from('shop_public_config')
+    .select('whatsapp_enabled, whatsapp_number')
+    .eq('id', true)
+    .maybeSingle();
+
+  if (error || !data) {
+    return { whatsappEnabled: true, whatsappNumber: null };
+  }
+
+  return {
+    whatsappEnabled: data.whatsapp_enabled,
+    whatsappNumber: data.whatsapp_number?.trim() || null,
+  };
+}
+
+export async function updateShopPublicConfig(params: {
+  whatsappEnabled: boolean;
+  whatsappNumber: string | null;
+  updatedBy?: string | null;
+}): Promise<ShopPublicConfig> {
+  const supabase = requireSupabaseClient();
+  const cleanNumber = params.whatsappNumber?.trim() || null;
+
+  const { data, error } = await supabase
+    .from('shop_public_config')
+    .upsert({
+      id: true,
+      whatsapp_enabled: params.whatsappEnabled,
+      whatsapp_number: cleanNumber,
+      updated_by: params.updatedBy ?? null,
+      updated_at: new Date().toISOString(),
+    })
+    .select('whatsapp_enabled, whatsapp_number')
+    .single();
+
+  if (error) {
+    throw normalizeServiceError(
+      error,
+      'Impossible de sauvegarder la configuration WhatsApp du magasin.',
+    );
+  }
+
+  return {
+    whatsappEnabled: data.whatsapp_enabled,
+    whatsappNumber: data.whatsapp_number?.trim() || null,
+  };
 }
 

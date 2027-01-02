@@ -799,6 +799,29 @@ export interface Database {
         };
         Relationships: [];
       };
+      shop_public_config: {
+        Row: {
+          id: boolean;
+          whatsapp_enabled: boolean;
+          whatsapp_number: string | null;
+          updated_by: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          id?: boolean;
+          whatsapp_enabled?: boolean;
+          whatsapp_number?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          whatsapp_enabled?: boolean;
+          whatsapp_number?: string | null;
+          updated_by?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       studio_settings: {
         Row: {
           id: boolean;

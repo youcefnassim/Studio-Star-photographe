@@ -536,9 +536,11 @@ export const en: Translations = {
     activityMedia: 'Media',
     activityAlbum: 'Album',
     activityPayment: 'Payment',
-    searchPlaceholder: 'Search clients, events, albums...',
+    searchPlaceholder: 'Search clients, events, albums, shop...',
     searchMinChars: 'Type at least 2 characters to search.',
     searchEmpty: 'No matching results.',
+    searchShopProducts: 'Shop products',
+    searchShopOrders: 'Shop orders',
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
     upcomingTitle: 'Upcoming events',
@@ -654,6 +656,8 @@ export const en: Translations = {
     orderSuccessDesc:
       'Thank you! Our team will call you shortly to confirm availability and delivery.',
     sendViaWhatsapp: 'Send via WhatsApp too',
+    orderViaWhatsappDirect: 'Order directly on WhatsApp',
+    alsoSendWhatsapp: 'Open WhatsApp with my order after confirmation',
     continueShopping: 'Continue shopping',
     emptyTitle: 'No products available',
     emptyDesc:

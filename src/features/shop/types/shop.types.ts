@@ -52,7 +52,13 @@ export interface SubmitShopOrderPayload {
   delivery_method: ShopDeliveryMethod;
   notes?: string;
   items: Array<{ product_id: string; quantity: number }>;
+  turnstile_token?: string;
   honeypot?: string;
+}
+
+export interface ShopPublicConfig {
+  whatsappEnabled: boolean;
+  whatsappNumber: string | null;
 }
 
 export interface SubmitShopOrderResult {

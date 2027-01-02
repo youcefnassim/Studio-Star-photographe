@@ -24,6 +24,7 @@ import { Input, Label, Textarea } from '@/components/ui/FormControls';
 import { LuxurySelect, type LuxurySelectOption } from '@/components/ui/LuxurySelect';
 import { Modal } from '@/components/ui/Modal';
 import { WhatsAppIcon } from '@/components/ui/SocialIcons';
+import { TurnstileWidget } from '@/components/ui/TurnstileWidget';
 import {
   ALGERIA_WILAYAS,
   getCommuneLabel,
@@ -32,6 +33,7 @@ import {
 import { getLocalizedStudioContact } from '@/features/public/data/publicEditorialContent';
 import {
   fetchPublicShopProducts,
+  fetchShopPublicConfig,
   submitShopOrder,
 } from '@/features/shop/services/shopService';
 import {
@@ -48,6 +50,7 @@ import {
 } from '@/features/shop/types/shop.types';
 import { useI18n } from '@/hooks/useI18n';
 import { useToast } from '@/hooks/useToast';
+import { env } from '@/lib/env';
 import { cn } from '@/utils/cn';
 import { formatPriceDZD } from '@/utils/format';
 import { buildWhatsAppUrl } from '@/utils/whatsapp';
@@ -114,11 +117,24 @@ export function ShopPage() {
   const [address, setAddress] = useState('');
   const [notes, setNotes] = useState('');
   const [honeypot, setHoneypot] = useState('');
+  const [autoOpenWhatsApp, setAutoOpenWhatsApp] = useState(true);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileResetTick, setTurnstileResetTick] = useState(0);
 
   const productsQuery = useQuery({
     queryKey: ['public-shop-products'],
     queryFn: fetchPublicShopProducts,
   });
+
+  const shopConfigQuery = useQuery({
+    queryKey: ['shop-public-config'],
+    queryFn: fetchShopPublicConfig,
+    staleTime: 60_000,
+  });
+
+  const whatsappEnabled = shopConfigQuery.data?.whatsappEnabled ?? true;
+  const shopWhatsAppPhone =
+    shopConfigQuery.data?.whatsappNumber || contactInfo.phoneDisplay;
 
   const products = useMemo(
     () => productsQuery.data ?? [],
@@ -273,6 +289,11 @@ export function ShopPage() {
       setAddress('');
       setNotes('');
       setHoneypot('');
+      setTurnstileToken(null);
+      setTurnstileResetTick((tick) => tick + 1);
+      if (autoOpenWhatsApp && res.whatsappUrl) {
+        window.open(res.whatsappUrl, '_blank', 'noopener,noreferrer');
+      }
       await queryClient.invalidateQueries({ queryKey: ['public-shop-products'] });
       notify({
         tone: 'success',
@@ -281,6 +302,8 @@ export function ShopPage() {
       });
     },
     onError: (err) => {
+      setTurnstileToken(null);
+      setTurnstileResetTick((tick) => tick + 1);
       notify({
         tone: 'error',
         title: t.common.errorTitle,
@@ -288,6 +311,36 @@ export function ShopPage() {
       });
     },
   });
+
+  const directCartWhatsAppUrl = useMemo(() => {
+    if (!whatsappEnabled || cartSummary.lines.length === 0) return '';
+    const lines = [
+      'Bonjour Studio Photostar,',
+      'Je souhaite commander les articles suivants depuis le magasin :',
+      ...cartSummary.lines.map(
+        (line) =>
+          `• ${line.quantity}× ${line.product.name} (${formatPriceDZD(line.lineTotal, locale)})`,
+      ),
+      `Total estimé : ${formatPriceDZD(cartSummary.subtotal, locale)}`,
+      ...(selectedWilayaObj
+        ? [
+            `Lieu : ${selectedWilayaObj.name_fr}${selectedCommune ? ` — ${selectedCommune}` : ''}`,
+          ]
+        : []),
+      ...(customerName.trim() ? [`Nom : ${customerName.trim()}`] : []),
+      ...(customerPhone.trim() ? [`Tél : ${customerPhone.trim()}`] : []),
+    ];
+    return buildWhatsAppUrl(shopWhatsAppPhone, lines.join('\n'));
+  }, [
+    whatsappEnabled,
+    cartSummary,
+    locale,
+    selectedWilayaObj,
+    selectedCommune,
+    customerName,
+    customerPhone,
+    shopWhatsAppPhone,
+  ]);
 
   const handleCheckoutSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -297,6 +350,14 @@ export function ShopPage() {
         tone: 'error',
         title: t.common.errorTitle,
         description: t.shop.wilayaLabel,
+      });
+      return;
+    }
+    if (env.turnstileSiteKey && !turnstileToken) {
+      notify({
+        tone: 'error',
+        title: t.common.errorTitle,
+        description: t.booking.turnstileActive,
       });
       return;
     }
@@ -314,6 +375,7 @@ export function ShopPage() {
         product_id: line.product.id,
         quantity: line.quantity,
       })),
+      turnstile_token: turnstileToken ?? undefined,
       honeypot,
     });
   };
@@ -710,18 +772,20 @@ export function ShopPage() {
                     ? t.shop.outOfStock
                     : t.shop.addToCart}
                 </Button>
-                <a
-                  href={buildWhatsAppUrl(
-                    contactInfo.phoneDisplay,
-                    `Bonjour Studio Photostar, je souhaite des informations sur : ${detailProduct.name} (${formatPriceDZD(Number(detailProduct.price), locale)})`,
-                  )}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-border-light bg-white px-4 text-xs font-semibold tracking-[0.12em] uppercase text-obsidian transition-colors hover:border-[#25D366] hover:text-[#128C7E]"
-                >
-                  <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
-                  {t.shop.whatsappInquiry}
-                </a>
+                {whatsappEnabled && (
+                  <a
+                    href={buildWhatsAppUrl(
+                      shopWhatsAppPhone,
+                      `Bonjour Studio Photostar, je souhaite des informations sur : ${detailProduct.name} (${formatPriceDZD(Number(detailProduct.price), locale)})`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex h-10 items-center justify-center gap-2 rounded-sm border border-border-light bg-white px-4 text-xs font-semibold tracking-[0.12em] uppercase text-obsidian transition-colors hover:border-[#25D366] hover:text-[#128C7E]"
+                  >
+                    <WhatsAppIcon className="h-4 w-4 text-[#25D366]" />
+                    {t.shop.whatsappInquiry}
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -883,6 +947,18 @@ export function ShopPage() {
                 <span>{t.shop.subtotalLabel}</span>
                 <span>{formatPriceDZD(cartSummary.subtotal, locale)}</span>
               </div>
+
+              {directCartWhatsAppUrl && (
+                <a
+                  href={directCartWhatsAppUrl}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="flex h-11 w-full items-center justify-center gap-2 rounded-sm bg-[#25D366] px-4 text-xs font-semibold tracking-[0.1em] uppercase text-white transition-opacity hover:opacity-90"
+                >
+                  <WhatsAppIcon className="h-4 w-4" />
+                  {t.shop.orderViaWhatsappDirect}
+                </a>
+              )}
             </div>
 
             {/* Formulaire commande */}
@@ -1040,6 +1116,25 @@ export function ShopPage() {
                   className="mt-1"
                 />
               </div>
+
+              {whatsappEnabled && (
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs text-obsidian/85">
+                  <input
+                    type="checkbox"
+                    checked={autoOpenWhatsApp}
+                    onChange={(e) => setAutoOpenWhatsApp(e.target.checked)}
+                    className="accent-[#25D366]"
+                  />
+                  <WhatsAppIcon className="h-3.5 w-3.5 shrink-0 text-[#25D366]" />
+                  <span>{t.shop.alsoSendWhatsapp}</span>
+                </label>
+              )}
+
+              <TurnstileWidget
+                label={t.booking.turnstileActive}
+                resetTick={turnstileResetTick}
+                onTokenChange={setTurnstileToken}
+              />
 
               <div className="flex justify-end gap-3 border-t border-border-light pt-4">
                 <Button

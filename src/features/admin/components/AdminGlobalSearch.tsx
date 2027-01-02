@@ -6,15 +6,19 @@ import {
   CalendarDays,
   FolderKanban,
   Loader2,
+  Package,
   Search,
+  ShoppingBag,
   Users,
   X,
 } from 'lucide-react';
 import { ROUTES, routeBuilders } from '@/app/router/routes';
 import { Badge } from '@/components/ui/Badge';
 import { searchAdminGlobal } from '@/features/admin/services/adminDashboardService';
+import { SHOP_ORDER_STATUS_TONE } from '@/features/shop/types/shop.types';
 import { useAuth } from '@/hooks/useAuth';
 import { useI18n } from '@/hooks/useI18n';
+import { formatPriceDZD } from '@/utils/format';
 import { formatDateFr } from '@/utils/statusLabels';
 
 export function AdminGlobalSearch() {
@@ -81,7 +85,9 @@ export function AdminGlobalSearch() {
     ? data.clients.length +
       data.events.length +
       data.albums.length +
-      data.bookings.length
+      data.bookings.length +
+      data.shopProducts.length +
+      data.shopOrders.length
     : 0;
 
   const closeAll = () => {
@@ -222,6 +228,68 @@ export function AdminGlobalSearch() {
                       </div>
                       <Badge tone="champagne" className="shrink-0 text-[10px]">
                         {t.statuses.booking[b.status]}
+                      </Badge>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {data && data.shopProducts.length > 0 && (
+            <div>
+              <p className="mb-1.5 flex items-center gap-1.5 px-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-champagne-deep">
+                <Package className="h-3 w-3" />
+                {t.adminDashboard.searchShopProducts}
+              </p>
+              <ul className="space-y-0.5">
+                {data.shopProducts.map((p) => (
+                  <li key={p.id}>
+                    <Link
+                      to={ROUTES.ADMIN_SHOP}
+                      onClick={closeAll}
+                      className="flex items-center justify-between gap-2 rounded-sm px-2.5 py-2 hover:bg-ivory"
+                    >
+                      <span className="truncate font-medium text-obsidian">
+                        {p.name}
+                      </span>
+                      <span className="shrink-0 text-[11px] text-stone-gray">
+                        {formatPriceDZD(p.price, locale)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {data && data.shopOrders.length > 0 && (
+            <div>
+              <p className="mb-1.5 flex items-center gap-1.5 px-2 text-[10px] font-semibold tracking-[0.14em] uppercase text-champagne-deep">
+                <ShoppingBag className="h-3 w-3" />
+                {t.adminDashboard.searchShopOrders}
+              </p>
+              <ul className="space-y-0.5">
+                {data.shopOrders.map((o) => (
+                  <li key={o.id}>
+                    <Link
+                      to={ROUTES.ADMIN_SHOP}
+                      onClick={closeAll}
+                      className="flex items-center justify-between gap-2 rounded-sm px-2.5 py-2 hover:bg-ivory"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate font-medium text-obsidian">
+                          {o.orderCode} · {o.customerName}
+                        </p>
+                        <p className="text-[11px] text-stone-gray">
+                          {formatPriceDZD(o.totalAmount, locale)}
+                        </p>
+                      </div>
+                      <Badge
+                        tone={SHOP_ORDER_STATUS_TONE[o.status]}
+                        className="shrink-0 text-[10px]"
+                      >
+                        {t.shop.orderStatus[o.status]}
                       </Badge>
                     </Link>
                   </li>

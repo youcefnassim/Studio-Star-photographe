@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -15,11 +15,17 @@ import {
 } from '@/components/ui/Card';
 import { ErrorState, LoadingState } from '@/components/ui/DataState';
 import { FieldError, Input, Label } from '@/components/ui/FormControls';
+import { WhatsAppIcon } from '@/components/ui/SocialIcons';
+import {
+  fetchShopPublicConfig,
+  updateShopPublicConfig,
+} from '@/features/shop/services/shopService';
 import { useAuth } from '@/hooks/useAuth';
 import { useToast } from '@/hooks/useToast';
 import { requireSupabaseClient } from '@/lib/supabase/client';
 import { phoneSchema } from '@/lib/validation/common';
 import { normalizeServiceError } from '@/services/supabaseService';
+import { buildWhatsAppUrl } from '@/utils/whatsapp';
 
 const settingsSchema = z.object({
   studio_name: z.string().trim().min(2, 'Nom du studio requis.'),
@@ -57,6 +63,47 @@ export function AdminSettingsPage() {
         );
       }
       return data;
+    },
+  });
+
+  const shopConfigQuery = useQuery({
+    queryKey: ['shop-public-config'],
+    queryFn: fetchShopPublicConfig,
+  });
+
+  const [shopWaEnabledDraft, setShopWaEnabledDraft] = useState<boolean | null>(null);
+  const [shopWaNumberDraft, setShopWaNumberDraft] = useState<string | null>(null);
+
+  const shopWaEnabled =
+    shopWaEnabledDraft ?? shopConfigQuery.data?.whatsappEnabled ?? true;
+  const shopWaNumber =
+    shopWaNumberDraft ?? shopConfigQuery.data?.whatsappNumber ?? '';
+
+  const saveShopWaMutation = useMutation({
+    mutationFn: () =>
+      updateShopPublicConfig({
+        whatsappEnabled: shopWaEnabled,
+        whatsappNumber: shopWaNumber,
+        updatedBy: user?.id ?? null,
+      }),
+    onSuccess: (saved) => {
+      setShopWaEnabledDraft(saved.whatsappEnabled);
+      setShopWaNumberDraft(saved.whatsappNumber ?? '');
+      queryClient.invalidateQueries({ queryKey: ['shop-public-config'] });
+      notify({
+        tone: 'success',
+        title: 'WhatsApp du magasin enregistré',
+        description: saved.whatsappEnabled
+          ? 'Les commandes magasin utiliseront ce numéro WhatsApp.'
+          : 'L’option WhatsApp du magasin est désactivée.',
+      });
+    },
+    onError: (err) => {
+      notify({
+        tone: 'error',
+        title: 'Sauvegarde impossible',
+        description: err instanceof Error ? err.message : 'Erreur inconnue.',
+      });
     },
   });
 
@@ -237,6 +284,76 @@ export function AdminSettingsPage() {
                 isLoading={saveMutation.isPending}
               >
                 Enregistrer la configuration
+              </Button>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <Card className="max-w-3xl">
+        <CardHeader>
+          <CardTitle className="inline-flex items-center gap-2">
+            <WhatsAppIcon className="h-5 w-5 text-[#25D366]" />
+            Commandes Magasin — WhatsApp
+          </CardTitle>
+          <CardDescription>
+            Activez la commande rapide par WhatsApp et choisissez le numéro qui
+            reçoit les commandes de la boutique (appareils photo &amp; accessoires).
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form
+            className="space-y-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveShopWaMutation.mutate();
+            }}
+          >
+            <label className="inline-flex cursor-pointer items-center gap-2 text-sm text-obsidian">
+              <input
+                type="checkbox"
+                checked={shopWaEnabled}
+                onChange={(e) => setShopWaEnabledDraft(e.target.checked)}
+                className="accent-champagne"
+              />
+              Activer le bouton &laquo; Commander sur WhatsApp &raquo; dans le magasin
+            </label>
+
+            <div>
+              <Label htmlFor="shop-wa-number">
+                Numéro WhatsApp du magasin
+              </Label>
+              <Input
+                id="shop-wa-number"
+                type="tel"
+                dir="ltr"
+                value={shopWaNumber}
+                onChange={(e) => setShopWaNumberDraft(e.target.value)}
+                className="mt-1.5 max-w-xs"
+              />
+            </div>
+
+            {shopWaEnabled && shopWaNumber.trim() && buildWhatsAppUrl(shopWaNumber, 'Test Studio Photostar') && (
+              <p className="text-xs text-stone-gray">
+                Lien actif :{' '}
+                <a
+                  href={buildWhatsAppUrl(shopWaNumber, 'Bonjour Studio Photostar')}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="text-champagne-deep underline underline-offset-2"
+                >
+                  Tester le lien WhatsApp
+                </a>
+              </p>
+            )}
+
+            <div className="border-t border-border-light pt-4">
+              <Button
+                type="submit"
+                variant="champagne"
+                isLoading={saveShopWaMutation.isPending}
+              >
+                Enregistrer WhatsApp magasin
               </Button>
             </div>
           </form>
